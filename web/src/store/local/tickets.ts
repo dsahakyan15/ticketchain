@@ -8,10 +8,14 @@ import {
   ownedTicket,
   type Context,
 } from "./core";
-import type { Ticket } from "../types";
+import type { Ticket, TicketView } from "../types";
 export function qr(c: Context, t: Ticket) {
+  const event = find(c.s.events, t.eventId);
   check(
-    !t.refunded && t.status === "Active",
+    !t.refunded &&
+      t.status === "Active" &&
+      !event.cancelled &&
+      c.now() < event.endsAt,
     "TICKET_STATE",
     "Տոմսի QR-ը սառեցված է",
   );
@@ -29,11 +33,33 @@ export function qr(c: Context, t: Ticket) {
 }
 export function tickets(c: Context) {
   const emailTicket = (token: string) => {
-    const t = c.s.tickets.find((t) => t.emailToken === token && !t.refunded);
+    const t = c.s.tickets.find((t) => t.emailToken === token);
     check(t, "EMAIL_TOKEN", "Հղումն այլևս վավեր չէ");
     return t;
   };
+  const view = (ticket: Ticket): TicketView => {
+    const event = find(c.s.events, ticket.eventId);
+    const p = c.s.passes.find((p) => p.ticketId === ticket.id && p.active);
+    return {
+      ticket,
+      event,
+      pass: p
+        ? { active: p.active, blocked: p.blocked, guestName: p.guestName }
+        : null,
+      usedAt: c.s.souvenirs.find((s) => s.ticketId === ticket.id)?.createdAt,
+      qr:
+        ticket.status === "Active" &&
+        !ticket.refunded &&
+        !event.cancelled &&
+        c.now() < event.endsAt &&
+        !p
+          ? qr(c, ticket)
+          : undefined,
+    };
+  };
   return {
+    getTicketView: (key: string) => view(ownedTicket(c, key)),
+    getTicketViewByEmailToken: (token: string) => view(emailTicket(token)),
     myTickets: () => c.s.tickets.filter((t) => t.ownerId === me(c).id),
     getTicket: (key: string) => ownedTicket(c, key),
     getQrPayload: (key: string) => qr(c, ownedTicket(c, key)),

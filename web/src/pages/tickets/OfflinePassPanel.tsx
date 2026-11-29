@@ -13,7 +13,14 @@ import {
   useToast,
   ProgressBar,
 } from "@/components/ui";
-import { date, message, place, LoadingTicket, ReadError } from "./shared";
+import {
+  date,
+  message,
+  place,
+  ticketCode,
+  LoadingTicket,
+  ReadError,
+} from "./shared";
 export default function OfflinePassPanel({
   ticket,
   event,
@@ -126,7 +133,7 @@ export default function OfflinePassPanel({
       });
       ctx.drawImage(qr, 60, 250);
       line(place(ticket, event), 1170);
-      line(ticket.id + " · թողարկում №" + pass.issueNo, 1220, 24);
+      line(ticketCode(ticket.id) + " · թողարկում №" + pass.issueNo, 1220, 24);
       line("PIN-ը հայտնեք Հսկիչին առանձին", 1270, 24);
       const a = document.createElement("a");
       a.download = ticket.id + "-pass-" + pass.issueNo + ".png";

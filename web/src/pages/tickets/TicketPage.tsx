@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { store } from "@/store";
+import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
 import { useNow } from "@/components/Countdown";
 import { windowIndex } from "@/domain";
@@ -18,6 +18,7 @@ import LiveQr from "./LiveQr";
 import OfflinePassPanel from "./OfflinePassPanel";
 import {
   message,
+  TicketStateDetails,
   TicketDetails,
   ticketState,
   EntryState,
@@ -31,12 +32,7 @@ export default function TicketPage() {
   const [actions, setActions] = useState(false),
     [fallback, setFallback] = useState(false);
   const query = useQuery(async () => {
-    const ticket = await store.getTicket(id);
-    return {
-      ticket,
-      event: await store.getEvent(ticket.eventId),
-      pass: await store.getOfflinePass(id),
-    };
+    return store.getTicketView(id);
   }, [id, windowIndex(now)]);
   if (query.error)
     return (
@@ -45,13 +41,18 @@ export default function TicketPage() {
           title="Տոմս"
           back={<Link to="/tickets">← Իմ տոմսերը</Link>}
         />
-        <ReadError error={query.error} retry={query.refresh} />
+        {query.error instanceof StoreError &&
+        query.error.code === "FORBIDDEN" ? (
+          <EntryState label="Տոմսն այլևս ձերը չէ" />
+        ) : (
+          <ReadError error={query.error} retry={query.refresh} />
+        )}
       </>
     );
   if (!query.data || query.data.ticket.id !== id) return <LoadingTicket />;
   const { ticket, event, pass } = query.data,
     label = ticketState(ticket, event, pass, now);
-  const usable = label === "Հաստատված է",
+  const usable = !!query.data.qr,
     available =
       ticket.status === "Active" &&
       !ticket.refunded &&
@@ -83,23 +84,50 @@ export default function TicketPage() {
       <div className="r04-layout">
         <Card className="r04-ticket">
           {usable ? (
-            <LiveQr ticketId={id} />
+            <LiveQr value={query.data.qr!} />
           ) : (
-            <EntryState label={label} used={ticket.status === "Burned"} />
+            <>
+              <EntryState label={label} used={ticket.status === "Burned"} />
+              <TicketStateDetails view={query.data} />
+            </>
           )}
         </Card>
         <div className="r04-stack">
           <TicketDetails ticket={ticket} event={event} />
+          {ticket.status === "Listed" &&
+            !event.cancelled &&
+            now < event.startsAt && (
+              <Button
+                onClick={async () => {
+                  try {
+                    await store.delistTicket(id);
+                    toast({
+                      message: "Տոմսը հանված է վաճառքից",
+                      tone: "positive",
+                    });
+                  } catch (e) {
+                    toast({ message: message(e), tone: "negative" });
+                  }
+                }}
+              >
+                Հանել վաճառքից
+              </Button>
+            )}
+          {available && pass?.active && (
+            <OfflinePassPanel ticket={ticket} event={event} now={now} />
+          )}
           {ticket.status === "Burned" && (
             <Link className="r04-link" to="/souvenirs">
               Դիտել հուշանվերը →
             </Link>
           )}
-          <StickyActionBar>
-            <Button variant="secondary" onClick={() => setActions(true)}>
-              Տոմսի գործողությունները
-            </Button>
-          </StickyActionBar>
+          {(available || ticket.status === "Listed") && (
+            <StickyActionBar>
+              <Button variant="secondary" onClick={() => setActions(true)}>
+                Տոմսի գործողությունները
+              </Button>
+            </StickyActionBar>
+          )}
         </div>
       </div>
       <Dialog
@@ -121,7 +149,7 @@ export default function TicketPage() {
               )}
             </>
           )}
-          {available && (
+          {available && !pass?.active && (
             <OfflinePassPanel
               key={id}
               ticket={ticket}
