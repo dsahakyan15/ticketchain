@@ -49,7 +49,8 @@ export function admin(c: Context) {
       return u;
     },
     txLog: (f: TxFilter = {}) => {
-      me(c, "admin");
+      const user = me(c);
+      check(user.roles.includes("admin") || f.userId === user.id, "FORBIDDEN");
       return c.s.txs.filter(
         (t) =>
           (!f.status || t.status === f.status) &&
