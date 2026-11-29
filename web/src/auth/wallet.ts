@@ -93,7 +93,7 @@ export async function confirmPayment(
         ),
     ) || user.wallets[0];
   if (!wallet) throw new Error("Դրամապանակը բացակայում է");
-  return wallet.embedded
+  return user.demo || wallet.embedded
     ? "demo:" + btoa(String.fromCharCode(...new TextEncoder().encode(text)))
     : signMessage(wallet.address, text);
 }

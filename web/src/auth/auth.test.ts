@@ -86,6 +86,9 @@ describe("auth adapters", () => {
       wallets: [{ address: account.address, name: "Phantom", embedded: false }],
     } as User;
     await expect(confirmPayment(user, "pay")).rejects.toThrow();
+    user.demo = true;
+    expect(await confirmPayment(user, "pay")).toMatch(/^demo:/);
+    user.demo = false;
     user.wallets[0].embedded = true;
     expect(await confirmPayment(user, "pay")).toMatch(/^demo:/);
   });
