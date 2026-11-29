@@ -1,11 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Seat } from "@/store/types";
 import { remainingLimit } from "@/domain/money";
 import { salesOpen } from "@/domain/lifecycle";
-import { Badge, Button, PageHeader, Price, StickyActionBar, useToast } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  PageHeader,
+  Price,
+  StickyActionBar,
+  useToast,
+} from "@/components/ui";
 import { StoreError } from "@/store/types";
 import SeatMap from "@/components/SeatMap";
 import {
@@ -48,6 +55,17 @@ function EventContent({ id }: { id: string }) {
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
+  useEffect(() => {
+    if (!query.data) return;
+    const free = new Set(
+      query.data.seats.filter((s) => s.status === "free").map(seatKey),
+    );
+    setSelected((current) =>
+      current.every((s) => free.has(seatKey(s)))
+        ? current
+        : current.filter((s) => free.has(seatKey(s))),
+    );
+  }, [query.data]);
   if (!query.data)
     return query.error ? (
       <QueryError error={query.error} retry={query.refresh} />
@@ -78,7 +96,12 @@ function EventContent({ id }: { id: string }) {
       navigate("/login", { state: { from: { pathname: `/events/${id}` } } });
       return;
     }
-    if (user.needsOnboarding) { navigate("/onboarding", { state: { from: { pathname: `/events/${id}` } } }); return; }
+    if (user.needsOnboarding) {
+      navigate("/onboarding", {
+        state: { from: { pathname: `/events/${id}` } },
+      });
+      return;
+    }
     setBusy(true);
     setError(undefined);
     try {
@@ -94,12 +117,15 @@ function EventContent({ id }: { id: string }) {
             }
           : { eventId: id, gaQty: { groupId: group.id, qty: quantity } },
       );
-      toast({message:"Տեղերն ամրագրված են։",tone:"positive"});
+      toast({ message: "Տեղերն ամրագրված են։", tone: "positive" });
       navigate(`/checkout/${h.id}`);
     } catch (err) {
-      if (err instanceof StoreError && err.code === "PROFILE_REQUIRED") navigate("/onboarding", {state:{from:{pathname:`/events/${id}`}}});
+      if (err instanceof StoreError && err.code === "PROFILE_REQUIRED")
+        navigate("/onboarding", {
+          state: { from: { pathname: `/events/${id}` } },
+        });
       setError(err as Error);
-      toast({message:(err as Error).message,tone:"negative"});
+      toast({ message: (err as Error).message, tone: "negative" });
       setBusy(false);
       query.refresh();
     }
@@ -112,9 +138,16 @@ function EventContent({ id }: { id: string }) {
       {location.state?.holdExpired && (
         <p role="status">Ամրագրման ժամկետը լրացել է։ Ընտրեք նոր տեղը։</p>
       )}
-      <PageHeader title={e.title} description={`${date(e.startsAt)} · ${e.venue}, ${e.city}`} />
+      <PageHeader
+        title={e.title}
+        description={`${date(e.startsAt)} · ${e.venue}, ${e.city}`}
+      />
       <p className="muted">Կազմակերպիչ՝ {organizer}</p>
-      {(!open || !available.length) && <p role="status"><Badge>{saleLabel(e,now,!available.length)}</Badge></p>}
+      {(!open || !available.length) && (
+        <p role="status">
+          <Badge>{saleLabel(e, now, !available.length)}</Badge>
+        </p>
+      )}
       {query.error && <QueryError error={query.error} retry={query.refresh} />}
       <div className="event-layout">
         <section className="panel">
@@ -185,7 +218,9 @@ function EventContent({ id }: { id: string }) {
                 <Button
                   variant="secondary"
                   aria-label="Ավելացնել"
-                  disabled={!open || quantity >= Math.min(limit, capacity) || busy}
+                  disabled={
+                    !open || quantity >= Math.min(limit, capacity) || busy
+                  }
                   onClick={() => setQty(quantity + 1)}
                 >
                   +
@@ -230,7 +265,26 @@ function EventContent({ id }: { id: string }) {
           </section>
         </div>
       </div>
-      {open && available.length > 0 && <StickyActionBar><div className="r03-action-summary" aria-live="polite"><span>{chosen.length ? `${chosen.length} տեղ` : "Ընտրեք ազատ տեղը"}</span><strong><Price amount={selectionPrice(e,chosen).final} /></strong></div><Button variant="primary" loading={busy} disabled={!chosen.length || !!query.error || held > 0} onClick={buy}>{user ? "Շարունակել" : "Մուտք գործել"}</Button></StickyActionBar>}
+      {open && available.length > 0 && (
+        <StickyActionBar>
+          <div className="r03-action-summary" aria-live="polite">
+            <span>
+              {chosen.length ? `${chosen.length} տեղ` : "Ընտրեք ազատ տեղը"}
+            </span>
+            <strong>
+              <Price amount={selectionPrice(e, chosen).final} />
+            </strong>
+          </div>
+          <Button
+            variant="primary"
+            loading={busy}
+            disabled={!chosen.length || !!query.error || held > 0}
+            onClick={buy}
+          >
+            {user ? "Շարունակել" : "Մուտք գործել"}
+          </Button>
+        </StickyActionBar>
+      )}
     </div>
   );
 }

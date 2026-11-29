@@ -3,7 +3,17 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Quote, Tx } from "@/store/types";
-import { Button, Input, PageHeader, Price, ProgressBar, ResultMark, Skeleton, StickyActionBar, useToast } from "@/components/ui";
+import {
+  Button,
+  Input,
+  PageHeader,
+  Price,
+  ProgressBar,
+  ResultMark,
+  Skeleton,
+  StickyActionBar,
+  useToast,
+} from "@/components/ui";
 import { confirmPayment } from "@/auth/wallet";
 import {
   PageLoading,
@@ -33,9 +43,16 @@ function CheckoutContent({ holdId }: { holdId: string }) {
   const busy = useRef(false);
   const lastNotified = useRef("");
   useEffect(() => {
-    if (!tx || tx.status === "Pending" || lastNotified.current === tx.id) return;
+    if (!tx || tx.status === "Pending" || lastNotified.current === tx.id)
+      return;
     lastNotified.current = tx.id;
-    toast({message:tx.status === "Success" ? "Վճարումը հաստատված է։" : (tx.error || "Վճարումը չի կատարվել։"),tone:tx.status === "Success" ? "positive" : "negative"});
+    toast({
+      message:
+        tx.status === "Success"
+          ? "Վճարումը հաստատված է։"
+          : tx.error || "Վճարումը չի կատարվել։",
+      tone: tx.status === "Success" ? "positive" : "negative",
+    });
   }, [tx, toast]);
   const query = useQuery(async () => {
     const hold = await store.getHold(holdId);
@@ -56,12 +73,18 @@ function CheckoutContent({ holdId }: { holdId: string }) {
   const quote = useQuery<(Quote & { optionKey: string }) | null>(
     () =>
       data?.hold.status === "Active" && data.hold.expiresAt > Date.now() && !tx
-        ? store.quote(holdId, applied || undefined, souvenirId).then(value => ({...value, optionKey: JSON.stringify([applied, souvenirId])}))
+        ? store
+            .quote(holdId, applied || undefined, souvenirId)
+            .then((value) => ({
+              ...value,
+              optionKey: JSON.stringify([applied, souvenirId]),
+            }))
         : Promise.resolve(null),
     [holdId, data?.hold.status, applied, souvenirId, tx?.id],
   );
 
-  const quoteReady = quote.data?.optionKey === JSON.stringify([applied, souvenirId]);
+  const quoteReady =
+    quote.data?.optionKey === JSON.stringify([applied, souvenirId]);
 
   // A deferred cleanup survives React StrictMode's initial effect replay.
   const cleanup = useRef<ReturnType<typeof setTimeout>>();
@@ -136,7 +159,8 @@ function CheckoutContent({ holdId }: { holdId: string }) {
     setError(undefined);
     try {
       const fresh = await store.quote(holdId, applied || undefined, souvenirId);
-      if (!quote.data || fresh.final !== quote.data.final) throw new Error("Գինը փոխվել է։ Կրկին ընտրեք տեղերը։");
+      if (!quote.data || fresh.final !== quote.data.final)
+        throw new Error("Գինը փոխվել է։ Կրկին ընտրեք տեղերը։");
       const walletSignature = await confirmPayment(
         user,
         `TicketChain · Ամրագրում ${holdId} · ${money(fresh.final)} · ${fresh.usdc.toFixed(6)} USDC`,
@@ -150,7 +174,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
       );
     } catch (err) {
       setError(err as Error);
-      toast({message:(err as Error).message,tone:"negative"});
+      toast({ message: (err as Error).message, tone: "negative" });
       await store.releaseHold(holdId).catch(() => {});
       query.refresh();
     } finally {
@@ -182,7 +206,14 @@ function CheckoutContent({ holdId }: { holdId: string }) {
             </span>
           )}
         </header>
-        {!closed && !tx && <ProgressBar value={seconds} max={600} warning={seconds <= 60} label={`Ամրագրում՝ ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`} />}
+        {!closed && !tx && (
+          <ProgressBar
+            value={seconds}
+            max={600}
+            warning={seconds <= 60}
+            label={`Ամրագրում՝ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}
+          />
+        )}
         {hold.seats.map((s, i) => (
           <p key={seatKey(s)}>
             {place(event, s)}
@@ -199,7 +230,11 @@ function CheckoutContent({ holdId }: { holdId: string }) {
             className={`ui-crossfade state-box ${tx.status === "Success" ? "ok" : tx.status === "Fail" ? "bad" : ""}`}
             role="status"
           >
-            {tx.status !== "Pending" ? <ResultMark success={tx.status === "Success"} /> : <ProgressBar value={1} max={1} label="Վճարումն ընթացքում է" />}
+            {tx.status !== "Pending" ? (
+              <ResultMark success={tx.status === "Success"} />
+            ) : (
+              <ProgressBar value={1} max={1} label="Վճարումն ընթացքում է" />
+            )}
             <b>
               {tx.status === "Pending"
                 ? "Վճարումն ընթացքում է"
@@ -216,7 +251,16 @@ function CheckoutContent({ holdId }: { holdId: string }) {
                   Ձեր տոմսերը պատրաստ են։ Email հղումը հասանելի է «Նամակներ»
                   բաժնում։
                 </p>
-                <Link className="btn primary" to={tx.ticketIds.length === 1 ? `/tickets/${tx.ticketIds[0]}` : "/tickets"}>Իմ տոմսերը</Link>
+                <Link
+                  className="btn primary"
+                  to={
+                    tx.ticketIds.length === 1
+                      ? `/tickets/${tx.ticketIds[0]}`
+                      : "/tickets"
+                  }
+                >
+                  Իմ տոմսերը
+                </Link>
                 <Link className="btn" to="/inbox">
                   Նամակներ
                 </Link>
@@ -299,14 +343,39 @@ function CheckoutContent({ holdId }: { holdId: string }) {
             {quote.error ? (
               <QueryError error={quote.error} retry={quote.refresh} />
             ) : (
-              quote.data && quoteReady && (
+              quote.data &&
+              quoteReady && (
                 <>
                   <PriceLines value={quote.data} />
-
                 </>
               )
             )}
-            <StickyActionBar><div className="r03-action-summary"><span>{hold.seats.length} տեղ</span>{quote.data && quoteReady && !quote.error ? <strong><Price amount={quote.data.final} /></strong> : <Skeleton width={100} height={24} />}</div><Button variant="primary" loading={signing} disabled={!quote.data || !quoteReady || !!quote.error || !!query.error || closed} onClick={pay}>Վճարել</Button></StickyActionBar>
+            <StickyActionBar>
+              <div className="r03-action-summary">
+                <span>{hold.seats.length} տեղ</span>
+                {quote.data && quoteReady && !quote.error ? (
+                  <strong>
+                    <Price amount={quote.data.final} />
+                  </strong>
+                ) : (
+                  <Skeleton width={100} height={24} />
+                )}
+              </div>
+              <Button
+                variant="primary"
+                loading={signing}
+                disabled={
+                  !quote.data ||
+                  !quoteReady ||
+                  !!quote.error ||
+                  !!query.error ||
+                  closed
+                }
+                onClick={pay}
+              >
+                Վճարել
+              </Button>
+            </StickyActionBar>
           </>
         )}
       </section>

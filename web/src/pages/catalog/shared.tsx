@@ -73,10 +73,12 @@ export function PriceLines({
           <span>−{money(value.discount)}</span>
         </div>
       )}
-      {moneyVisibility("participant").finalPrice && <div className="total">
-        <span>Վերջնական գին</span>
-        <Price amount={value.final} />
-      </div>}
+      {moneyVisibility("participant").finalPrice && (
+        <div className="total">
+          <span>Վերջնական գին</span>
+          <Price amount={value.final} />
+        </div>
+      )}
     </div>
   );
 }
@@ -90,14 +92,16 @@ export function QueryError({
   return (
     <div role="alert">
       <p>{error.message}</p>
-      {retry && (
-        <Button onClick={retry}>
-          Կրկին փորձել
-        </Button>
-      )}
+      {retry && <Button onClick={retry}>Կրկին փորձել</Button>}
     </div>
   );
 }
 export function PageLoading() {
-  return <div role="status" aria-label="Բեռնվում է" className="r03-loading"><Skeleton height={32} width="60%" /><Skeleton height={120} /><Skeleton height={120} /></div>;
+  return (
+    <div role="status" aria-label="Բեռնվում է" className="r03-loading">
+      <Skeleton height={32} width="60%" />
+      <Skeleton height={120} />
+      <Skeleton height={120} />
+    </div>
+  );
 }
