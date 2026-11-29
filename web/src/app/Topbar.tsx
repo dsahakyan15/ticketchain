@@ -100,10 +100,13 @@ export default function Topbar({
       <span className="spacer" />
       {user && (
         <div className="wallet">
-          <div className="addr">
-            <Price amount={usdcToAmd(user.balance)} />
-            <small>{user.balance.toFixed(2)} USDC</small>
-          </div>
+          {(user.balance > 0 ||
+            user.roles.length === 1 ||
+            !!user.ticketCount) && (
+            <div className="addr">
+              <Price amount={usdcToAmd(user.balance)} />
+            </div>
+          )}
           {wallet && (
             <span className="wallet-address" title={wallet.address}>
               {wallet.address.slice(0, 4)}…{wallet.address.slice(-4)}

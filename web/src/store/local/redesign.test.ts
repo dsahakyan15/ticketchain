@@ -38,7 +38,8 @@ it("locks participant, last admin, self demotion and configured admins", async (
     store.setRole("aram", "participant", false),
   ).rejects.toMatchObject({ code: "PARTICIPANT_REQUIRED" });
   await expect(store.setRole("admin", "admin", false)).rejects.toMatchObject({
-    code: "LAST_ADMIN",
+    code: "SELF_DEMOTION",
+    message: "Չեք կարող հեռացնել ձեր սեփական ադմինիստրատորի դերը",
   });
   await store.setRole("aram", "admin", true);
   await expect(store.setRole("admin", "admin", false)).rejects.toMatchObject({
@@ -59,6 +60,13 @@ it("locks participant, last admin, self demotion and configured admins", async (
   expect(
     (await configured.listUsers()).find((u) => u.id === "aram")!.lockedRoles,
   ).toContain("admin");
+});
+it("seeds distinct participant funds and zero balances for operational roles", () => {
+  const users = seed().users;
+  expect(users.find(u => u.id === "aram")?.balance).toBe(120);
+  expect(users.find(u => u.id === "lilit")?.balance).toBe(85.5);
+  for (const id of ["yl", "gor", "admin", "jz", "ff", "gp"])
+    expect(users.find(u => u.id === id)?.balance).toBe(0);
 });
 it("removes controller assignments everywhere and publishes the change", async () => {
   await store.signInAsDemo("admin");

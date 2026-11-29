@@ -79,6 +79,12 @@ export function admin(c: Context) {
       if (!enabled && u.roles.includes(role)) {
         if (role === "admin") {
           check(
+            actor.id !== u.id,
+            "SELF_DEMOTION",
+            "Չեք կարող հեռացնել ձեր սեփական ադմինիստրատորի դերը",
+          );
+
+          check(
             !c.adminEmails.includes(u.email.toLowerCase()),
             "ENV_ADMIN",
             "Այս ադմինիստրատորի դերը սահմանված է համակարգով",
@@ -87,11 +93,6 @@ export function admin(c: Context) {
             c.s.users.filter((x) => x.roles.includes("admin")).length > 1,
             "LAST_ADMIN",
             "Վերջին ադմինիստրատորի դերը հեռացնել հնարավոր չէ",
-          );
-          check(
-            actor.id !== u.id,
-            "SELF_DEMOTION",
-            "Ձեր ադմինիստրատորի դերը հեռացնել հնարավոր չէ",
           );
         }
         if (role === "organizer") {
