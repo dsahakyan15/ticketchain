@@ -80,3 +80,45 @@ Reset demo data lives at the bottom of the signed-in user disclosure and require
 The seven page tickets still own their copy, data display and use of the new components. Existing page
 forms and routes are retained; this ticket does not remove their fee breakdowns, change inventory or
 implement the actual QR/payment/scanner flows.
+
+## Verification — 2026-11-29
+
+- `npm install`: pass, 0 vulnerabilities.
+- `npm run typecheck`: pass.
+- `npm test`: 37 tests pass across 4 files, including amount, loading-action, field accessibility and expired-timer contracts.
+- `npm run build`: pass. Vite still reports a >500kB JavaScript chunk (548.44kB / 182.40kB gzip); route splitting remains follow-up work.
+- Real Chrome matrix: `/` and `/dev/ui`, 360/390/768/1280/1440px, dark and light, signed-in and guest shell coverage. No horizontal page overflow. Compared theme label, brand, topbar and heading rectangles: identical between themes at each width.
+- Reduced-motion emulation: 0 active animations; progress transition 0s; clock values continue updating.
+- Real pointer/keyboard checks: drawer focuses inside and makes main inert; Escape closes it; search opens/focuses without overflow; dram balance stays visible at 360px; tab ArrowRight selects the next panel; reset dialog displays consequences and initially focuses Cancel; modal Escape closes; production `/dev/ui` has no showcase; no runtime exceptions.
+- Taste inspector: 0 FAIL for the production shell in both themes at all five widths; 0 FAIL for the dev showcase in both themes at 1440/768/390. The dev showcase has the expected dev-server warning. Source lint: 0 FAIL, 8 outline warnings retained for operational controls and legacy app structures allowed by app-screens §13. Floating shadows are limited to menus, disclosures, dialogs and toasts.
+- Store/domain files were not changed.
+
+### Visual critique
+
+ROUND 1
+
+Seen in one second: a quieter TicketChain frame and a readable set of working controls.
+Idea (one sentence): let event identities, final prices and time remaining carry hierarchy while the frame recedes.
+Live thing: controlled countdown ring, filter choices, keyboard tabs, confirmation and result feedback.
+Layout words by section: shell=labelled sidebar / actions=wrapping toolbar / form=open two-column grid / ticket=object surface / timing=ring and linear track.
+Scores: design 7 · usability 8 · creativity 6 · content 7 → overall 7.1.
+Caps applied: creativity 6, since a shared component showcase intentionally remains a kit; marketing photography rules do not apply to this working app frame.
+Top three problems (most visible first), each with the screenshot it shows in and the fix:
+1. Signed-in phone shell hid the AMD amount (`ui-360-dark`): fixed the legacy span-hiding selector; the final amount now stays visible above small USDC text.
+2. Phone catalog kept price and “from” on separate lines (`shell-360-light`): placed the price on its own aligned row and kept the suffix inline.
+3. Forms inherited weak control boundaries (`ui-768-light`): strengthened control gray in both themes without adding card borders.
+
+ROUND 2
+
+Seen in one second: legible Armenian controls, visible phone balance, stable shared frame.
+Idea (one sentence): the same layout in two palettes, with attention on the ticket and the next action.
+Live thing: final timer, pointer and keyboard interactions verified in Chrome.
+Layout words by section: shell=quiet frame / forms=open grid / objects=flat surfaces / results=brief confirmation.
+Scores: design 7 · usability 8.5 · creativity 6 · content 7 → overall 7.3.
+Caps applied: creativity 6 for a reusable kit. No imagery is bundled or substituted; no external image credits are needed.
+Top three problems (most visible first), each with the screenshot it shows in and the fix:
+1. The legacy catalog still shows past events first (`shell-360-light`); R03 owns sorting and its period filter.
+2. Existing catalog rows repeat organizer metadata (`shell-1440-dark`); R03 owns event identity and R01a owns corrected data.
+3. The dev showcase is intentionally denser than a real task screen (`ui-390-light`); page agents must compose a single primary task from the examples.
+
+The remaining issues above belong to the downstream page/data tickets and prevent claiming a finished page redesign. The reusable shell and component contracts are ready for them.

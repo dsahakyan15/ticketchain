@@ -305,7 +305,10 @@ export function Dialog({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (open && !el.open) el.showModal();
+    if (open && !el.open) {
+      el.showModal();
+      el.querySelector<HTMLElement>('[data-autofocus]')?.focus();
+    }
     else if (!open && el.open) el.close();
   }, [open]);
   return (
@@ -372,7 +375,7 @@ export function ConfirmDialog({
         </p>
       )}
       <footer>
-        <Button autoFocus disabled={busy} onClick={props.onClose}>
+          <Button data-autofocus disabled={busy} onClick={props.onClose}>
           Չեղարկել
         </Button>
         <Button
