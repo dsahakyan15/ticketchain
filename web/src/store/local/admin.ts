@@ -30,15 +30,31 @@ export function admin(c: Context) {
       me(c, "admin");
       const k = find(c.s.kyc, key);
       check(k.status === "pending", "KYC_REVIEWED");
+      check(approve || note?.trim(), "KYC_REASON", "Նշեք մերժման պատճառը");
       k.status = approve ? "approved" : "rejected";
       k.note = note;
       const u = find(c.s.users, k.userId);
       if (approve && !u.roles.includes("organizer")) u.roles.push("organizer");
+      if (approve)
+        c.s.mails.push({
+          id: id(),
+          userId: u.id,
+          ticketId: "",
+          token: "",
+          read: false,
+          subject: "Ձեր KYC հայտը հաստատվել է․ Կազմակերպիչ բաժինը հասանելի է",
+          createdAt: c.now(),
+        });
       return k;
     },
     listUsers: () => {
       me(c, "admin");
-      return c.s.users;
+      return c.s.users.map((u) => ({
+        ...u,
+        ticketCount: c.s.tickets.filter(
+          (t) => t.ownerId === u.id && !t.refunded,
+        ).length,
+      }));
     },
     setRole: (key: string, role: Role, enabled: boolean) => {
       me(c, "admin");
