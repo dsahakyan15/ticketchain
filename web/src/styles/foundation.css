@@ -1,1 +1,33 @@
-﻿.user-menu { position: relative; } .user-dropdown { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; min-width: 220px; padding: 8px; border: 1px solid var(--control); } .user-dropdown .nav-item { display:flex; gap:12px; } .user-dropdown .count { margin-left:auto; } .demo-accounts { display:grid; gap:12px; max-width:560px; } .demo-accounts button { justify-content:space-between; min-height:52px; white-space:normal; text-align:left; } .login-error { color:var(--negative); }
+﻿.user-menu {
+  position: relative;
+}
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  min-width: 220px;
+  padding: 8px;
+  border: 1px solid var(--control);
+}
+.user-dropdown .nav-item {
+  display: flex;
+  gap: 12px;
+}
+.user-dropdown .count {
+  margin-left: auto;
+}
+.demo-accounts {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+}
+.demo-accounts button {
+  justify-content: space-between;
+  min-height: 52px;
+  white-space: normal;
+  text-align: left;
+}
+.login-error {
+  color: var(--negative);
+}

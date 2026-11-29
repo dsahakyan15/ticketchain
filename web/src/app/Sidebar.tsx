@@ -1,6 +1,15 @@
 ﻿import { NavLink } from "react-router-dom";
 import { store } from "@/store";
 import { useSession } from "@/store/react";
+const icons: Record<string, string> = {
+  "/": "M3 4h10M3 8h10M3 12h6",
+  "/tickets": "M2 5h12v2a1.5 1.5 0 0 0 0 3v2H2v-2a1.5 1.5 0 0 0 0-3z",
+  "/market": "M3 6h10l-1 7H4zM6 6V4.5a2 2 0 0 1 4 0V6",
+  "/organizer": "M3 13V8M8 13V3M13 13V6",
+  "/organizer/events/new": "M8 3v10M3 8h10",
+  "/gate": "M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3M5 8h6",
+  "/admin": "M2 3h12v8H2zM5 14h6",
+};
 const groups = [
   {
     role: "participant",
@@ -81,7 +90,7 @@ export default function Sidebar({
                     stroke="currentColor"
                     aria-hidden="true"
                   >
-                    <path d="M3 4h10M3 8h10M3 12h6" />
+                    <path d={icons[to] || icons["/"]} />
                   </svg>
                   <span>{label}</span>
                 </NavLink>

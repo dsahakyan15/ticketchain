@@ -1,11 +1,12 @@
 ﻿import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 export default function Layout() {
   const [open, setOpen] = useState(false);
+  const bare = useLocation().pathname.startsWith("/t/");
   return (
-    <div className="app">
+    <div className={bare ? "app bare" : "app"}>
       <Sidebar open={open} close={() => setOpen(false)} />
       <div className="main">
         <Topbar toggle={() => setOpen(!open)} />
