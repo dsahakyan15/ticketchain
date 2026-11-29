@@ -1,11 +1,35 @@
-﻿import { useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
+import { disconnect } from "@/auth/wallet";
+import { googleSignOut } from "@/auth/google";
 export default function UserMenu() {
-  const { data: user } = useSession(),
-    { data: mail } = useQuery(() => store.inbox()),
-    [open, setOpen] = useState(false);
+  const { data: user } = useSession();
+  const { data: mail } = useQuery(() => store.inbox());
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        trigger.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
   if (!user)
     return (
       <Link className="btn primary" to="/login">
@@ -13,8 +37,9 @@ export default function UserMenu() {
       </Link>
     );
   return (
-    <div className="user-menu">
+    <div className="user-menu" ref={root}>
       <button
+        ref={trigger}
         className="btn"
         aria-expanded={open}
         aria-controls="user-menu"
@@ -23,7 +48,14 @@ export default function UserMenu() {
         {user.name} ▾
       </button>
       {open && (
-        <div className="panel user-dropdown" id="user-menu">
+        <div
+          className="panel user-dropdown"
+          id="user-menu"
+          style={{ maxWidth: "calc(100vw - 32px)" }}
+        >
+          <p style={{ overflowWrap: "anywhere", marginBottom: 8 }}>
+            {user.email || user.name}
+          </p>
           <Link
             className="nav-item"
             to="/profile"
@@ -39,13 +71,25 @@ export default function UserMenu() {
           </Link>
           <button
             className="nav-item"
-            onClick={() => {
-              void store.signOut();
-              setOpen(false);
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setError("");
+              try {
+                await store.signOut();
+                googleSignOut();
+                setOpen(false);
+                void disconnect().catch(() => {});
+              } catch {
+                setError("Ելքը չհաջողվեց․ փորձեք կրկին");
+              } finally {
+                setBusy(false);
+              }
             }}
           >
             Ելք
           </button>
+          {error && <p role="alert">{error}</p>}
         </div>
       )}
     </div>

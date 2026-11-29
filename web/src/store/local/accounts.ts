@@ -41,9 +41,18 @@ export function accounts(c: Context) {
       const u = c.s.users.find((u) => u.id === c.s.sessionId);
       if (!u) return null;
       const totals = new Map<string, number>();
-      for (const p of c.s.payouts.filter((p) => p.userId === u.id && p.status === "held"))
+      for (const p of c.s.payouts.filter(
+        (p) => p.userId === u.id && p.status === "held",
+      ))
         totals.set(p.eventId, (totals.get(p.eventId) || 0) + p.amount / 390);
-      return { ...u, pendingPayouts: [...totals].map(([eventId, usdc]) => ({ eventId, eventTitle: find(c.s.events, eventId).title, usdc })) };
+      return {
+        ...u,
+        pendingPayouts: [...totals].map(([eventId, usdc]) => ({
+          eventId,
+          eventTitle: find(c.s.events, eventId).title,
+          usdc,
+        })),
+      };
     },
     signInWithGoogle: (p: Profile) => {
       check(p.email.includes("@") && p.name.trim(), "PROFILE");
