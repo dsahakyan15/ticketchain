@@ -142,7 +142,7 @@ function EventContent({ id }: { id: string }) {
         title={e.title}
         description={`${date(e.startsAt)} · ${e.venue}, ${e.city}`}
       />
-      <p className="muted">Կազմակերպիչ՝ {organizer}</p>
+      <p className="muted r03-organizer">Կազմակերպիչ՝ {organizer}</p>
       {(!open || !available.length) && (
         <p role="status">
           <Badge>{saleLabel(e, now, !available.length)}</Badge>
