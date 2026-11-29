@@ -1,4 +1,5 @@
-﻿import { Link, useSearchParams } from "react-router-dom";
+﻿import { FilterPopover } from "@/components/ui/FilterPopover";
+import { Link, useSearchParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import type { EventFilter } from "@/store/types";
@@ -63,32 +64,13 @@ export default function CatalogPage() {
       <PageHeader title="Միջոցառումներ" />
       <div className="r03-filters">
         {(["city", "type"] as const).map((key) => (
-          <div
-            className="r03-chips"
-            role="group"
-            aria-label={key === "city" ? "Քաղաք" : "Տեսակ"}
+          <FilterPopover
             key={key}
-          >
-            <Button
-              aria-pressed={!params.get(key)}
-              onClick={() => set(key, "")}
-            >
-              {key === "city" ? "Բոլոր քաղաքները" : "Բոլոր տեսակները"}
-            </Button>
-            {[...new Set((options.data ?? []).map((e) => e[key]))].map(
-              (value) => (
-                <Button
-                  key={value}
-                  aria-pressed={params.get(key) === value}
-                  onClick={() =>
-                    set(key, params.get(key) === value ? "" : value)
-                  }
-                >
-                  {value}
-                </Button>
-              ),
-            )}
-          </div>
+            label={key === "city" ? "Քաղաք" : "Տեսակ"}
+            value={params.get(key) || ""}
+            options={[...new Set((options.data ?? []).map((e) => e[key]))]}
+            onChange={(value) => set(key, value)}
+          />
         ))}
         <div className="r03-chips" role="group" aria-label="Ժամանակահատված">
           {(
@@ -101,8 +83,19 @@ export default function CatalogPage() {
           ).map(([value, label]) => (
             <Button
               key={value}
-              aria-pressed={period === value}
-              onClick={() => set("period", value === "all" ? "" : value)}
+              aria-pressed={!past && period === value}
+              onClick={() =>
+                setParams(
+                  (old) => {
+                    const next = new URLSearchParams(old);
+                    next.delete("status");
+                    if (value === "all") next.delete("period");
+                    else next.set("period", value);
+                    return next;
+                  },
+                  { replace: true },
+                )
+              }
             >
               {label}
             </Button>
