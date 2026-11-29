@@ -31,3 +31,24 @@
 .login-error {
   color: var(--negative);
 }
+
+/* Keep the folding navigation out of the reading and keyboard order. */
+.sidebar .menu-toggle { width: auto; padding: 0 12px; align-self: flex-start; }
+.canvas, .panel, .panel-stack, .table-wrap { min-width: 0; }
+.table-wrap { max-width: 100%; overflow-x: auto; }
+@media (max-width: 860px) {
+  .sidebar { visibility: hidden; pointer-events: none; }
+  .sidebar.open { visibility: visible; pointer-events: auto; }
+  .sidebar .nav-item, .menu-toggle { min-height: 44px; }
+  .topbar .user-menu { min-width: 0; }
+  .topbar .user-menu > button { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
+  .admin-grid, .catalog, .event-layout, .qr-layout, .scan-layout { grid-template-columns: minmax(0, 1fr); }
+  .ticket { grid-template-columns: 56px minmax(0, 1fr); }
+  .event-row { gap: 10px; }
+  .event-row .pill { white-space: normal; }
+  .filters { flex-wrap: wrap; }
+  .filters > *, input, select, textarea { max-width: 100%; min-width: 0; }
+  .panel, .kv-list dd, .ev-title, .ev-meta { overflow-wrap: anywhere; }
+  .kv-list { grid-template-columns: minmax(0, 100px) minmax(0, 1fr); }
+  .panel header { flex-wrap: wrap; }
+}
