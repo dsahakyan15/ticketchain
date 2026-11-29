@@ -4,16 +4,20 @@ import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import { disconnect } from "@/auth/wallet";
 import { googleSignOut } from "@/auth/google";
+import { ConfirmDialog, useToast } from "@/components/ui";
 export default function UserMenu() {
   const { data: user } = useSession();
   const { data: mail } = useQuery(() => store.inbox());
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [resetOpen, setResetOpen] = useState(false);
+  const toast = useToast();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
+    root.current?.querySelector<HTMLAnchorElement>(".user-dropdown a")?.focus();
     const outside = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -45,7 +49,8 @@ export default function UserMenu() {
         aria-controls="user-menu"
         onClick={() => setOpen(!open)}
       >
-        {user.name} ▾
+        <span className="user-name">{user.name}</span>
+        <span aria-hidden="true">▾</span>
       </button>
       {open && (
         <div
@@ -90,8 +95,31 @@ export default function UserMenu() {
             Ելք
           </button>
           {error && <p role="alert">{error}</p>}
+          <button
+            className="nav-item reset"
+            onClick={() => {
+              setOpen(false);
+              setResetOpen(true);
+            }}
+          >
+            Վերականգնել դեմո տվյալները
+          </button>
         </div>
       )}
+      <ConfirmDialog
+        open={resetOpen}
+        onClose={() => setResetOpen(false)}
+        title="Վերականգնե՞լ տվյալները"
+        consequences="Ձեր դեմո գնումները և փոփոխությունները կջնջվեն։ Սկզբնական տվյալները կվերականգնվեն։"
+        confirmLabel="Վերականգնել"
+        onConfirm={async () => {
+          await store.resetDemo();
+          toast({
+            message: "Դեմո տվյալները վերականգնված են։",
+            tone: "positive",
+          });
+        }}
+      />
     </div>
   );
 }
