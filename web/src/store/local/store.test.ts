@@ -451,6 +451,9 @@ describe("organizer face-value revenue", () => {
     );
     await store.signInAsDemo("yl");
     expect((await store.organizerStats("khach123")).revenue).toBe(quote.face);
+    expect((await store.organizerStats("khach123")).pendingPayout).toBe(
+      quote.face,
+    );
     await store.cancelEvent("khach123");
     expect((await store.organizerStats("khach123")).revenue).toBe(0);
     expect((await store.organizerStats()).revenue).toBe(historical);

@@ -225,6 +225,14 @@ export function events(c: Context) {
       );
       return {
         ...stats(c, mine),
+        pendingPayout: c.s.payouts
+          .filter(
+            (p) =>
+              ids.includes(p.eventId) &&
+              p.userId === u.id &&
+              p.status === "held",
+          )
+          .reduce((n, p) => n + p.amount, 0),
         revenue:
           mints.reduce((n, t) => n + (t.quote?.face || 0), 0) +
           historical.reduce((n, t) => n + breakdown(t.originalPrice).face, 0),

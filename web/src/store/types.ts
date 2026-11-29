@@ -288,6 +288,7 @@ export interface Store {
     input: Pick<Promo, "code" | "pct" | "limit">,
   ): Promise<Promo>;
   listPromos(eventId: string): Promise<Promo[]>;
+  /** Revenue is primary face value after discounts; pendingPayout is organizer-only, in AMD. */
   organizerStats(eventId?: string): Promise<Stats>;
   createHold(input: HoldInput): Promise<Hold>;
   getHold(id: string): Promise<Hold>;
