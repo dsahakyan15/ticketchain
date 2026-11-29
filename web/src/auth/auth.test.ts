@@ -103,3 +103,21 @@ describe("auth adapters", () => {
     expect(signer).toHaveBeenCalledOnce();
   });
 });
+
+it("honors the active wallet before external fallback and never silently switches", async () => {
+  const user = {
+    wallets: [
+      { address: "embedded", name: "Embedded", embedded: true },
+      { address: account.address, name: "Phantom", embedded: false },
+    ],
+    activeWallet: "embedded",
+  } as User;
+  expect(await confirmPayment(user, "pay")).toMatch(/^demo:/);
+  expect(signer).not.toHaveBeenCalled();
+  user.activeWallet = account.address;
+  expect(await confirmPayment(user, "pay")).toBe("AQID");
+  registry.get.mockReturnValue([]);
+  await expect(confirmPayment(user, "pay")).rejects.toThrow();
+  user.activeWallet = undefined;
+  await expect(confirmPayment(user, "pay")).rejects.toThrow();
+});

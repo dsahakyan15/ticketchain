@@ -1,9 +1,18 @@
 import type { KycForm, Range, Role, TxFilter } from "../types";
-import { check, find, id, me, type Context } from "./core";
+import {
+  check,
+  find,
+  id,
+  me,
+  requireProfile,
+  userView,
+  organizerHasSales,
+  type Context,
+} from "./core";
 export function admin(c: Context) {
   return {
     submitKyc: (form: KycForm) => {
-      const u = me(c);
+      const u = requireProfile(c);
       check(
         form.organization.trim() && /^\d{8}$/.test(form.taxId),
         "KYC_INPUT",
@@ -52,19 +61,65 @@ export function admin(c: Context) {
     listUsers: () => {
       me(c, "admin");
       return c.s.users.map((u) => ({
-        ...u,
+        ...userView(c, u),
         ticketCount: c.s.tickets.filter(
           (t) => t.ownerId === u.id && !t.refunded,
         ).length,
       }));
     },
     setRole: (key: string, role: Role, enabled: boolean) => {
-      me(c, "admin");
+      const actor = me(c, "admin");
       const u = find(c.s.users, key);
-      check(role !== "participant" || enabled, "PARTICIPANT_REQUIRED");
+      check(
+        role !== "participant" || enabled,
+        "PARTICIPANT_REQUIRED",
+        "Մասնակից դերը հեռացնել հնարավոր չէ",
+      );
+      if (!enabled && u.roles.includes(role)) {
+        if (role === "admin") {
+          check(
+            !c.adminEmails.includes(u.email.toLowerCase()),
+            "ENV_ADMIN",
+            "Այս ադմինիստրատորի դերը սահմանված է համակարգով",
+          );
+          check(
+            c.s.users.filter((x) => x.roles.includes("admin")).length > 1,
+            "LAST_ADMIN",
+            "Վերջին ադմինիստրատորի դերը հեռացնել հնարավոր չէ",
+          );
+          check(
+            actor.id !== u.id,
+            "SELF_DEMOTION",
+            "Ձեր ադմինիստրատորի դերը հեռացնել հնարավոր չէ",
+          );
+        }
+        if (role === "organizer") {
+          check(
+            !organizerHasSales(c, u.id),
+            "ORGANIZER_HAS_SALES",
+            "Կան չավարտված միջոցառումներ՝ վաճառված տոմսերով",
+          );
+          c.s.events
+            .filter(
+              (e) =>
+                e.organizerId === u.id && e.endsAt > c.now() && !e.cancelled,
+            )
+            .forEach((e) => {
+              e.hidden = true;
+              c.s.holds
+                .filter((h) => h.eventId === e.id && h.status === "Active")
+                .forEach((h) => (h.status = "Released"));
+            });
+        }
+        if (role === "controller")
+          c.s.events.forEach(
+            (e) =>
+              (e.controllerIds = e.controllerIds.filter((x) => x !== u.id)),
+          );
+      }
       u.roles = u.roles.filter((r) => r !== role);
       if (enabled) u.roles.push(role);
-      return u;
+      return userView(c, u);
     },
     txLog: (f: TxFilter = {}) => {
       const u = me(c);

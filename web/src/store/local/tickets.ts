@@ -1,5 +1,13 @@
 import { hashPin, signQr, windowIndex } from "@/domain";
-import { check, find, id, me, ownedTicket, type Context } from "./core";
+import {
+  check,
+  requireProfile,
+  find,
+  id,
+  me,
+  ownedTicket,
+  type Context,
+} from "./core";
 import type { Ticket } from "../types";
 export function qr(c: Context, t: Ticket) {
   check(
@@ -33,6 +41,7 @@ export function tickets(c: Context) {
     getQrPayloadByEmailToken: (token: string) => qr(c, emailTicket(token)),
     mySouvenirs: () => c.s.souvenirs.filter((s) => s.ownerId === me(c).id),
     issueOfflinePass: (key: string, guestName: string, pin: string) => {
+      requireProfile(c);
       const t = ownedTicket(c, key),
         e = find(c.s.events, t.eventId);
       check(
@@ -72,6 +81,7 @@ export function tickets(c: Context) {
       return pass;
     },
     revokeOfflinePass: (key: string) => {
+      requireProfile(c);
       ownedTicket(c, key);
       const p = c.s.passes.find((p) => p.ticketId === key);
       if (p) p.active = false;

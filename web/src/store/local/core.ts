@@ -5,6 +5,7 @@ import {
   type Seat,
   type Ticket,
   type Tx,
+  type User,
 } from "../types";
 import type { State } from "../state";
 export interface Context {
@@ -119,4 +120,49 @@ export function address(): string {
     out = "1" + out;
   }
   return out;
+}
+
+export function requireProfile(c: Context) {
+  const u = me(c);
+  check(
+    u.name.trim() && u.email.trim(),
+    "PROFILE_REQUIRED",
+    "Լրացրեք ձեր անունը և էլ․ հասցեն՝ շարունակելու համար",
+  );
+  return u;
+}
+export function activeWallet(u: User) {
+  const wallet =
+    u.wallets.find((w) => w.address === u.activeWallet) ||
+    u.wallets.find((w) => !w.embedded) ||
+    u.wallets[0];
+  check(wallet, "WALLET", "Ընտրեք դրամապանակը");
+  return wallet;
+}
+export function organizerHasSales(c: Context, userId: string) {
+  return c.s.events.some(
+    (e) =>
+      e.organizerId === userId &&
+      !e.cancelled &&
+      e.endsAt > c.now() &&
+      (e.firstSale ||
+        c.s.tickets.some((t) => t.eventId === e.id && !t.refunded)),
+  );
+}
+export function userView(c: Context, u: User): User {
+  const lockedRoles: Role[] = ["participant"];
+  if (
+    u.roles.includes("admin") &&
+    (u.id === c.s.sessionId ||
+      c.adminEmails.includes(u.email.toLowerCase()) ||
+      c.s.users.filter((x) => x.roles.includes("admin")).length <= 1)
+  )
+    lockedRoles.push("admin");
+  if (organizerHasSales(c, u.id)) lockedRoles.push("organizer");
+  return {
+    ...u,
+    activeWallet: activeWallet(u).address,
+    needsOnboarding: !u.name.trim() || !u.email.trim(),
+    lockedRoles,
+  };
 }
