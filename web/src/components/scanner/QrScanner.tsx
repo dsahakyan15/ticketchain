@@ -1,17 +1,28 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import jsQR from "jsqr";
+import {
+  BottomSheet,
+  Button,
+  Field,
+  Input,
+  StickyActionBar,
+} from "@/components/ui";
 import "./scanner.css";
 
 export default function QrScanner({
   paused,
   onScan,
+  onStart,
 }: {
   paused: boolean;
   onScan: (text: string) => void;
+  onStart: () => void;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const callback = useRef(onScan);
   callback.current = onScan;
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [manual, setManual] = useState(false);
   const [camera, setCamera] = useState(false);
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
@@ -69,11 +80,13 @@ export default function QrScanner({
           await video.current.play();
           if (live) tick();
         }
-      } catch {
+      } catch (e) {
         if (live) {
           setCamera(false);
           setError(
-            "Տեսախցիկը հասանելի չէ։ Թույլատրեք տեսախցիկի օգտագործումը և բացեք կայքը HTTPS-ով կամ localhost-ով։ Կարող եք վերբեռնել նկար։",
+            e instanceof DOMException && e.name === "NotAllowedError"
+              ? "Թույլատրեք տեսախցիկը կամ վերբեռնեք QR նկար"
+              : "Տեսախցիկը հասանելի չէ · Վերբեռնեք QR նկար",
           );
         }
         stop();
@@ -132,76 +145,89 @@ export default function QrScanner({
   if (paused) return null;
   return (
     <>
-      <div className="viewfinder gate-viewfinder" hidden={paused}>
+      <div className="gate-viewfinder">
         <video ref={video} muted playsInline aria-label="QR տեսախցիկ" />
-        <div className="frame" aria-hidden="true" />
-        <p className="hint">
-          {paused
-            ? "Սկանավորումը դադարեցված է"
-            : camera
-              ? "Պահեք QR կոդը շրջանակի մեջ"
-              : "Միացրեք տեսախցիկը կամ վերբեռնեք QR նկար"}
-        </p>
+        <div className="gate-target" aria-hidden="true" />
+        <p>{camera ? "Պահեք QR-ը շրջանակի մեջ" : "Պատրաստ է սկանավորման"}</p>
       </div>
-      <div className="scan-acts">
-        <button
-          className="btn primary"
-          disabled={paused || reading}
+      {error && (
+        <p className="gate-camera-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="gate-secondary">
+        <Button
+          variant="ghost"
+          loading={reading}
+          onClick={() => fileInput.current?.click()}
+        >
+          Վերբեռնել QR նկար
+        </Button>
+        <input
+          ref={fileInput}
+          hidden
+          type="file"
+          accept="image/*"
+          aria-label="Վերբեռնել QR նկար"
+          disabled={reading}
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = "";
+            if (file) void upload(file);
+          }}
+        />
+        <Button
+          variant="ghost"
+          disabled={reading}
+          onClick={() => setManual(true)}
+        >
+          Մուտքագրել ձեռքով
+        </Button>
+      </div>
+      <StickyActionBar>
+        <Button
+          disabled={reading}
           onClick={() => {
             setError("");
+            if (!camera) onStart();
             setCamera(!camera);
           }}
         >
           {camera ? "Անջատել տեսախցիկը" : "Միացնել տեսախցիկը"}
-        </button>
-        <label className="btn gate-upload">
-          {reading ? "Ընթերցվում է…" : "Վերբեռնել QR նկար"}
-          <input
-            type="file"
-            accept="image/*"
-            aria-label="Վերբեռնել QR նկար"
-            disabled={paused || reading}
-            onChange={(e) => {
-              const file = e.currentTarget.files?.[0];
-              e.currentTarget.value = "";
-              if (file) void upload(file);
-            }}
-          />
-        </label>
-      </div>
-      {error && (
-        <p className="gate-error" role="alert">
-          {error}
-        </p>
-      )}
-      <details className="gate-manual">
-        <summary>Մուտքագրել QR կոդը ձեռքով</summary>
+        </Button>
+      </StickyActionBar>
+      <BottomSheet
+        open={manual}
+        onClose={() => setManual(false)}
+        title="QR կոդի տեքստը"
+      >
         <form
-          className="field"
+          className="gate-manual-form"
           onSubmit={(e) => {
             e.preventDefault();
-            if (text.trim() && !paused && !reading) {
-              setError("");
+            if (text.trim() && !reading) {
               setCamera(false);
+              setManual(false);
               onScan(text.trim());
               setText("");
             }
           }}
         >
-          <label htmlFor="gate-qr-text">QR կոդի տեքստը</label>
-          <textarea
-            id="gate-qr-text"
-            className="input"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            disabled={paused || reading}
-            required
-          />
-          <button className="btn" disabled={paused || reading || !text.trim()}>
+          <Field label="QR կոդ">
+            <Input
+              autoFocus
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              required
+            />
+          </Field>
+          <Button type="submit" disabled={!text.trim() || reading}>
             Ստուգել QR կոդը
-          </button>
+          </Button>
         </form>
-      </details>
+      </BottomSheet>
     </>
   );
 }
