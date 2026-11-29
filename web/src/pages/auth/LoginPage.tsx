@@ -1,11 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
-import type { Profile, User } from "@/store/types";
+import type { User } from "@/store/types";
 import { hasGoogleClientId, renderGoogleButton } from "@/auth/google";
+import {
+  clearDestination,
+  destination,
+  rememberDestination,
+} from "@/auth/flow";
 import AuthDialog from "@/auth/AuthDialog";
 import WalletPicker from "@/auth/WalletPicker";
+import {
+  Button,
+  Field,
+  Input,
+  List,
+  ListRow,
+  PageHeader,
+  Skeleton,
+  StickyActionBar,
+  EmptyState,
+  useToast,
+} from "@/components/ui";
+import "./auth.css";
 const roles = {
   participant: "Մասնակից",
   organizer: "Կազմակերպիչ",
@@ -13,32 +31,29 @@ const roles = {
   admin: "Platform Admin",
 };
 export default function LoginPage() {
-  const { data: accounts, error: accountsError } = useQuery(() =>
-    store.listDemoAccounts(),
-  );
-  const { data: user } = useSession();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [modal, setModal] = useState<"google" | "wallet" | null>(null);
-  const googleButton = useRef<HTMLDivElement>(null);
-  const navigate = useNavigate();
-  const location = useLocation();
+  const accounts = useQuery(() => store.listDemoAccounts()),
+    { data: user } = useSession();
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [demo, setDemo] = useState(false),
+    [modal, setModal] = useState<"google" | "wallet" | null>(null);
+  const google = useRef<HTMLDivElement>(null),
+    navigate = useNavigate(),
+    location = useLocation(),
+    toast = useToast();
+  useEffect(() => {
+    rememberDestination(location.state?.from);
+  }, [location.state]);
   const done = (u: User) => {
-    const from = location.state?.from;
-    const destination =
-      typeof from === "string" &&
-      from.startsWith("/") &&
-      !from.startsWith("//") &&
-      from !== "/login"
-        ? from
-        : u.roles.includes("admin")
-          ? "/admin"
-          : u.roles.includes("organizer")
-            ? "/organizer"
-            : u.roles.includes("controller")
-              ? "/gate"
-              : "/profile";
-    navigate(destination, { replace: true });
+    const to = destination(u, location.state?.from);
+    toast({ message: "Մուտքը հաջողվեց։", tone: "positive" });
+    if (u.needsOnboarding) {
+      rememberDestination(to);
+      navigate("/onboarding", { replace: true });
+    } else {
+      clearDestination();
+      navigate(to, { replace: true });
+    }
   };
   const login = async (action: () => Promise<User>) => {
     setBusy(true);
@@ -52,139 +67,165 @@ export default function LoginPage() {
     }
   };
   useEffect(() => {
-    if (hasGoogleClientId && googleButton.current) {
+    if (modal === "google" && hasGoogleClientId && google.current)
       void renderGoogleButton(
-        googleButton.current,
-        (p: Profile) => {
+        google.current,
+        (p) => {
           void login(() => store.signInWithGoogle(p));
         },
         (e) => setError(e.message),
-      ).catch((e: Error) => setError(e.message));
-    }
-  }, []);
+      ).catch((e) => setError(e.message));
+  }, [modal]);
   return (
-    <div className="panel-stack">
-      <div className="title-row">
-        <div>
-          <h1>Մուտք</h1>
-          <p className="sub">
-            Մուտք գործեք՝ տոմսերը և դրամապանակը կառավարելու համար։
-          </p>
-        </div>
-      </div>
-      {user && (
-        <p>
-          Դուք մուտք եք գործել որպես {user.name}։{" "}
-          <Link to="/profile">Բացել պրոֆիլը</Link>
+    <div className="auth-page auth-narrow">
+      <PageHeader title="Մուտք" description="Ձեր տոմսերը՝ մեկ տեղում։" />
+      {user ? (
+        <StickyActionBar>
+          <Button variant="primary" onClick={() => done(user)}>
+            Շարունակել
+          </Button>
+        </StickyActionBar>
+      ) : (
+        <>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => {
+              setError("");
+              setModal("wallet");
+            }}
+          >
+            Միացնել դրամապանակ
+          </Button>
+          <section>
+            <Button
+              variant="ghost"
+              aria-expanded={demo}
+              onClick={() => setDemo(!demo)}
+            >
+              Դեմո մուտք {demo ? "−" : "+"}
+            </Button>
+            {demo && (
+              <div className="ui-crossfade">
+                {accounts.loading ? (
+                  <div role="status" aria-label="Բեռնվում է">
+                    <Skeleton height={160} />
+                  </div>
+                ) : accounts.error ? (
+                  <>
+                    <p role="alert">{accounts.error.message}</p>
+                    <Button onClick={accounts.refresh}>Կրկին փորձել</Button>
+                  </>
+                ) : !accounts.data?.length ? (
+                  <EmptyState title="Դեմո հաշիվներ չկան" />
+                ) : (
+                  <List>
+                    {accounts.data.map((u) => (
+                      <ListRow
+                        key={u.id}
+                        trailing={
+                          <Button
+                            variant="ghost"
+                            disabled={busy}
+                            onClick={() =>
+                              void login(() => store.signInAsDemo(u.id))
+                            }
+                          >
+                            Մուտք
+                          </Button>
+                        }
+                      >
+                        <b>{u.name}</b>
+                        <span className="auth-meta">
+                          {u.roles.map((r) => roles[r]).join(" · ")}
+                        </span>
+                      </ListRow>
+                    ))}
+                  </List>
+                )}
+              </div>
+            )}
+          </section>
+          <StickyActionBar>
+            <Button
+              variant="primary"
+              disabled={busy}
+              onClick={() => {
+                setError("");
+                setModal("google");
+              }}
+            >
+              Մուտք Google-ով
+            </Button>
+          </StickyActionBar>
+        </>
+      )}
+      {error && !modal && (
+        <p role="alert" className="auth-error">
+          {error}
         </p>
       )}
-      <section className="panel">
-        <h2>Մուտքի եղանակ</h2>
-        <div className="login-choice">
-          {hasGoogleClientId ? (
-            <div ref={googleButton} aria-label="Մուտք Google-ով" />
-          ) : (
-            <button disabled={busy} onClick={() => setModal("google")}>
-              <b>Մուտք Google-ով</b>
-              <small>Ներդրված դրամապանակ</small>
-            </button>
-          )}
-          <button disabled={busy} onClick={() => setModal("wallet")}>
-            <b>Միացնել դրամապանակ</b>
-            <small>Phantom / MetaMask · Solana</small>
-          </button>
-        </div>
-        {error && <p role="alert">{error}</p>}
-        {busy && <p role="status">Մուտք է կատարվում…</p>}
-      </section>
-      <section className="panel">
-        <h2>Դեմո հաշիվներ</h2>
-        <p className="sub">Փորձարկեք հարթակը տարբեր դերերով։</p>
-        {accountsError && <p role="alert">{accountsError.message}</p>}
-        <div className="rows">
-          {accounts?.map((u) => (
-            <div className="row" key={u.id} style={{ flexWrap: "wrap" }}>
-              <span
-                style={{
-                  flex: "1 1 200px",
-                  minWidth: 0,
-                  overflowWrap: "anywhere",
-                }}
-              >
-                <b>{u.name}</b>
-                <span className="sub">
-                  {u.email} · {u.roles.map((r) => roles[r]).join(", ")}
-                </span>
-              </span>
-              <button
-                className="btn"
-                disabled={busy}
-                onClick={() => {
-                  void login(() => store.signInAsDemo(u.id));
-                }}
-              >
-                Մուտք՝ {u.name}
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
       {modal === "wallet" && (
         <WalletPicker
           close={() => setModal(null)}
-          onConnect={async (address, name) => {
-            done(await store.signInWithWallet(address, name));
-          }}
+          onConnect={async (address, name) =>
+            done(await store.signInWithWallet(address, name))
+          }
         />
       )}
       {modal === "google" && (
-        <AuthDialog title="Մուտք Google-ով" close={() => setModal(null)}>
-          <p className="sub">Դեմո մուտք․ մուտքագրեք ձեր էլ․ հասցեն և անունը։</p>
-          <form
-            className="form-grid"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = new FormData(e.currentTarget);
-              void login(() =>
-                store.signInWithGoogle({
-                  email: String(form.get("email")).trim(),
-                  name: String(form.get("name")).trim(),
-                }),
-              );
-            }}
-          >
-            <div className="field wide">
-              <label htmlFor="login-email">Էլ․ հասցե</label>
-              <input
-                autoFocus
-                className="input"
-                id="login-email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-              />
-            </div>
-            <div className="field wide">
-              <label htmlFor="login-name">Անուն Ազգանուն</label>
-              <input
-                className="input"
-                id="login-name"
-                name="name"
-                autoComplete="name"
-                required
-                pattern=".*\S.*"
-              />
-            </div>
-            {error && (
-              <p className="wide" role="alert">
-                {error}
-              </p>
-            )}
-            <button className="btn primary wide" disabled={busy}>
-              Մուտք գործել
-            </button>
-          </form>
+        <AuthDialog
+          title="Մուտք Google-ով"
+          close={() => {
+            if (!busy) setModal(null);
+          }}
+        >
+          {hasGoogleClientId ? (
+            <div ref={google} />
+          ) : (
+            <form
+              className="auth-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void login(() =>
+                  store.signInWithGoogle({
+                    name: String(f.get("name")).trim(),
+                    email: String(f.get("email")).trim(),
+                  }),
+                );
+              }}
+            >
+              <span className="auth-meta">
+                Դեմո մուտք · Google-ը միացված չէ
+              </span>
+              <Field label="Անուն Ազգանուն">
+                <Input
+                  name="name"
+                  autoComplete="name"
+                  required
+                  pattern=".*\S.*"
+                  autoFocus
+                />
+              </Field>
+              <Field label="Էլ․ հասցե">
+                <Input
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                />
+              </Field>
+              <Button variant="primary" type="submit" loading={busy}>
+                Մուտք գործել
+              </Button>
+            </form>
+          )}
+          {error && (
+            <p role="alert" className="auth-error">
+              {error}
+            </p>
+          )}
         </AuthDialog>
       )}
     </div>

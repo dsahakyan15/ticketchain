@@ -1,6 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import UiShowcase from "./UiShowcase";
-import OnboardingPlaceholder from "./OnboardingPlaceholder";
+import OnboardingPlaceholder from "@/pages/auth/OnboardingPage";
 import { ToastProvider } from "@/components/ui";
 import Layout from "./Layout";
 import RequireRole from "./RequireRole";

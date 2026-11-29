@@ -2,288 +2,416 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
-import { usdcToAmd } from "@/domain/money";
+import { amdToUsdc, usdcToAmd } from "@/domain/money";
+import { moneyVisibility } from "@/domain/moneyVisibility";
 import WalletPicker from "@/auth/WalletPicker";
 import { disconnect } from "@/auth/wallet";
+import {
+  Button,
+  ConfirmDialog,
+  Dialog,
+  EmptyState,
+  Field,
+  Input,
+  List,
+  ListRow,
+  PageHeader,
+  Price,
+  Select,
+  Skeleton,
+  StatusPill,
+  StickyActionBar,
+  useToast,
+} from "@/components/ui";
+import "./auth.css";
 const statusText = {
   pending: "Սպասում է դիտարկման",
   approved: "Հաստատված է",
   rejected: "Մերժված է",
 };
 export default function ProfilePage() {
-  const { data: user, error: sessionError } = useSession();
-  const { data: applications, error: kycError } = useQuery(() =>
-    store.listKycApplications(),
-  );
-  const [picker, setPicker] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const act = async (action: () => Promise<unknown>, success: string) => {
+  const { data: user, error: sessionError } = useSession(),
+    applications = useQuery(() => store.listKycApplications()),
+    tickets = useQuery(() => store.myTickets());
+  const [picker, setPicker] = useState(false),
+    [kyc, setKyc] = useState(false),
+    [unlink, setUnlink] = useState<string>(),
+    [amount, setAmount] = useState("10000"),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [kycActionError, setKycActionError] = useState(""),
+    [errorScope, setErrorScope] = useState("balance");
+  const toast = useToast();
+  const act = async (
+    action: () => Promise<unknown>,
+    message: string,
+    scope = "balance",
+  ) => {
     setBusy(true);
+    setErrorScope(scope);
     setError("");
-    setNotice("");
     try {
       await action();
-      setNotice(success);
+      toast({ message, tone: "positive" });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Գործողությունը չհաջողվեց");
+      const msg = e instanceof Error ? e.message : "Գործողությունը չհաջողվեց";
+      setError(msg);
+      toast({ message: msg, tone: "negative" });
     } finally {
       setBusy(false);
     }
   };
+  if (sessionError) return <p role="alert">{sessionError.message}</p>;
   if (!user)
     return (
-      <p role={sessionError ? "alert" : "status"}>
-        {sessionError?.message || "Բեռնվում է…"}
-      </p>
+      <div role="status" aria-label="Բեռնվում է">
+        <Skeleton height={240} />
+      </div>
     );
-  const mine = applications
-    ?.filter((a) => a.userId === user.id)
-    .sort((a, b) => b.createdAt - a.createdAt);
-  const pending = mine?.some((a) => a.status === "pending");
-  const approved = user.roles.includes("organizer");
+  const latest = applications.data
+      ?.filter((a) => a.userId === user.id)
+      .sort((a, b) => b.createdAt - a.createdAt)[0],
+    approved = user.roles.includes("organizer"),
+    pending = latest?.status === "pending";
+  const active = user.activeWallet || user.wallets[0]?.address,
+    money = moneyVisibility("participant");
   return (
-    <div className="panel-stack">
-      <div className="title-row">
-        <div>
-          <h1>Պրոֆիլ</h1>
-          <p className="sub">Հաշիվ, դրամապանակներ և KYC հայտ</p>
+    <div className="auth-page">
+      <PageHeader title="Պրոֆիլ" description={user.name} />
+      <div className="auth-grid">
+        <div className="auth-column">
+          <section aria-labelledby="balance-title">
+            <h2 id="balance-title">Մնացորդ</h2>
+            {money.finalPrice && (
+              <Price className="auth-metric" amount={usdcToAmd(user.balance)} />
+            )}
+            <form
+              id="top-up"
+              className="auth-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (
+                  !Number.isSafeInteger(Number(amount)) ||
+                  Number(amount) <= 0
+                ) {
+                  setError("Մուտքագրեք դրական ամբողջ գումար։");
+                  return;
+                }
+                void act(
+                  () => store.topUp(amdToUsdc(Number(amount))),
+                  "Մնացորդը համալրված է։",
+                );
+              }}
+            >
+              <div className="auth-actions">
+                {[5000, 10000, 20000].map((n) => (
+                  <Button
+                    key={n}
+                    variant="secondary"
+                    aria-pressed={amount === String(n)}
+                    disabled={busy}
+                    onClick={() => setAmount(String(n))}
+                  >
+                    <Price amount={n} />
+                  </Button>
+                ))}
+              </div>
+              <Field label="Համալրման գումարը՝ ֏" hint="Փորձնական միջոցներ">
+                <Input
+                  name="amount"
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  max="1000000000"
+                  step="1"
+                  required
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                />
+              </Field>
+              {error && errorScope === "balance" && (
+                <p className="auth-error" role="alert">
+                  {error}
+                </p>
+              )}
+            </form>
+          </section>
+          <section>
+            <h2>Սպասում է վճարման</h2>
+            <Price
+              className="auth-metric"
+              amount={usdcToAmd(user.pendingPayout)}
+            />
+            {!user.pendingPayouts?.length ? (
+              <EmptyState title="Սպասվող վճարումներ չկան" />
+            ) : (
+              <>
+                <span className="auth-meta">
+                  Հասանելի կլինի միջոցառման ավարտից հետո։
+                </span>
+                <List>
+                  {user.pendingPayouts.map((p) => (
+                    <ListRow
+                      key={p.eventId}
+                      trailing={<Price amount={usdcToAmd(p.usdc)} />}
+                    >
+                      <Link to={"/events/" + encodeURIComponent(p.eventId)}>
+                        {p.eventTitle}
+                      </Link>
+                    </ListRow>
+                  ))}
+                </List>
+              </>
+            )}
+          </section>
+          <section>
+            <h2>Հաշվի տվյալներ</h2>
+            <div className="auth-break">
+              <b>{user.name}</b>
+              <span className="auth-meta">{user.email}</span>
+              {user.demo && <span className="auth-meta">Դեմո հաշիվ</span>}
+            </div>
+          </section>
+        </div>
+        <div className="auth-column">
+          <section>
+            <h2>Դրամապանակներ</h2>
+            {!user.wallets.length ? (
+              <EmptyState title="Դրամապանակ չկա" />
+            ) : (
+              <>
+                <Field label="Ակտիվ դրամապանակ">
+                  <Select
+                    value={active}
+                    disabled={busy}
+                    onChange={(e) =>
+                      void act(
+                        () => store.setActiveWallet(e.target.value),
+                        "Ակտիվ դրամապանակը փոխված է։",
+                        "wallet",
+                      )
+                    }
+                  >
+                    {user.wallets.map((w) => (
+                      <option key={w.address} value={w.address}>
+                        {w.name} · {w.address.slice(0, 6)}…{w.address.slice(-4)}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <List>
+                  {user.wallets.map((w) => {
+                    const reason =
+                      user.wallets.length === 1
+                        ? "Վերջին դրամապանակը հեռացնել հնարավոր չէ։"
+                        : tickets.error
+                          ? "Տոմսերը չեն բեռնվել․ կրկին փորձեք։"
+                          : !tickets.data
+                            ? "Ստուգվում են տոմսերը։"
+                            : tickets.data.some(
+                                  (t) =>
+                                    t.ownerAddress === w.address && !t.refunded,
+                                )
+                              ? "Այս հասցեին տոմսեր կան․ հեռացնել հնարավոր չէ։"
+                              : "";
+                    return (
+                      <ListRow key={w.address}>
+                        <div className="auth-break">
+                          <b>{w.embedded ? "Ներդրված դրամապանակ" : w.name}</b>
+                          {w.address === active && (
+                            <StatusPill tone="positive">Ակտիվ</StatusPill>
+                          )}
+                          <span className="auth-meta auth-break">
+                            {w.address}
+                          </span>
+                          {!w.embedded && (
+                            <>
+                              <Button
+                                variant="ghost"
+                                disabled={busy || !!reason}
+                                onClick={() => setUnlink(w.address)}
+                              >
+                                Անջատել կապը
+                              </Button>
+                              {reason && (
+                                <span className="auth-meta">{reason}</span>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </ListRow>
+                    );
+                  })}
+                </List>
+              </>
+            )}
+            {tickets.error && (
+              <Button variant="ghost" onClick={tickets.refresh}>
+                Կրկին ստուգել տոմսերը
+              </Button>
+            )}
+            {error && errorScope === "wallet" && (
+              <p className="auth-error" role="alert">
+                {error}
+              </p>
+            )}
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setPicker(true)}
+            >
+              Կապել դրամապանակ
+            </Button>
+          </section>
+          <section>
+            <h2>KYC հայտ</h2>
+            {applications.loading ? (
+              <div role="status" aria-label="Բեռնվում է">
+                <Skeleton height={80} />
+              </div>
+            ) : applications.error ? (
+              <>
+                <p role="alert">{applications.error.message}</p>
+                <Button onClick={applications.refresh}>Կրկին փորձել</Button>
+              </>
+            ) : (
+              <>
+                {approved ? (
+                  <>
+                    <StatusPill tone="positive">Կազմակերպիչ</StatusPill>
+                    <Link to="/organizer">Բացել Կազմակերպիչ բաժինը</Link>
+                  </>
+                ) : (
+                  <>
+                    {latest && (
+                      <div className="ui-crossfade">
+                        <b>{latest.organization}</b>
+                        <StatusPill
+                          tone={
+                            pending
+                              ? "warning"
+                              : latest.status === "rejected"
+                                ? "negative"
+                                : "positive"
+                          }
+                        >
+                          {statusText[latest.status]}
+                        </StatusPill>
+                        {latest.note && <p>{latest.note}</p>}
+                      </div>
+                    )}
+                    {!pending && (
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          setKycActionError("");
+                          setKyc(true);
+                        }}
+                      >
+                        {latest ? "Նոր KYC հայտ" : "Դառնալ Կազմակերպիչ"}
+                      </Button>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </section>
         </div>
       </div>
-      {error && <p role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
-      <section className="panel">
-        <h2>Հաշվի տվյալներ</h2>
-        <dl className="kv-list">
-          <dt>Անուն</dt>
-          <dd>{user.name}</dd>
-          <dt>Էլ․ հասցե</dt>
-          <dd style={{ overflowWrap: "anywhere" }}>
-            {user.email || "Նշված չէ"}
-          </dd>
-          <dt>Մուտքի եղանակ</dt>
-          <dd>
-            {user.demo
-              ? "Դեմո հաշիվ"
-              : user.email
-                ? "Google"
-                : "Solana դրամապանակ"}
-          </dd>
-        </dl>
-      </section>
-      <section className="panel">
-        <h2>Դրամապանակներ</h2>
-        <div className="rows">
-          {user.wallets.map((w) => (
-            <div className="row" key={w.address} style={{ flexWrap: "wrap" }}>
-              <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-                <b>{w.embedded ? "Ներդրված դրամապանակ" : w.name}</b>
-                <span className="sub" style={{ overflowWrap: "anywhere" }}>
-                  {w.address}
-                </span>
-              </div>
-              {!w.embedded && (
-                <>
-                  <button
-                    className="btn"
-                    disabled={busy}
-                    onClick={() => setPicker(true)}
-                  >
-                    Միացնել
-                  </button>
-                  <button
-                    className="btn"
-                    disabled={busy || user.wallets.length === 1}
-                    onClick={() => {
-                      void act(async () => {
-                        await store.unlinkWallet(w.address);
-                        await disconnect(w.address);
-                      }, "Դրամապանակն անջատված է");
-                    }}
-                  >
-                    Անջատել կապը
-                  </button>
-                </>
-              )}
-            </div>
-          ))}
-        </div>
-        <button className="btn" disabled={busy} onClick={() => setPicker(true)}>
-          Կապել արտաքին դրամապանակ
-        </button>
-        <p className="sub">
-          Վերջին դրամապանակի կամ տոմսին կապված հասցեի կապը չի կարող հեռացվել։
-        </p>
-      </section>
-      <section className="panel">
-        <h2>Մնացորդ</h2>
-        <dl className="kv-list">
-          <dt>Հասանելի է</dt>
-          <dd>
-            {user.balance.toFixed(2)} mock-USDC ·{" "}
-            {usdcToAmd(user.balance).toLocaleString("hy-AM")} ֏
-          </dd>
-          <dt>Սպասում է վճարման</dt>
-          <dd>
-            {user.pendingPayout.toFixed(2)} mock-USDC ·{" "}
-            {usdcToAmd(user.pendingPayout).toLocaleString("hy-AM")} ֏
-          </dd>
-        </dl>
-        <div className="rows">
-          {user.pendingPayouts?.map((p) => (
-            <div className="row" key={p.eventId} style={{ flexWrap: "wrap" }}>
-              <Link to={"/events/" + encodeURIComponent(p.eventId)}>
-                {p.eventTitle}
-              </Link>
-              <span>
-                {p.usdc.toFixed(2)} mock-USDC ·{" "}
-                {usdcToAmd(p.usdc).toLocaleString("hy-AM")} ֏
-              </span>
-            </div>
-          ))}
-        </div>
-        <p className="sub">
-          Պահված վճարումները հասանելի կդառնան միջոցառման ավարտից հետո։
-        </p>
-        <form
-          className="form-grid"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const amount = Number(new FormData(e.currentTarget).get("amount"));
-            void act(() => store.topUp(amount), "Մնացորդը համալրված է");
-          }}
-        >
-          <div className="field">
-            <label htmlFor="top-up">Համալրում՝ mock-USDC</label>
-            <input
-              className="input"
-              id="top-up"
-              name="amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              defaultValue="50"
-              required
-            />
-          </div>
-          <button
-            className="btn primary"
-            disabled={busy}
-            style={{ alignSelf: "end" }}
-          >
-            Համալրել
-          </button>
-        </form>
-        <p className="sub">Փորձնական միջոցներ · 1 mock-USDC = 390 ֏</p>
-      </section>
-      <section className="panel">
-        <h2>KYC հայտ</h2>
-        {kycError && <p role="alert">{kycError.message}</p>}
-        {mine?.map((a) => (
-          <div className="row" key={a.id}>
-            <div>
-              <b>
-                {a.organization} · {statusText[a.status]}
-              </b>
-              <span className="sub" style={{ display: "block" }}>
-                ՀՎՀՀ {a.taxId} ·{" "}
-                {new Date(a.createdAt).toLocaleDateString("hy-AM")}
-              </span>
-              {a.note && <p>{a.note}</p>}
-            </div>
-          </div>
-        ))}
-        {approved ? (
-          <p>Ձեզ տրամադրված է Կազմակերպիչ դերը։</p>
-        ) : pending ? (
-          <p>Ձեր KYC հայտը դիտարկում է Platform Admin-ը։</p>
-        ) : (
-          <form
-            className="form-grid"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const f = new FormData(e.currentTarget);
-              void act(
-                () =>
-                  store.submitKyc({
-                    organization: String(f.get("organization")).trim(),
-                    taxId: String(f.get("taxId")).trim(),
-                    contact: String(f.get("contact")).trim(),
-                    description: String(f.get("description")).trim(),
-                  }),
-                "KYC հայտը ներկայացված է",
-              );
-            }}
-          >
-            <p className="wide sub">
-              Կազմակերպիչ դերը ստանալու համար ներկայացրեք կազմակերպության
-              տվյալները։
-            </p>
-            <div className="field">
-              <label htmlFor="kyc-org">Կազմակերպության անուն</label>
-              <input
-                className="input"
-                id="kyc-org"
-                name="organization"
-                required
-                pattern=".*\S.*"
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="kyc-tax">ՀՎՀՀ · 8 թվանշան</label>
-              <input
-                className="input"
-                id="kyc-tax"
-                name="taxId"
-                inputMode="numeric"
-                pattern="[0-9]{8}"
-                maxLength={8}
-                required
-              />
-            </div>
-            <div className="field wide">
-              <label htmlFor="kyc-contact">Կոնտակտային տվյալներ</label>
-              <input
-                className="input"
-                id="kyc-contact"
-                name="contact"
-                defaultValue={user.email}
-                required
-                pattern=".*\S.*"
-              />
-            </div>
-            <div className="field wide">
-              <label htmlFor="kyc-description">
-                Գործունեության նկարագրություն
-              </label>
-              <textarea
-                className="input"
-                id="kyc-description"
-                name="description"
-                rows={3}
-                required
-              />
-            </div>
-            <button
-              className="btn primary wide"
-              disabled={busy || !applications}
-            >
-              Ներկայացնել KYC հայտ
-            </button>
-          </form>
-        )}
-      </section>
+      <StickyActionBar>
+        <Button variant="primary" type="submit" form="top-up" loading={busy}>
+          Համալրել
+        </Button>
+      </StickyActionBar>
       {picker && (
         <WalletPicker
           close={() => setPicker(false)}
           onConnect={async (address, name) => {
-            if (!user.wallets.some((w) => w.address === address))
-              await store.linkWallet(address, name);
-            setNotice("Դրամապանակը միացված է");
+            if (user.wallets.some((w) => w.address === address))
+              await store.setActiveWallet(address);
+            else await store.linkWallet(address, name);
+            toast({ message: "Դրամապանակը կապված է։", tone: "positive" });
           }}
         />
       )}
+      <ConfirmDialog
+        open={!!unlink}
+        onClose={() => setUnlink(undefined)}
+        title="Անջատե՞լ դրամապանակը"
+        consequences="Այս հասցեով մուտքն այլևս հասանելի չի լինի։ Եթե այն ակտիվ է, կընտրվի մյուս դրամապանակը։"
+        confirmLabel="Անջատել կապը"
+        onConfirm={async () => {
+          if (!unlink) return;
+          await store.unlinkWallet(unlink);
+          void disconnect(unlink).catch(() => {});
+          toast({ message: "Դրամապանակն անջատված է։", tone: "positive" });
+        }}
+      />
+      <Dialog
+        open={kyc && !pending && !approved}
+        onClose={() => {
+          if (!busy) setKyc(false);
+        }}
+        title="KYC հայտ"
+      >
+        <form
+          className="auth-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            setBusy(true);
+            setKycActionError("");
+            try {
+              await store.submitKyc({
+                organization: String(f.get("organization")).trim(),
+                taxId: String(f.get("taxId")).trim(),
+                contact: String(f.get("contact")).trim(),
+                description: String(f.get("description")).trim(),
+              });
+              setKyc(false);
+              toast({ message: "KYC հայտը ներկայացված է։", tone: "positive" });
+            } catch (e) {
+              setKycActionError(
+                e instanceof Error ? e.message : "Փորձեք կրկին",
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          <Field label="Կազմակերպության անուն">
+            <Input name="organization" required pattern=".*\S.*" autoFocus />
+          </Field>
+          <Field label="ՀՎՀՀ" hint="8 թվանշան">
+            <Input
+              name="taxId"
+              inputMode="numeric"
+              pattern="[0-9]{8}"
+              maxLength={8}
+              required
+            />
+          </Field>
+          <Field label="Կոնտակտային տվյալներ">
+            <Input
+              name="contact"
+              defaultValue={user.email}
+              required
+              pattern=".*\S.*"
+            />
+          </Field>
+          <Field label="Գործունեության նկարագրություն">
+            <Input name="description" required pattern=".*\S.*" />
+          </Field>
+          {kycActionError && (
+            <p role="alert" className="auth-error">
+              {kycActionError}
+            </p>
+          )}
+          <Button variant="primary" type="submit" loading={busy}>
+            Ներկայացնել KYC հայտ
+          </Button>
+        </form>
+      </Dialog>
     </div>
   );
 }

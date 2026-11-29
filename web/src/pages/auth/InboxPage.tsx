@@ -1,96 +1,138 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
+import {
+  Button,
+  EmptyState,
+  List,
+  ListRow,
+  PageHeader,
+  SegmentedControl,
+  Skeleton,
+  StatusPill,
+  StickyActionBar,
+  useToast,
+} from "@/components/ui";
+import type { Mail } from "@/store/types";
+import "./auth.css";
 export default function InboxPage() {
-  const { data: mail, error, loading } = useQuery(() => store.inbox());
-  const [actionError, setActionError] = useState("");
-  const [busy, setBusy] = useState<string>();
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const unread = mail?.filter((m) => !m.read).length || 0;
+  const { data: mail, error, loading, refresh } = useQuery(() => store.inbox()),
+    [filter, setFilter] = useState<"all" | "unread">("all"),
+    [busy, setBusy] = useState<string>(),
+    [actionError, setActionError] = useState<{ id: string; message: string }>();
+  const toast = useToast(),
+    navigate = useNavigate(),
+    unread = mail?.filter((m) => !m.read).length || 0;
   const messages = mail
-    ?.filter((m) => !unreadOnly || !m.read)
+    ?.filter((m) => filter === "all" || !m.read)
     .sort((a, b) => b.createdAt - a.createdAt);
+  const read = async (m: Mail, open = false) => {
+    setBusy(m.id);
+    setActionError(undefined);
+    try {
+      if (!m.read) {
+        await store.markRead(m.id);
+        toast({ message: "Նամակը նշված է կարդացված։", tone: "positive" });
+      }
+      if (open) navigate("/t/" + encodeURIComponent(m.token));
+    } catch (e) {
+      setActionError({
+        id: m.id,
+        message: e instanceof Error ? e.message : "Փորձեք կրկին",
+      });
+    } finally {
+      setBusy(undefined);
+    }
+  };
   return (
-    <div className="panel-stack">
-      <div className="title-row">
-        <div>
-          <h1>Նամակներ</h1>
-          <p className="sub">{unread} չկարդացված նամակ</p>
-        </div>
-        <button
-          className="btn"
-          aria-pressed={unreadOnly}
-          onClick={() => setUnreadOnly(!unreadOnly)}
-        >
-          {unreadOnly ? "Բոլոր նամակները" : "Միայն չկարդացվածները"}
-        </button>
-      </div>
-      {(error || actionError) && (
-        <p role="alert">{error?.message || actionError}</p>
-      )}
+    <div className="auth-page">
+      <PageHeader title="Նամակներ" description={unread + " չկարդացված նամակ"} />
+      <SegmentedControl
+        label="Նամակների զտում"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: "all", label: "Բոլորը" },
+          { value: "unread", label: "Չկարդացված" },
+        ]}
+      />
       {loading ? (
-        <p role="status">Բեռնվում է…</p>
+        <div role="status" aria-label="Բեռնվում է">
+          <Skeleton height={80} />
+          <Skeleton height={80} />
+          <Skeleton height={80} />
+        </div>
+      ) : error ? (
+        <>
+          <p role="alert">{error.message}</p>
+          <Button onClick={refresh}>Կրկին փորձել</Button>
+        </>
+      ) : !messages?.length ? (
+        <EmptyState
+          title={
+            filter === "unread"
+              ? "Չկարդացված նամակներ չկան"
+              : "Նամակներ դեռ չկան"
+          }
+          action={
+            filter === "unread" ? (
+              <Button variant="ghost" onClick={() => setFilter("all")}>
+                Բոլոր նամակները
+              </Button>
+            ) : (
+              <Link to="/">Գտնել միջոցառում</Link>
+            )
+          }
+        />
       ) : (
-        <section className="panel">
-          <h2>Տոմսերի նամակներ</h2>
-          {messages?.length === 0 && (
-            <p className="empty">
-              {unreadOnly
-                ? "Չկարդացված նամակներ չկան։"
-                : "Նամակներ դեռ չկան։ Տոմս գնելուց հետո այստեղ կստանաք Email հղումը։"}
-            </p>
-          )}
-          <div className="rows">
-            {messages?.map((m) => (
-              <article className="row" key={m.id} style={{ flexWrap: "wrap" }}>
-                <div style={{ flex: "1 1 220px" }}>
-                  <h3>{m.subject}</h3>
-                  <p className="sub">
-                    {new Date(m.createdAt).toLocaleString("hy-AM")} ·{" "}
-                    {m.read ? "Կարդացված" : "Չկարդացված"}
-                  </p>
+        <List>
+          {messages.map((m) => (
+            <ListRow key={m.id}>
+              <div className="auth-break">
+                <b>{m.subject}</b>
+                <span className="auth-meta">
+                  {new Date(m.createdAt).toLocaleString("hy-AM")}
+                </span>
+                <StatusPill tone={m.read ? "neutral" : "accent"}>
+                  {m.read ? "Կարդացված" : "Չկարդացված"}
+                </StatusPill>
+                <div className="auth-actions">
                   {m.token && (
-                    <Link
-                      to={"/t/" + encodeURIComponent(m.token)}
-                      onClick={() => {
-                        void store
-                          .markRead(m.id)
-                          .catch((e: Error) => setActionError(e.message));
-                      }}
+                    <Button
+                      variant="secondary"
+                      disabled={!!busy}
+                      loading={busy === m.id}
+                      onClick={() => void read(m, true)}
                     >
                       Բացել Email հղումը
-                    </Link>
+                    </Button>
+                  )}
+                  {!m.read && (
+                    <Button
+                      variant="ghost"
+                      disabled={!!busy}
+                      onClick={() => void read(m)}
+                    >
+                      Նշել կարդացված
+                    </Button>
                   )}
                 </div>
-                {!m.read && (
-                  <button
-                    className="btn"
-                    disabled={busy === m.id}
-                    onClick={async () => {
-                      setBusy(m.id);
-                      setActionError("");
-                      try {
-                        await store.markRead(m.id);
-                      } catch (e) {
-                        setActionError(
-                          e instanceof Error
-                            ? e.message
-                            : "Գործողությունը չհաջողվեց",
-                        );
-                      } finally {
-                        setBusy(undefined);
-                      }
-                    }}
-                  >
-                    Նշել կարդացված
-                  </button>
+                {actionError?.id === m.id && (
+                  <p className="auth-error" role="alert">
+                    {actionError.message}
+                  </p>
                 )}
-              </article>
-            ))}
-          </div>
-        </section>
+              </div>
+            </ListRow>
+          ))}
+        </List>
       )}
+      <StickyActionBar>
+        <Button variant="primary" onClick={() => navigate("/tickets")}>
+          Իմ տոմսերը
+        </Button>
+      </StickyActionBar>
     </div>
   );
 }
