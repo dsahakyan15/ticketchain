@@ -46,16 +46,17 @@ export function admin(c: Context) {
       k.note = note;
       const u = find(c.s.users, k.userId);
       if (approve && !u.roles.includes("organizer")) u.roles.push("organizer");
-      if (approve)
-        c.s.mails.push({
-          id: id(),
-          userId: u.id,
-          ticketId: "",
-          token: "",
-          read: false,
-          subject: "Ձեր KYC հայտը հաստատվել է․ Կազմակերպիչ բաժինը հասանելի է",
-          createdAt: c.now(),
-        });
+      c.s.mails.push({
+        id: id(),
+        userId: u.id,
+        ticketId: "",
+        token: "",
+        read: false,
+        subject: approve
+          ? "Ձեր KYC հայտը հաստատվել է․ Կազմակերպիչ բաժինը հասանելի է"
+          : `Ձեր KYC հայտը մերժվել է․ ${note!.trim()}`,
+        createdAt: c.now(),
+      });
       return k;
     },
     listUsers: () => {
