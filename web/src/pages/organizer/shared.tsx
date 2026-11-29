@@ -1,60 +1,89 @@
-import type { Stats } from "@/store/types";
+﻿import type { Stats } from "@/store/types";
+import { moneyVisibility } from "@/domain";
+import { useEffect } from "react";
+import type { Event } from "@/store/types";
+import { Button, EmptyState, Price, Skeleton } from "@/components/ui";
+import "./organizer.css";
+export function useLifecycleRefresh(events: Event[], refresh: () => unknown) {
+  useEffect(() => {
+    const now = Date.now();
+    const next = Math.min(
+      ...events
+        .flatMap((e) => [e.salesStart, e.startsAt, e.endsAt])
+        .filter((t) => t > now),
+    );
+    if (!Number.isFinite(next)) return;
+    const timer = window.setTimeout(
+      refresh,
+      Math.min(next - now + 50, 2147483647),
+    );
+    return () => window.clearTimeout(timer);
+  }, [events, refresh]);
+}
 export const amd = (n: number) => `${n.toLocaleString("hy-AM")} ֏`;
-export const shortDate = (n: number) => {
-  const d = new Date(n);
-  const months = [
-    "հնվ",
-    "փտվ",
-    "մրտ",
-    "ապր",
-    "մյս",
-    "հնս",
-    "հլս",
-    "օգս",
-    "սեպ",
-    "հոկ",
-    "նոյ",
-    "դեկ",
-  ];
-  return `${d.getDate()} ${months[d.getMonth()]}`;
-};
+export const shortDate = (n: number) =>
+  new Intl.DateTimeFormat("hy-AM", {
+    day: "numeric",
+    month: "short",
+    timeZone: "Asia/Yerevan",
+  }).format(n);
 export const dateTime = (n: number) =>
-  `${shortDate(n)} ${new Date(n).getFullYear()}, ${String(new Date(n).getHours()).padStart(2, "0")}:${String(new Date(n).getMinutes()).padStart(2, "0")}`;
+  new Intl.DateTimeFormat("hy-AM", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Yerevan",
+  }).format(n);
 export const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Գործողությունը չհաջողվեց";
 export function QueryState({
-  loading,
   error,
+  refresh,
 }: {
-  loading: boolean;
+  loading?: boolean;
   error?: Error;
+  refresh?: () => unknown;
 }) {
-  return (
-    <p role={error ? "alert" : "status"} className="notice">
-      {error?.message || (loading ? "Բեռնվում է…" : "Տվյալները չեն գտնվել")}
-    </p>
+  return error ? (
+    <div role="alert">
+      <EmptyState
+        title={errorText(error)}
+        action={<Button onClick={refresh}>Կրկին փորձել</Button>}
+      />
+    </div>
+  ) : (
+    <div role="status" aria-label="Տվյալները բեռնվում են" className="org-stack">
+      <Skeleton height={32} width="60%" />
+      <Skeleton height={96} />
+      <Skeleton height={200} />
+    </div>
   );
 }
-export function Metrics({ stats, revenue }: { stats: Stats; revenue: number }) {
+export function Metrics({ stats }: { stats: Stats }) {
+  const policy = moneyVisibility("organizer");
   return (
-    <div className="kpis">
-      <div className="kpi">
-        <div className="kpi-label">Վաճառված տոմսեր</div>
-        <div className="kpi-value num">
-          {stats.sold}
-          <small> / {stats.capacity}</small>
+    <dl className="org-metrics">
+      <div>
+        <dt>Վաճառված / տեղեր</dt>
+        <dd>
+          {stats.sold} <small>/ {stats.capacity}</small>
+        </dd>
+      </div>
+      {policy.faceValue && (
+        <div>
+          <dt>Անվանական եկամուտ</dt>
+          <dd>
+            <Price amount={stats.revenue} />
+          </dd>
         </div>
-      </div>
-      <div className="kpi">
-        <div className="kpi-label">Եկամուտ (անվանական)</div>
-        <div className="kpi-value num">{amd(revenue)}</div>
-        <div className="delta">Զեղչերը հանված են</div>
-      </div>
-      <div className="kpi">
-        <div className="kpi-label">Սպասում է վճարման</div>
-        <div className="kpi-value num">{amd(stats.pendingPayout)}</div>
-        <div className="delta">Վճարվում է միջոցառման ավարտից հետո</div>
-      </div>
-    </div>
+      )}
+      {policy.payouts && (
+        <div>
+          <dt>Սպասում է վճարման</dt>
+          <dd>
+            <Price amount={stats.pendingPayout} />
+          </dd>
+        </div>
+      )}
+    </dl>
   );
 }

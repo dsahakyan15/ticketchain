@@ -1,130 +1,130 @@
-import { Link } from "react-router-dom";
+﻿import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import { BarChart } from "@/components/charts";
-import { amd, dateTime, shortDate, Metrics, QueryState } from "./shared";
+import {
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  ProgressBar,
+  StatusPill,
+  StickyActionBar,
+} from "@/components/ui";
+import { eventStatus } from "@/domain";
+import {
+  dateTime,
+  shortDate,
+  Metrics,
+  QueryState,
+  useLifecycleRefresh,
+} from "./shared";
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const query = useQuery(async () => {
     const user = await store.getSession();
-    if (!user) throw new Error("Մուտք գործեք");
-    const [events, stats, txs] = await Promise.all([
+    if (!user?.roles.includes("organizer"))
+      throw new Error("Մուտք գործեք որպես կազմակերպիչ");
+    const [current, past, stats, txs] = await Promise.all([
       store.listEvents({ organizerId: user.id }),
+      store.listEvents({ organizerId: user.id, status: "past" }),
       store.organizerStats(),
       store.txLog(),
     ]);
+    const events = [...current, ...past];
     const rows = await Promise.all(
       events.map(async (event) => ({
         event,
         stats: await store.organizerStats(event.id),
       })),
     );
-    return { events, stats, txs, rows };
+    return { stats, txs, rows };
   });
+  useLifecycleRefresh(
+    query.data?.rows.map((r) => r.event) || [],
+    query.refresh,
+  );
   if (!query.data || query.error) return <QueryState {...query} />;
-  const { events, stats, txs, rows } = query.data;
+  const { stats, txs, rows } = query.data;
   const days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() - 13 + i);
-    return d;
+    return +d;
   });
-  const cancelled = events.filter((e) => e.cancelled).map((e) => e.id);
-  const values = days.map((d) => {
-    const end = new Date(d);
-    end.setDate(end.getDate() + 1);
-    return txs
+  const ids = new Set(
+    rows.filter((r) => !r.event.cancelled).map((r) => r.event.id),
+  );
+  const values = days.map((d) =>
+    txs
       .filter(
         (t) =>
           t.kind === "Mint" &&
           t.status === "Success" &&
-          t.createdAt >= +d &&
-          t.createdAt < +end &&
-          !cancelled.includes(t.eventId || ""),
+          ids.has(t.eventId || "") &&
+          t.createdAt >= d &&
+          t.createdAt < d + 86400000,
       )
-      .reduce((n, t) => n + t.ticketIds.length, 0);
-  });
+      .reduce((n, t) => n + t.ticketIds.length, 0),
+  );
   return (
-    <>
-      <div className="title-row">
-        <div>
-          <h1>Իմ միջոցառումները</h1>
-          <p className="sub">Վաճառք, անվանական եկամուտ և սպասվող վճարումներ</p>
-        </div>
-        <Link className="btn primary" to="/organizer/events/new">
-          Նոր միջոցառում
-        </Link>
-      </div>
-      <Metrics stats={stats} revenue={stats.revenue} />
-      <div className="org-grid">
-        <section className="panel span-12">
-          <header>
-            <h2>Վաճառք ըստ օրերի</h2>
-            <span className="meta">
-              Վերջին 14 օր · տոմսեր, առանց չեղարկվածների
-            </span>
-          </header>
+    <div className="org-page">
+      <PageHeader title="Իմ միջոցառումները" />
+      <Metrics stats={stats} />
+      <div className="org-stack">
+        <section>
+          <h2>Վերջին 14 օրվա վաճառքը</h2>
           <BarChart
+            label={`Վերջին 14 օր՝ ${values.reduce((a, b) => a + b, 0)} տոմս`}
             options={{
-              labels: days.map((d) => shortDate(+d)),
+              labels: days.map(shortDate),
               values,
-              height: 220,
+              tickFormat: (n: number) => (Number.isInteger(n) ? String(n) : ""),
+              height: 180,
+              xAt: [0, 4, 9, 13],
             }}
           />
           {values.every((v) => v === 0) && (
-            <p className="faint">Այս օրերին վաճառք չի եղել։</p>
+            <p className="org-caption">Այս օրերին վաճառք չի եղել։</p>
           )}
         </section>
-        <section className="panel span-12">
-          <header>
-            <h2>Միջոցառումներ · {events.length}</h2>
-          </header>
+        <section>
+          <h2>Միջոցառումներ · {rows.length}</h2>
           {!rows.length ? (
-            <p className="notice">
-              Դեռ միջոցառումներ չկան։ Ստեղծեք ձեր առաջին միջոցառումը։
-            </p>
+            <EmptyState title="Դեռ միջոցառումներ չկան։" />
           ) : (
-            <div style={{ overflowX: "auto" }}>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Միջոցառում</th>
-                    <th>Սկիզբ</th>
-                    <th className="n">Վաճառված / տեղեր</th>
-                    <th className="n">Անվանական եկամուտ</th>
-                    <th>Վիճակ</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(({ event: e, stats: s }) => (
-                    <tr key={e.id}>
-                      <td>
-                        <Link to={`/organizer/events/${e.id}`}>{e.title}</Link>
-                        <span className="sub">
-                          {e.city} · {e.venue}
-                        </span>
-                      </td>
-                      <td>{dateTime(e.startsAt)}</td>
-                      <td className="n">
-                        {s.sold} / {s.capacity}
-                      </td>
-                      <td className="n">{amd(s.revenue)}</td>
-                      <td>
-                        {e.cancelled
-                          ? "Չեղարկված"
-                          : e.endsAt <= Date.now()
-                            ? "Անցած"
-                            : e.salesStart > Date.now()
-                              ? "Վաճառքը կսկսվի " + dateTime(e.salesStart)
-                              : "Վաճառքը բաց է"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="org-event-list">
+              {rows.map(({ event: e, stats: s }) => (
+                <Card key={e.id} className="org-event">
+                  <div className="org-inline">
+                    <Link to={`/organizer/events/${e.id}`}>{e.title}</Link>
+                    <StatusPill tone={e.cancelled ? "negative" : "neutral"}>
+                      {eventStatus(e, Date.now())}
+                    </StatusPill>
+                  </div>
+                  <span className="org-caption">
+                    {dateTime(e.startsAt)} · {e.city} · {e.venue}
+                  </span>
+                  <ProgressBar
+                    label={`Վաճառված՝ ${s.sold} / ${s.capacity}`}
+                    value={s.sold}
+                    max={s.capacity}
+                  />
+                </Card>
+              ))}
             </div>
           )}
         </section>
       </div>
-    </>
+      <StickyActionBar>
+        <span>Ձեր հաջորդ միջոցառումը</span>
+        <Button
+          variant="primary"
+          onClick={() => navigate("/organizer/events/new")}
+        >
+          Նոր միջոցառում
+        </Button>
+      </StickyActionBar>
+    </div>
   );
 }
