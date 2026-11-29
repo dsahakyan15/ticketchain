@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { windowIndex } from "@/domain";
+import { ProgressRing } from "@/components/ui";
 export function useNow() {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const update = () => setNow(Date.now());
-    const timer = window.setInterval(update, 250);
+    const timer = window.setInterval(update, 100);
     window.addEventListener("focus", update);
     document.addEventListener("visibilitychange", update);
     return () => {
@@ -15,34 +15,22 @@ export function useNow() {
   }, []);
   return now;
 }
+export const secondsRemaining = (now: number) => (15000 - (now % 15000)) / 1000;
 export default function Countdown({ now }: { now: number }) {
-  const left = 15 - (Math.floor(now / 1000) % 15);
-  const circumference = 2 * Math.PI * 11;
+  const left = secondsRemaining(now);
   return (
-    <div className="countdown" style={{ maxWidth: "100%", textAlign: "left" }}>
-      <svg viewBox="0 0 28 28" aria-hidden="true" style={{ flexShrink: 0 }}>
-        <circle
-          cx="14"
-          cy="14"
-          r="11"
-          fill="none"
-          stroke="var(--raised)"
-          strokeWidth="3"
-        />
-        <circle
-          cx="14"
-          cy="14"
-          r="11"
-          fill="none"
-          stroke="var(--chart-1)"
-          strokeWidth="3"
-          strokeDasharray={circumference}
-          strokeDashoffset={circumference * (1 - left / 15)}
-        />
-      </svg>
-      <span style={{ whiteSpace: "normal" }}>
-        Կոդը կթարմանա <b>{left} վ</b> հետո · պատուհան №{windowIndex(now)}
-      </span>
+    <div className="r04-clock">
+      <ProgressRing
+        value={left}
+        max={15}
+        size={64}
+        label="Մինչև QR-ի թարմացումը"
+      >
+        <b style={{ fontVariantNumeric: "tabular-nums" }}>
+          {Math.ceil(left)} վ
+        </b>
+      </ProgressRing>
+      <span>Մինչև կոդի թարմացումը</span>
     </div>
   );
 }
