@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { store } from "@/store";
+import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
 import { windowIndex } from "@/domain";
 import { useNow } from "@/components/Countdown";
@@ -28,7 +28,14 @@ export default function EmailTicketPage() {
       <PageHeader title={data && !query.error ? data.event.title : "QR տոմս"} />
       {query.error ? (
         <div className="r04-stack">
-          <EntryState label="Հղումն այլևս գործում չէ" />
+          <EntryState
+            label={
+              query.error instanceof StoreError &&
+              query.error.code === "EMAIL_TOKEN"
+                ? "Հղումն այլևս գործում չէ"
+                : "Տոմսը հնարավոր չէ բացել"
+            }
+          />
           <Button onClick={query.refresh}>Կրկին փորձել</Button>
           <Link className="r04-link" to="/">
             Դիտել միջոցառումները →

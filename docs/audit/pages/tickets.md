@@ -1,4 +1,4 @@
-# R04 ticket interactions and acceptance
+﻿# R04 ticket interactions and acceptance
 
 Screen question: can I enter with this ticket? Entry status and the readable QR lead; secondary work opens a dialog. Existing shell, palette and type are retained. The 15-second draining ring is TicketChain's signature live element.
 
@@ -39,10 +39,32 @@ All read models use useQuery, which subscribes to store.subscribe across open ta
 
 ## Verification checklist
 
-- [ ] Shared components/tokens; concise Armenian copy; one primary action.
-- [ ] Ring drains, seconds remain tabular, QR changes every UTC 15-second window with crossfade.
-- [ ] jsqr decodes rendered dynamic and static QR.
-- [ ] Subscribe updates burn, listing, pass lock, cancellation and resale states.
-- [ ] Offline issue/revoke/reissue, PNG and print; PIN absent from artifacts.
-- [ ] All five widths (360/390/768/1280/1440), both themes, all pages; no horizontal overflow.
-- [ ] npm install, typecheck, test, build.
+- [x] Shared components/tokens; concise Armenian copy; one primary action.
+- [x] Ring drains, seconds remain tabular, QR changes every UTC 15-second window with crossfade.
+- [x] jsqr decodes rendered dynamic and static QR.
+- [x] Subscribe updates burn, listing, pass lock, cancellation and resale states.
+- [x] Offline issue/revoke/reissue, PNG and print; PIN absent from artifacts.
+- [x] All five widths (360/390/768/1280/1440), both themes, all pages; no horizontal overflow.
+- [x] npm install, typecheck, test, build.
+
+## Results — 2026-11-29
+
+- Read the common R02–R08 rules, complete UX audit, UI contracts, store types/domain, glossary, offline ADR and original T04 scope. Base: redesign at 3676676.
+- Real Chromium matrix: /tickets, /tickets/:id, /t/:token and /souvenirs at 360, 390, 768, 1280 and 1440px, dark and light (40 page/width/theme combinations). No horizontal page overflow; no runtime exceptions. Owner and public QR are about 185px at 360px, 205px at 390px, and 238px at desktop width.
+- Camera readability: jsqr decoded the actual displayed dynamic TC1 and static TCP1 images at 360px. Added raster decode tests at 190/214/320/640px plus timer-boundary and state-priority tests. A physical phone camera was not available.
+- Timed browser check: ring decreased from 1.456 to 1.082 seconds, payload changed across the next 15-second window. Reduced-motion emulation reports no running animations. Code transition overlays the outgoing QR for 200ms; print/download retain solid black modules and a white quiet zone.
+- Browser actions: issue with guest/PIN/repeat/review; public link freezes; download PNG; PIN absent from print content; pass-only print screenshot; cancel revocation; confirm revocation; regular QR returns. Three wrong PINs from a second tab block the pass live; the open dialog restarts at step one; reissue produces a different static payload. A subsequent scan in another tab removes the owner's live QR and displays Օգտագործված without reload.
+- Existing store tests cover listing/delisting, resale invalidating the Email token, event cancellation/refunds, revoked pass rejection and souvenir creation. Page state tests cover Active/Listed/Burned, offline active/blocked, ended and cancelled/refunded presentation. Error reads have retry and expired owner access never retains a QR.
+- npm install: pass, zero vulnerabilities. npm run typecheck: pass. npm test: 55 tests across 6 files pass. npm run build: pass. git diff --check: pass.
+- Browser preview fallback: two preview snapshots timed out; used local Playwright/Chromium with an isolated context and fixture inventory. Screenshots and downloaded pass are in C:/Users/davit/AppData/Local/Temp/r04-shots; the local verification runner is C:/Users/davit/AppData/Local/Temp/r04-browser.cjs.
+
+## Visual review and boundaries
+
+Round one: the live ring established the entry screen, but mobile placed the status after the QR and the public wrapper made its QR smaller. Moved status ahead of the object and reduced public card padding. The print view showed English month names in Chromium's locale fallback; replaced them with explicit Armenian month labels and UTC+04 formatting.
+
+Round two: status reads first, the QR keeps its quiet zone, metadata stays aligned, and secondary work opens through one ticket action. Light/dark geometry is identical. Design 7/10, usability 8/10, content 8/10; no marketing imagery or new art direction was introduced into the established app shell.
+
+Only assigned files changed. Shared QrImage and Countdown now use Skeleton/ProgressRing, 100ms clock updates, and a 200ms QR transition; page-owned tickets.css supplies their composition. No store, domain, UI kit, router, dependency or lockfile changes. The page-local pass print surface and QR transition wrapper are the only additional composition helpers.
+
+Open integration items: R05's ListTicketPanel is deliberately untouched and rendered with ticketId; its legacy prose/percentages remain visible until R05 lands. Vite retains the existing >500kB chunk warning (556.83kB / 185.36kB gzip); route splitting is outside this ticket. Public token APIs intentionally provide no owner-only pass details, so the public frozen message does not expose guest identity or PIN-attempt details.
+

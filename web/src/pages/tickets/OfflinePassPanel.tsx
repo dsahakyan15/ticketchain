@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import QRCode from "qrcode";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
@@ -39,6 +39,14 @@ export default function OfflinePassPanel({
       !ticket.refunded &&
       !event.cancelled &&
       now < event.endsAt;
+  useEffect(() => {
+    if (pass?.blocked || !pass?.active) {
+      setStep(0);
+      setPin("");
+      setConfirmation("");
+      setError("");
+    }
+  }, [pass?.active, pass?.blocked]);
   function close() {
     if (busy) return;
     setOpen(false);
