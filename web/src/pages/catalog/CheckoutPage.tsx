@@ -3,8 +3,20 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Quote, Tx } from "@/store/types";
+import {
+  Button,
+  Input,
+  PageHeader,
+  Price,
+  ProgressBar,
+  ResultMark,
+  Skeleton,
+  StickyActionBar,
+  useToast,
+} from "@/components/ui";
 import { confirmPayment } from "@/auth/wallet";
 import {
+  PageLoading,
   money,
   place,
   PriceLines,
@@ -19,6 +31,7 @@ export default function CheckoutPage() {
 }
 function CheckoutContent({ holdId }: { holdId: string }) {
   const navigate = useNavigate();
+  const toast = useToast();
   const { data: user } = useSession();
   const now = useNow();
   const [promo, setPromo] = useState("");
@@ -28,6 +41,19 @@ function CheckoutContent({ holdId }: { holdId: string }) {
   const [tx, setTx] = useState<Tx>();
   const [error, setError] = useState<Error>();
   const busy = useRef(false);
+  const lastNotified = useRef("");
+  useEffect(() => {
+    if (!tx || tx.status === "Pending" || lastNotified.current === tx.id)
+      return;
+    lastNotified.current = tx.id;
+    toast({
+      message:
+        tx.status === "Success"
+          ? "Վճարումը հաստատված է։"
+          : tx.error || "Վճարումը չի կատարվել։",
+      tone: tx.status === "Success" ? "positive" : "negative",
+    });
+  }, [tx, toast]);
   const query = useQuery(async () => {
     const hold = await store.getHold(holdId);
     const [event, souvenirs, transactions] = await Promise.all([
@@ -44,13 +70,21 @@ function CheckoutContent({ holdId }: { holdId: string }) {
   }, [holdId, user?.id]);
   const data = query.data;
   const souvenirId = !applied && perk ? data?.souvenir?.id : undefined;
-  const quote = useQuery<Quote | null>(
+  const quote = useQuery<(Quote & { optionKey: string }) | null>(
     () =>
       data?.hold.status === "Active" && data.hold.expiresAt > Date.now() && !tx
-        ? store.quote(holdId, applied || undefined, souvenirId)
+        ? store
+            .quote(holdId, applied || undefined, souvenirId)
+            .then((value) => ({
+              ...value,
+              optionKey: JSON.stringify([applied, souvenirId]),
+            }))
         : Promise.resolve(null),
     [holdId, data?.hold.status, applied, souvenirId, tx?.id],
   );
+
+  const quoteReady =
+    quote.data?.optionKey === JSON.stringify([applied, souvenirId]);
 
   // A deferred cleanup survives React StrictMode's initial effect replay.
   const cleanup = useRef<ReturnType<typeof setTimeout>>();
@@ -125,6 +159,8 @@ function CheckoutContent({ holdId }: { holdId: string }) {
     setError(undefined);
     try {
       const fresh = await store.quote(holdId, applied || undefined, souvenirId);
+      if (!quote.data || fresh.final !== quote.data.final)
+        throw new Error("Գինը փոխվել է։ Կրկին ընտրեք տեղերը։");
       const walletSignature = await confirmPayment(
         user,
         `TicketChain · Ամրագրում ${holdId} · ${money(fresh.final)} · ${fresh.usdc.toFixed(6)} USDC`,
@@ -138,6 +174,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
       );
     } catch (err) {
       setError(err as Error);
+      toast({ message: (err as Error).message, tone: "negative" });
       await store.releaseHold(holdId).catch(() => {});
       query.refresh();
     } finally {
@@ -149,22 +186,17 @@ function CheckoutContent({ holdId }: { holdId: string }) {
     return query.error ? (
       <QueryError error={query.error} retry={query.refresh} />
     ) : (
-      <p role="status">Բեռնվում է…</p>
+      <PageLoading />
     );
   const { hold, event } = data;
   const seconds = Math.max(0, Math.ceil((hold.expiresAt - now) / 1000));
   const closed = expired || hold.status === "Released";
   return (
-    <>
+    <div className="r03-checkout">
       <Link className="back" to={`/events/${event.id}`}>
         ← Վերադառնալ միջոցառմանը
       </Link>
-      <div className="title-row">
-        <div>
-          <h1>Վճարում</h1>
-          <p className="sub">{event.title}</p>
-        </div>
-      </div>
+      <PageHeader title="Վճարում" description={event.title} />
       <section className="panel" style={{ maxWidth: 640 }}>
         <header>
           <h2>Ամրագրում</h2>
@@ -174,6 +206,14 @@ function CheckoutContent({ holdId }: { holdId: string }) {
             </span>
           )}
         </header>
+        {!closed && !tx && (
+          <ProgressBar
+            value={seconds}
+            max={600}
+            warning={seconds <= 60}
+            label={`Ամրագրում՝ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}
+          />
+        )}
         {hold.seats.map((s, i) => (
           <p key={seatKey(s)}>
             {place(event, s)}
@@ -186,12 +226,18 @@ function CheckoutContent({ holdId }: { holdId: string }) {
         {error && <QueryError error={error} />}
         {tx ? (
           <div
-            className={`state-box ${tx.status === "Success" ? "ok" : tx.status === "Fail" ? "bad" : ""}`}
+            key={tx.status}
+            className={`ui-crossfade state-box ${tx.status === "Success" ? "ok" : tx.status === "Fail" ? "bad" : ""}`}
             role="status"
           >
+            {tx.status !== "Pending" ? (
+              <ResultMark success={tx.status === "Success"} />
+            ) : (
+              <ProgressBar value={1} max={1} label="Վճարումն ընթացքում է" />
+            )}
             <b>
               {tx.status === "Pending"
-                ? "Սպասում է հաստատման"
+                ? "Վճարումն ընթացքում է"
                 : tx.status === "Success"
                   ? "Վճարումը հաջողվել է"
                   : "Վճարումը ձախողվել է"}
@@ -205,12 +251,14 @@ function CheckoutContent({ holdId }: { holdId: string }) {
                   Ձեր տոմսերը պատրաստ են։ Email հղումը հասանելի է «Նամակներ»
                   բաժնում։
                 </p>
-                {tx.ticketIds.map((id, i) => (
-                  <Link className="btn primary" key={id} to={`/tickets/${id}`}>
-                    Ցույց տալ տոմսը {i + 1}
-                  </Link>
-                ))}
-                <Link className="btn" to="/tickets">
+                <Link
+                  className="btn primary"
+                  to={
+                    tx.ticketIds.length === 1
+                      ? `/tickets/${tx.ticketIds[0]}`
+                      : "/tickets"
+                  }
+                >
                   Իմ տոմսերը
                 </Link>
                 <Link className="btn" to="/inbox">
@@ -253,7 +301,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
                     setApplied("");
                   }}
                 />
-                Հուշանվերի զեղչ՝ {Math.round(event.souvenirDiscount * 100)} %
+                Հուշանվերի զեղչ
               </label>
             )}
             <form
@@ -264,23 +312,21 @@ function CheckoutContent({ holdId }: { holdId: string }) {
                 setError(undefined);
               }}
             >
-              <input
-                className="input"
+              <Input
                 aria-label="Պրոմոկոդ"
                 placeholder="Պրոմոկոդ"
                 value={promo}
                 disabled={signing}
                 onChange={(e) => setPromo(e.target.value)}
               />
-              <button className="btn" disabled={signing}>
+              <Button type="submit" disabled={signing || !promo.trim()}>
                 Կիրառել
-              </button>
+              </Button>
             </form>
             {applied && (
               <p>
                 Պրոմոկոդ՝ {applied}{" "}
-                <button
-                  className="btn"
+                <Button
                   disabled={signing}
                   onClick={() => {
                     setApplied("");
@@ -288,7 +334,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
                   }}
                 >
                   Հեռացնել
-                </button>
+                </Button>
               </p>
             )}
             <p className="faint">
@@ -297,28 +343,42 @@ function CheckoutContent({ holdId }: { holdId: string }) {
             {quote.error ? (
               <QueryError error={quote.error} retry={quote.refresh} />
             ) : (
-              quote.data && (
+              quote.data &&
+              quoteReady && (
                 <>
                   <PriceLines value={quote.data} />
-                  <p className="muted">
-                    {quote.data.usdc.toFixed(2)} mock-USDC · Հաշվեկշիռ՝{" "}
-                    {user?.balance.toFixed(2)}
-                  </p>
                 </>
               )
             )}
-            <button
-              className="btn primary block"
-              disabled={
-                signing || !quote.data || !!quote.error || !!query.error
-              }
-              onClick={pay}
-            >
-              {signing ? "Սպասում ենք ստորագրությանը…" : "Հաստատել և վճարել"}
-            </button>
+            <StickyActionBar>
+              <div className="r03-action-summary">
+                <span>{hold.seats.length} տեղ</span>
+                {quote.data && quoteReady && !quote.error ? (
+                  <strong>
+                    <Price amount={quote.data.final} />
+                  </strong>
+                ) : (
+                  <Skeleton width={100} height={24} />
+                )}
+              </div>
+              <Button
+                variant="primary"
+                loading={signing}
+                disabled={
+                  !quote.data ||
+                  !quoteReady ||
+                  !!quote.error ||
+                  !!query.error ||
+                  closed
+                }
+                onClick={pay}
+              >
+                Վճարել
+              </Button>
+            </StickyActionBar>
           </>
         )}
       </section>
-    </>
+    </div>
   );
 }

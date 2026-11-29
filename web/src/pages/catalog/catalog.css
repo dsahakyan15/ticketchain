@@ -1,0 +1,208 @@
+﻿.r03-catalog,
+.r03-event-page,
+.r03-checkout {
+  min-width: 0;
+}
+.r03-filters {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+.r03-chips {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+.r03-chips button {
+  flex-shrink: 0;
+  border-radius: var(--radius-chip, 6px);
+}
+.r03-chips button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--ground);
+}
+.r03-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+.r03-events {
+  display: grid;
+  gap: var(--space-4);
+}
+.r03-event.ui-card {
+  padding: 0;
+  overflow: hidden;
+}
+.r03-event-link {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  text-decoration: none;
+  color: var(--text);
+  align-items: center;
+}
+.r03-event-link:hover {
+  background: var(--raised);
+}
+.r03-date {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  border-radius: var(--radius-card);
+  min-height: 80px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+.r03-tone-ga .r03-date {
+  background: var(--raised);
+  color: var(--text);
+}
+.r03-date b {
+  font-size: var(--fs-kpi);
+}
+.r03-event-identity {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.r03-event-identity h3,
+.r03-event-identity p {
+  margin: 0;
+}
+.r03-event-identity time {
+  color: var(--muted);
+}
+.r03-from {
+  white-space: nowrap;
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+.r03-loading {
+  display: grid;
+  gap: var(--space-4);
+}
+.r03-event-page .event-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: var(--space-5);
+}
+.r03-event-page .event-layout > *,
+.r03-event-page section {
+  min-width: 0;
+}
+.r03-event-page .panel,
+.r03-checkout .panel {
+  background: none;
+  border: 0;
+  padding: 0;
+  border-radius: 0;
+}
+.r03-event-page .panel-stack {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+}
+.r03-event-page .cat-pick button {
+  min-height: 64px;
+}
+.r03-event-page .r03-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.r03-action-summary {
+  display: grid;
+  gap: var(--space-1);
+}
+.r03-action-summary > strong {
+  font-size: var(--fs-section);
+}
+.r03-checkout {
+  max-width: 760px;
+}
+.r03-checkout .promo {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
+}
+.r03-checkout .promo input {
+  min-width: 0;
+}
+.r03-checkout .state-box {
+  padding: var(--space-5) 0;
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+.r03-checkout .price-lines {
+  margin: var(--space-5) 0;
+}
+.r03-checkout .perk {
+  min-height: 44px;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.r03-checkout .perk input {
+  width: 24px;
+  height: 24px;
+}
+@media (max-width: 1000px) {
+  .r03-event-page .event-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .r03-event-link {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+  .r03-from {
+    grid-column: 2;
+  }
+  .r03-event-identity h3 {
+    font-size: var(--fs-section);
+  }
+  .r03-action-summary > strong {
+    font-size: var(--fs-body);
+  }
+  .r03-event-page .ui-sticky-action,
+  .r03-checkout .ui-sticky-action {
+    gap: var(--space-2);
+  }
+}
+.r03-checkout .promo .ui-input {
+  flex: 1;
+  width: 0;
+}
+.r03-checkout .promo .ui-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.r03-event-page .ui-sticky-space {
+  animation: r03-summary var(--t-ui) ease-out;
+}
+@keyframes r03-summary {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r03-event-page .ui-sticky-space {
+    animation: none;
+  }
+}

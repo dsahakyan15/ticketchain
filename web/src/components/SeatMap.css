@@ -1,0 +1,117 @@
+﻿.r03-seatmap {
+  min-width: 0;
+}
+.r03-map-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-4);
+}
+.r03-map-tools > div {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+.r03-map-viewport {
+  overflow: auto;
+  max-width: 100%;
+  max-height: 560px;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  overscroll-behavior: contain;
+  padding: var(--space-4);
+}
+.r03-map-canvas {
+  width: max-content;
+  min-width: 100%;
+}
+.r03-stage {
+  text-align: center;
+  background: var(--raised);
+  color: var(--muted);
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  margin-bottom: var(--space-5);
+}
+.r03-map-canvas section {
+  margin-bottom: var(--space-5);
+}
+.r03-seat-row {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+  justify-content: center;
+}
+.r03-row-number {
+  width: 24px;
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--muted);
+}
+.r03-seat.ui-button {
+  width: var(--seat-size);
+  height: var(--seat-size);
+  min-width: var(--seat-size);
+  padding: 0;
+  transition: transform var(--t-press) ease-out;
+  border: 1px solid var(--control);
+}
+.r03-seat:disabled {
+  opacity: 1;
+}
+.r03-seat-free {
+  background: var(--seat-free) !important;
+  color: var(--text) !important;
+}
+.r03-seat-sold {
+  background: var(--seat-taken) !important;
+  color: var(--muted) !important;
+}
+.r03-seat-held {
+  background: var(--pill-warning-bg) !important;
+  color: var(--pill-warning-ink) !important;
+}
+.r03-seat-heldByMe {
+  background: var(--primary) !important;
+  color: var(--primary-ink) !important;
+}
+.r03-seat-selected {
+  background: var(--accent) !important;
+  color: var(--on-accent) !important;
+}
+.r03-seat-selected {
+  animation: r03-select var(--t-ui) ease-out;
+}
+.r03-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-4);
+}
+.r03-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.r03-legend i {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--control);
+  border-radius: var(--radius-control);
+  font-style: normal;
+}
+@keyframes r03-select {
+  50% {
+    transform: scale(0.84);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r03-seat {
+    animation: none;
+    transition: none;
+  }
+}

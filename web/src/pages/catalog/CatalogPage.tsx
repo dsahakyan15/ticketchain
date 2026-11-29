@@ -1,19 +1,53 @@
-import { Link, useSearchParams } from "react-router-dom";
+﻿import { Link, useSearchParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
-import { date, money, months, QueryError, saleLabel, useNow } from "./shared";
+import type { EventFilter } from "@/store/types";
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  Price,
+} from "@/components/ui";
+import {
+  date,
+  months,
+  PageLoading,
+  QueryError,
+  saleLabel,
+  useNow,
+} from "./shared";
 export default function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const now = useNow();
-  const query = useQuery(async () =>
-    Promise.all(
-      (await store.listEvents()).map(async (event) => ({
-        event,
-        organizer: await store.getOrganizerName(event.organizerId),
-        seats: await store.getSeatMap(event.id),
-      })),
-    ),
+  const period = (
+    ["today", "week", "month"].includes(params.get("period") ?? "")
+      ? params.get("period")
+      : "all"
+  ) as EventFilter["period"];
+  const past = params.get("status") === "past";
+  const filter: EventFilter = {
+    q: params.get("q") || undefined,
+    city: params.get("city") || undefined,
+    type: params.get("type") || undefined,
+    period,
+    status: past ? "past" : undefined,
+  };
+  const query = useQuery(
+    async () =>
+      Promise.all(
+        (await store.listEvents(filter)).map(async (event) => ({
+          event,
+          seats: await store.getSeatMap(event.id),
+        })),
+      ),
+    [params.toString(), Math.floor(now / 60000)],
   );
+  const options = useQuery(async () => [
+    ...(await store.listEvents()),
+    ...(await store.listEvents({ status: "past" })),
+  ]);
   const set = (key: string, value: string) =>
     setParams(
       (old) => {
@@ -24,127 +58,130 @@ export default function CatalogPage() {
       },
       { replace: true },
     );
-  const all = query.data ?? [];
-  const list = all.filter(
-    ({ event: e }) =>
-      (!params.get("q") ||
-        `${e.title} ${e.venue}`
-          .toLocaleLowerCase()
-          .includes(params.get("q")!.toLocaleLowerCase())) &&
-      (!params.get("city") || e.city === params.get("city")) &&
-      (!params.get("type") || e.type === params.get("type")) &&
-      (!params.get("from") ||
-        e.startsAt >= Date.parse(`${params.get("from")}T00:00:00+04:00`)) &&
-      (!params.get("to") ||
-        e.startsAt <= Date.parse(`${params.get("to")}T23:59:59.999+04:00`)),
-  );
   return (
-    <>
-      <div className="title-row">
-        <div>
-          <h1>Միջոցառումներ Հայաստանում</h1>
-          <p className="sub">Ընտրեք միջոցառումը և ամրագրեք ձեր տեղը</p>
+    <div className="r03-catalog">
+      <PageHeader title="Միջոցառումներ" />
+      <div className="r03-filters">
+        {(["city", "type"] as const).map((key) => (
+          <div
+            className="r03-chips"
+            role="group"
+            aria-label={key === "city" ? "Քաղաք" : "Տեսակ"}
+            key={key}
+          >
+            <Button
+              aria-pressed={!params.get(key)}
+              onClick={() => set(key, "")}
+            >
+              {key === "city" ? "Բոլոր քաղաքները" : "Բոլոր տեսակները"}
+            </Button>
+            {[...new Set((options.data ?? []).map((e) => e[key]))].map(
+              (value) => (
+                <Button
+                  key={value}
+                  aria-pressed={params.get(key) === value}
+                  onClick={() =>
+                    set(key, params.get(key) === value ? "" : value)
+                  }
+                >
+                  {value}
+                </Button>
+              ),
+            )}
+          </div>
+        ))}
+        <div className="r03-chips" role="group" aria-label="Ժամանակահատված">
+          {(
+            [
+              ["all", "Բոլորը"],
+              ["today", "Այսօր"],
+              ["week", "Այս շաբաթ"],
+              ["month", "Այս ամիս"],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              aria-pressed={period === value}
+              onClick={() => set("period", value === "all" ? "" : value)}
+            >
+              {label}
+            </Button>
+          ))}
+          <Button
+            aria-pressed={past}
+            onClick={() =>
+              setParams((old) => {
+                const next = new URLSearchParams(old);
+                next.delete("period");
+                if (past) next.delete("status");
+                else next.set("status", "past");
+                return next;
+              })
+            }
+          >
+            Անցած
+          </Button>
+          {params.size > 0 && (
+            <Button variant="ghost" onClick={() => setParams({})}>
+              Մաքրել
+            </Button>
+          )}
         </div>
       </div>
-      <div className="filters" style={{ flexWrap: "wrap" }}>
-        <label>
-          Որոնում{" "}
-          <input
-            className="input"
-            type="search"
-            value={params.get("q") ?? ""}
-            onChange={(e) => set("q", e.target.value)}
-            placeholder="Միջոցառում կամ վայր"
-          />
-        </label>
-        {(["city", "type"] as const).map((key) => (
-          <label key={key}>
-            {key === "city" ? "Քաղաք" : "Տեսակ"}{" "}
-            <select
-              className="input"
-              value={params.get(key) ?? ""}
-              onChange={(e) => set(key, e.target.value)}
-            >
-              <option value="">Բոլորը</option>
-              {[...new Set(all.map((x) => x.event[key]))].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-        ))}
-        <label>
-          Սկսած{" "}
-          <input
-            className="input"
-            type="date"
-            value={params.get("from") ?? ""}
-            onChange={(e) => set("from", e.target.value)}
-          />
-        </label>
-        <label>
-          Մինչև{" "}
-          <input
-            className="input"
-            type="date"
-            value={params.get("to") ?? ""}
-            onChange={(e) => set("to", e.target.value)}
-          />
-        </label>
-        {params.size > 0 && (
-          <button className="btn" onClick={() => setParams({})}>
-            Մաքրել
-          </button>
-        )}
-      </div>
-      <section className="panel" aria-label="Միջոցառումների ցանկ">
-        <header>
-          <h2>Մոտակա միջոցառումները</h2>
-          <span className="meta">{list.length} արդյունք · ըստ ամսաթվի</span>
-        </header>
-        {query.loading && <p role="status">Բեռնվում է…</p>}
+      <section aria-label="Միջոցառումների ցանկ">
+        <div className="r03-heading">
+          <h2>{past ? "Անցած միջոցառումներ" : "Առաջիկա միջոցառումներ"}</h2>
+          <span className="muted" aria-live="polite">
+            {query.data?.length ?? 0} միջոցառում
+          </span>
+        </div>
+        {!query.data && !query.error && <PageLoading />}
         {query.error && (
           <QueryError error={query.error} retry={query.refresh} />
         )}
-        {!query.loading && !query.error && !list.length && (
-          <p className="empty">Այս ֆիլտրերով միջոցառում չկա։ Փոխեք որոնումը։</p>
+        {query.data?.length === 0 && (
+          <EmptyState
+            title="Միջոցառում չի գտնվել"
+            action={
+              <Button onClick={() => setParams({})}>Մաքրել ֆիլտրերը</Button>
+            }
+          />
         )}
-        {list.map(({ event: e, seats, organizer }) => (
-          <Link
-            className="event-row"
-            style={{ gridTemplateColumns: "64px minmax(0, 1fr) auto" }}
-            key={e.id}
-            to={`/events/${e.id}`}
-          >
-            <div
-              className="date-tile"
-              style={{ borderLeft: `4px solid ${e.tone}` }}
-            >
-              <b>{new Date(e.startsAt + 4 * 3600000).getUTCDate()}</b>
-              <span>
-                {months[new Date(e.startsAt + 4 * 3600000).getUTCMonth()]}
-              </span>
-            </div>
-            <div>
-              <div className="ev-title">{e.title}</div>
-              <div className="ev-meta">{organizer}</div>
-              <div className="ev-meta">
-                {e.venue} · {e.city} · {date(e.startsAt)}
-              </div>
-              <span className="pill">
-                {saleLabel(
-                  e,
-                  now,
-                  seats.every((s) => s.status === "sold"),
-                )}
-              </span>
-            </div>
-            <div className="price-from">
-              <b>{money(Math.min(...e.groups.map((g) => g.price)))}</b>
-              <span>-ից</span>
-            </div>
-          </Link>
-        ))}
+        <div className="r03-events">
+          {query.data?.map(({ event: e, seats }) => (
+            <Card key={e.id} className={`r03-event r03-tone-${e.kind}`}>
+              <Link to={`/events/${e.id}`} className="r03-event-link">
+                <div className="r03-date">
+                  <b>{new Date(e.startsAt + 14400000).getUTCDate()}</b>
+                  <span>
+                    {months[new Date(e.startsAt + 14400000).getUTCMonth()]}
+                  </span>
+                </div>
+                <div className="r03-event-identity">
+                  <span className="muted">{e.type}</span>
+                  <h3>{e.title}</h3>
+                  <p>
+                    {e.venue} · {e.city}
+                  </p>
+                  <time>{date(e.startsAt)}</time>
+                  <Badge>
+                    {saleLabel(
+                      e,
+                      now,
+                      seats.length > 0 &&
+                        seats.every((s) => s.status === "sold"),
+                    )}
+                  </Badge>
+                </div>
+                <span className="r03-from">
+                  <Price amount={Math.min(...e.groups.map((g) => g.price))} />
+                  -ից <span aria-hidden="true">↗</span>
+                </span>
+              </Link>
+            </Card>
+          ))}
+        </div>
       </section>
-    </>
+    </div>
   );
 }
