@@ -1,57 +1,63 @@
 import { Link, useParams } from "react-router-dom";
-import { store } from "@/store";
+import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
 import { windowIndex } from "@/domain";
 import { useNow } from "@/components/Countdown";
+import { PageHeader, Card, Button } from "@/components/ui";
 import LiveQr from "./LiveQr";
-import { TicketDetails } from "./shared";
+import {
+  TicketDetails,
+  ticketState,
+  EntryState,
+  LoadingTicket,
+} from "./shared";
 export default function EmailTicketPage() {
-  const { token = "" } = useParams();
-  const now = useNow();
+  const { token = "" } = useParams(),
+    now = useNow();
   const query = useQuery(async () => {
     const ticket = await store.getTicketByEmailToken(token);
     return { ticket, event: await store.getEvent(ticket.eventId), token };
   }, [token, windowIndex(now)]);
+  const data = query.data?.token === token ? query.data : undefined,
+    label = data ? ticketState(data.ticket, data.event, null, now) : "";
   return (
-    <div className="mail-shell">
-      <div className="brand">TicketChain</div>
-      <h1>QR տոմս</h1>
+    <main className="r04-public">
+      <Link className="r04-link" to="/">
+        TicketChain
+      </Link>
+      <PageHeader title={data && !query.error ? data.event.title : "QR տոմս"} />
       {query.error ? (
-        <section className="panel">
-          <div className="state-box bad">
-            <b>հղումն այլևս գործում չէ</b>
-            <span>{query.error.message}</span>
-          </div>
-          <Link className="btn" to="/">
-            Դիտել միջոցառումները
+        <div className="r04-stack">
+          <EntryState
+            label={
+              query.error instanceof StoreError &&
+              query.error.code === "EMAIL_TOKEN"
+                ? "Հղումն այլևս գործում չէ"
+                : "Տոմսը հնարավոր չէ բացել"
+            }
+          />
+          <Button onClick={query.refresh}>Կրկին փորձել</Button>
+          <Link className="r04-link" to="/">
+            Դիտել միջոցառումները →
           </Link>
-        </section>
-      ) : !query.data || query.data.token !== token ? (
-        <p role="status">Բեռնվում է…</p>
+        </div>
+      ) : !data ? (
+        <LoadingTicket />
       ) : (
-        <div className="panel-stack">
-          <section className="panel qr-card">
-            {query.data.event.cancelled ||
-            query.data.event.endsAt <= now ||
-            query.data.ticket.refunded ? (
-              <div className="state-box warn">մուտքը փակ է</div>
-            ) : query.data.ticket.status === "Burned" ? (
-              <div className="state-box">Տոմսն այրված է մուտքի մոտ</div>
+        <div className="r04-stack">
+          <Card className="r04-ticket">
+            {label === "Հաստատված է" ? (
+              <LiveQr token={token} />
             ) : (
-              <LiveQr key={token} token={token} />
+              <EntryState
+                label={label}
+                used={data.ticket.status === "Burned"}
+              />
             )}
-          </section>
-          <section className="panel">
-            <header>
-              <h2>Տոմսի տվյալները</h2>
-            </header>
-            <TicketDetails
-              ticket={query.data.ticket}
-              event={query.data.event}
-            />
-          </section>
+          </Card>
+          <TicketDetails ticket={data.ticket} event={data.event} />
         </div>
       )}
-    </div>
+    </main>
   );
 }

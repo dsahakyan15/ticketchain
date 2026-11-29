@@ -3,7 +3,8 @@ import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import { useNow } from "@/components/Countdown";
 import { windowIndex } from "@/domain";
-import { date, place, Status } from "./shared";
+import { PageHeader, List, ListRow, EmptyState } from "@/components/ui";
+import { date, place, ticketState, LoadingTicket, ReadError } from "./shared";
 export default function TicketsPage() {
   const now = useNow();
   const query = useQuery(async () => {
@@ -16,82 +17,63 @@ export default function TicketsPage() {
       })),
     );
   }, [windowIndex(now)]);
+  const groups = [...new Set(query.data?.map((r) => r.event.id))];
   return (
-    <>
-      <div className="title-row">
-        <div>
-          <h1>Իմ տոմսերը</h1>
-          <p className="sub">{query.data?.length ?? 0} տոմս</p>
-        </div>
-        <div className="actions">
-          <Link className="btn" to="/souvenirs">
-            Իմ հուշանվերները
+    <div className="r04-stack">
+      <PageHeader
+        title="Իմ տոմսերը"
+        action={
+          <Link className="r04-link" to="/souvenirs">
+            Իմ հուշանվերները →
           </Link>
-          <Link className="btn" to="/market">
-            Երկրորդային շուկա
-          </Link>
-        </div>
-      </div>
+        }
+      />
       {query.error ? (
-        <p role="alert">{query.error.message}</p>
-      ) : query.loading ? (
-        <p role="status">Բեռնվում է…</p>
-      ) : !query.data?.length ? (
-        <div className="empty">
-          Դեռ տոմս չունեք։ <Link to="/">Դիտել միջոցառումները</Link>
-        </div>
+        <ReadError error={query.error} retry={query.refresh} />
+      ) : !query.data ? (
+        <LoadingTicket />
+      ) : !query.data.length ? (
+        <EmptyState
+          title="Դեռ տոմս չունեք"
+          action={
+            <Link className="r04-link" to="/">
+              Դիտել միջոցառումները →
+            </Link>
+          }
+        />
       ) : (
-        <div className="panel-stack">
-          {[...new Set(query.data.map((row) => row.event.id))].map(
-            (eventId) => {
-              const rows = query.data!.filter(
-                (row) => row.event.id === eventId,
-              );
-              const event = rows[0].event;
-              return (
-                <section className="panel" key={eventId}>
-                  <header>
-                    <h2>{event.title}</h2>
-                    <span className="meta">{date(event.startsAt)}</span>
-                  </header>
+        <div className="r04-collection">
+          {groups.map((id) => {
+            const rows = query.data!.filter((r) => r.event.id === id),
+              event = rows[0].event;
+            return (
+              <section key={id}>
+                <h2>{event.title}</h2>
+                <p className="r04-meta">
+                  {date(event.startsAt)} · {event.venue}
+                </p>
+                <List>
                   {rows.map(({ ticket, pass }) => (
-                    <div
+                    <ListRow
                       key={ticket.id}
-                      className={
-                        "ticket" + (ticket.status === "Burned" ? " burned" : "")
+                      trailing={
+                        <Link className="r04-link" to={"/tickets/" + ticket.id}>
+                          Բացել →
+                        </Link>
                       }
-                      style={{
-                        gridTemplateColumns: "minmax(0, 1fr) auto",
-                        overflowWrap: "anywhere",
-                      }}
                     >
-                      <div>
-                        <b>{place(ticket, event)}</b>
-                        <div className="ev-meta">
-                          {event.venue} · {ticket.id}
-                        </div>
-                        <Status ticket={ticket} />
-                        {event.endsAt <= now && <p>մուտքը փակ է</p>}
-                        {event.cancelled && <p>Միջոցառումը չեղարկված է</p>}
-                        {pass?.active && (
-                          <p>
-                            {pass.blocked
-                              ? "Օֆլայն անցաթուղթն արգելափակված է"
-                              : "Օֆլայն անցաթուղթ ակտիվ է"}
-                          </p>
-                        )}
-                      </div>
-                      <Link className="btn" to={"/tickets/" + ticket.id}>
-                        Դիտել տոմսը
-                      </Link>
-                    </div>
+                      <p className="r04-status">
+                        {ticketState(ticket, event, pass, now)}
+                      </p>
+                      <p>{place(ticket, event)}</p>
+                    </ListRow>
                   ))}
-                </section>
-              );
-            },
-          )}
+                </List>
+              </section>
+            );
+          })}
         </div>
       )}
-    </>
+    </div>
   );
 }

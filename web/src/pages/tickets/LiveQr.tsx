@@ -2,7 +2,8 @@ import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import { windowIndex } from "@/domain";
 import QrImage from "@/components/QrImage";
-import Countdown, { useNow } from "@/components/Countdown";
+import { useNow, secondsRemaining } from "@/components/Countdown";
+import { Skeleton, Button, ProgressRing } from "@/components/ui";
 export default function LiveQr({
   ticketId,
   token,
@@ -10,34 +11,48 @@ export default function LiveQr({
   ticketId?: string;
   token?: string;
 }) {
-  const now = useNow();
-  const window = windowIndex(now);
+  const now = useNow(),
+    index = windowIndex(now);
   const query = useQuery(async () => {
     const started = windowIndex(Date.now());
     const value = token
       ? await store.getQrPayloadByEmailToken(token)
       : await store.getQrPayload(ticketId!);
-    return { value, window: started, key: token ?? ticketId };
-  }, [ticketId, token, window]);
+    return { value, index: started, key: token ?? ticketId };
+  }, [ticketId, token, index]);
   if (query.error)
     return (
-      <div className="state-box warn" role="status">
-        <b>QR կոդը սառեցված է</b>
-        <span>{query.error.message}</span>
+      <div className="r04-stack" role="status">
+        <h2>QR-ը հասանելի չէ</h2>
+        <p>{query.error.message}</p>
+        <Button onClick={query.refresh}>Կրկին փորձել</Button>
       </div>
     );
-  if (
-    !query.data ||
-    query.data.window !== window ||
-    query.data.key !== (token ?? ticketId)
-  )
-    return <p role="status">QR կոդը թարմացվում է…</p>;
+  const current = query.data?.key === (token ?? ticketId),
+    left = secondsRemaining(now);
   return (
-    <>
-      <div className="qr-box" style={{ maxWidth: "100%" }}>
-        <QrImage value={query.data.value} />
+    <div className="r04-live">
+      <div className="r04-qr-stage">
+        <ProgressRing
+          value={left}
+          max={15}
+          size={420}
+          label="Մինչև QR-ի թարմացումը"
+        >
+          {current && query.data ? (
+            <QrImage value={query.data.value} size={320} />
+          ) : (
+            <Skeleton
+              width="100%"
+              height="100%"
+              aria-label="QR-ը թարմացվում է"
+            />
+          )}
+        </ProgressRing>
       </div>
-      <Countdown now={now} />
-    </>
+      <p className="r04-clock">
+        <b>{Math.ceil(left)} վ</b> · մինչև կոդի թարմացումը
+      </p>
+    </div>
   );
 }
