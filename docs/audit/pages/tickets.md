@@ -1,4 +1,4 @@
-﻿# R04 ticket interactions and acceptance
+# R04 ticket interactions and acceptance
 
 Screen question: can I enter with this ticket? Entry status and the readable QR lead; secondary work opens a dialog. Existing shell, palette and type are retained. The 15-second draining ring is TicketChain's signature live element.
 
@@ -67,4 +67,3 @@ Round two: status reads first, the QR keeps its quiet zone, metadata stays align
 Only assigned files changed. Shared QrImage and Countdown now use Skeleton/ProgressRing, 100ms clock updates, and a 200ms QR transition; page-owned tickets.css supplies their composition. No store, domain, UI kit, router, dependency or lockfile changes. The page-local pass print surface and QR transition wrapper are the only additional composition helpers.
 
 Open integration items: R05's ListTicketPanel is deliberately untouched and rendered with ticketId; its legacy prose/percentages remain visible until R05 lands. Vite retains the existing >500kB chunk warning (556.83kB / 185.36kB gzip); route splitting is outside this ticket. Public token APIs intentionally provide no owner-only pass details, so the public frozen message does not expose guest identity or PIN-attempt details.
-
