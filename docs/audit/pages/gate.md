@@ -1,4 +1,4 @@
-﻿# R07 gate interaction and acceptance checklist
+# R07 gate interaction and acceptance checklist
 
 Screen question: may this guest enter? A controller uses a phone repeatedly at the door.
 Keep the assigned event, inside / sold count, scan target and last verdict visible.
@@ -88,4 +88,3 @@ admission verdict paired with the live inside / sold counter, using the existing
 system and light-theme token mapping. No image assets were added.
 
 Open follow-ups: physical phone camera/audio/vibration test; existing production bundle warning.
-
