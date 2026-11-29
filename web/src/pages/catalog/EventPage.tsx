@@ -27,17 +27,16 @@ function EventContent({ id }: { id: string }) {
   const { data: user } = useSession();
   const now = useNow();
   const query = useQuery(async () => {
-    const [event, seats, accounts, current] = await Promise.all([
+    const [event, seats, current] = await Promise.all([
       store.getEvent(id),
       store.getSeatMap(id),
-      store.listDemoAccounts(),
       store.getSession(),
     ]);
     const tickets = current ? await store.myTickets() : [];
     return {
       event,
       seats,
-      organizer: accounts.find((a) => a.id === event.organizerId),
+      organizer: await store.getOrganizerName(event.organizerId),
       tickets,
     };
   }, [id, user?.id, Math.floor(now / 5_000)]);
@@ -112,7 +111,7 @@ function EventContent({ id }: { id: string }) {
           <p className="sub">
             <b>{date(e.startsAt)}</b> · {e.venue}, {e.city}
           </p>
-          <p className="sub">Կազմակերպիչ՝ {organizer?.name ?? e.organizerId}</p>
+          <p className="sub">Կազմակերպիչ՝ {organizer}</p>
         </div>
       </div>
       {query.error && <QueryError error={query.error} retry={query.refresh} />}

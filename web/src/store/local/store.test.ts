@@ -37,6 +37,12 @@ beforeEach(() => {
   store = createLocalStore({ storage, now: () => now });
 });
 describe("local Store lifecycle", () => {
+  it("publishes only the name of a non-demo organizer to signed-out readers", async () => {
+    const user = await store.signInWithGoogle({ name: "New Organizer", email: "org@example.com" });
+    await store.signOut();
+    expect(await store.getOrganizerName(user.id)).toBe("New Organizer");
+    await expect(store.listUsers()).rejects.toBeDefined();
+  });
   it("keeps session identity per tab and refresh while sharing purchases", async () => {
     const memory = () => {
       const data = new Map<string, string>();

@@ -282,6 +282,7 @@ export interface Store {
   ): Promise<KycApplication>;
   listUsers(): Promise<User[]>;
   setRole(userId: string, role: Role, enabled: boolean): Promise<User>;
+  getOrganizerName(userId: string): Promise<string>;
   listEvents(filter?: EventFilter): Promise<Event[]>;
   getEvent(id: string): Promise<Event>;
   getSeatMap(eventId: string): Promise<SeatAvailability[]>;

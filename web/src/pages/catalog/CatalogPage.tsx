@@ -9,6 +9,7 @@ export default function CatalogPage() {
     Promise.all(
       (await store.listEvents()).map(async (event) => ({
         event,
+        organizer: await store.getOrganizerName(event.organizerId),
         seats: await store.getSeatMap(event.id),
       })),
     ),
@@ -107,7 +108,7 @@ export default function CatalogPage() {
         {!query.loading && !query.error && !list.length && (
           <p className="empty">Այս ֆիլտրերով միջոցառում չկա։ Փոխեք որոնումը։</p>
         )}
-        {list.map(({ event: e, seats }) => (
+        {list.map(({ event: e, seats, organizer }) => (
           <Link
             className="event-row"
             style={{ gridTemplateColumns: "64px minmax(0, 1fr) auto" }}

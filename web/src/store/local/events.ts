@@ -60,6 +60,7 @@ export const matches = (e: Event, f: EventFilter = {}) =>
   (f.to === undefined || e.startsAt <= f.to);
 export function events(c: Context) {
   return {
+    getOrganizerName: (userId: string) => find(c.s.users, userId).name,
     listEvents: (f?: EventFilter) =>
       c.s.events
         .filter((e) => matches(e, f))

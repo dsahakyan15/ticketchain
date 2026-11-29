@@ -25,10 +25,11 @@ export default function MarketPage() {
       store.listMarket(),
       store.listEvents(),
     ]);
-    return listings.map((listing) => ({
+    return Promise.all(listings.map(async (listing) => ({
       listing,
+      organizer: await store.getOrganizerName(events.find((e) => e.id === listing.eventId)!.organizerId),
       event: events.find((e) => e.id === listing.eventId)!,
-    }));
+    })));
   });
   useEffect(() => {
     const timer = setInterval(() => market.refresh(), 3000);
@@ -137,7 +138,7 @@ export default function MarketPage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ listing, event }) => {
+                {rows.map(({ listing, event, organizer }) => {
                   const group = event.groups.find(
                     (g) => g.id === listing.place.groupId,
                   );
@@ -148,6 +149,7 @@ export default function MarketPage() {
                       <td>
                         <Link to={`/events/${event.id}`}>
                           <b>{event.title}</b>
+                          <span className="sub">{organizer}</span>
                         </Link>
                         <span className="sub">
                           {new Date(event.startsAt).toLocaleString("hy-AM", {
