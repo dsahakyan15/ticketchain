@@ -34,6 +34,12 @@ function record(
   ticketId?: string,
   extra: Partial<ScanResult> = {},
 ): ScanResult {
+  // Only disclose admission details for a ticket verified for this gate.
+  const ticket = ["GRANTED", "PIN_REQUIRED", "PIN_INVALID", "PASS_BLOCKED"].includes(code)
+    ? c.s.tickets.find((t) => t.id === ticketId && t.eventId === eventId)
+    : undefined;
+  const event = c.s.events.find((e) => e.id === eventId);
+  const pass = ticket && c.s.passes.find((p) => p.ticketId === ticket.id);
   const r = {
     id: id(),
     eventId,
@@ -42,6 +48,14 @@ function record(
     message: messages[code],
     ticketId,
     at: c.now(),
+    ...(ticket && {
+      place: { ...ticket.place },
+      category: event?.groups.find((g) => g.id === ticket.place.groupId)?.name,
+    }),
+    ...(pass && {
+      guestName: pass.guestName,
+      attemptsRemaining: Math.max(0, 3 - pass.attempts),
+    }),
     ...extra,
   };
   c.s.scans.push(r);

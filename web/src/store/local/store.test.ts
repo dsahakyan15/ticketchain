@@ -341,13 +341,15 @@ describe("local Store lifecycle", () => {
     await store.signInAsDemo("gor");
     const scan = await store.verifyScan(e.id, p.qrText);
     expect(scan.code).toBe("PIN_REQUIRED");
-    expect((await store.submitPassPin(scan.id, "0000")).code).toBe(
-      "PIN_INVALID",
-    );
+    expect(scan).toMatchObject({ guestName: "Անի", attemptsRemaining: 3, place });
+    expect(scan.category).toBe(e.groups.find((g) => g.id === place.groupId)?.name);
+    expect(await store.submitPassPin(scan.id, "0000")).toMatchObject({
+      code: "PIN_INVALID", attemptsRemaining: 2, guestName: "Անի",
+    });
     await store.submitPassPin(scan.id, "0000");
-    expect((await store.submitPassPin(scan.id, "0000")).code).toBe(
-      "PASS_BLOCKED",
-    );
+    expect(await store.submitPassPin(scan.id, "0000")).toMatchObject({
+      code: "PASS_BLOCKED", attemptsRemaining: 0,
+    });
     expect((await store.submitPassPin(scan.id, "1234")).code).toBe(
       "PASS_BLOCKED",
     );
@@ -357,7 +359,7 @@ describe("local Store lifecycle", () => {
     await store.signInAsDemo("gor");
     expect((await store.verifyScan(e.id, p.qrText)).code).toBe("PASS_REVOKED");
     const s2 = await store.verifyScan(e.id, p2.qrText);
-    expect((await store.submitPassPin(s2.id, "5678")).code).toBe("GRANTED");
+    expect(await store.submitPassPin(s2.id, "5678")).toMatchObject({ code: "GRANTED", place, guestName: "Անի" });
     expect((await store.submitPassPin(s2.id, "5678")).code).toBe("BURNED");
     await store.signInAsDemo("aram");
     expect((await store.mySouvenirs())[0].ownerId).toBe(t.ownerId);
