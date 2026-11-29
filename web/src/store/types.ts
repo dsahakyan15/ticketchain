@@ -138,6 +138,8 @@ export interface Promo {
 export interface KycForm {
   organization: string;
   taxId: string;
+  contact?: string;
+  description?: string;
   documents?: string[];
 }
 export interface KycApplication extends KycForm {

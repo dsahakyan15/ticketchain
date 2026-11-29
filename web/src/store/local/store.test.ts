@@ -37,6 +37,23 @@ beforeEach(() => {
   store = createLocalStore({ storage, now: () => now });
 });
 describe("local Store lifecycle", () => {
+  it("persists KYC contact details and limits participants to their own applications", async () => {
+    await expect(store.listKycApplications()).rejects.toBeDefined();
+    await store.signInAsDemo("aram");
+    const form = { organization: "Test", taxId: "12345678", contact: "aram@example.com", description: "Concerts" };
+    const application = await store.submitKyc(form);
+    expect(await store.listKycApplications()).toEqual([expect.objectContaining(form)]);
+    const reopened = createLocalStore({ storage, now: () => now });
+    expect(await reopened.listKycApplications()).toEqual([application]);
+    await store.signInAsDemo("lilit");
+    expect(await store.listKycApplications()).toEqual([]);
+    await expect(store.reviewKyc(application.id, true)).rejects.toBeDefined();
+    await store.signInAsDemo("admin");
+    expect(await store.listKycApplications()).toContainEqual(application);
+    await store.reviewKyc(application.id, false, "Revise");
+    await store.signInAsDemo("aram");
+    expect(await store.listKycApplications()).toEqual([expect.objectContaining({ status: "rejected", note: "Revise" })]);
+  });
   it("runs Aram → Lilit, invalidates email and pays 18,600 only after event end", async () => {
     const t = await buy();
     expect(t.paid).toBe(17000);

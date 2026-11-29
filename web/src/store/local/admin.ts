@@ -23,8 +23,10 @@ export function admin(c: Context) {
       return k;
     },
     listKycApplications: () => {
-      me(c, "admin");
-      return c.s.kyc;
+      const u = me(c);
+      return u.roles.includes("admin")
+        ? c.s.kyc
+        : c.s.kyc.filter((k) => k.userId === u.id);
     },
     reviewKyc: (key: string, approve: boolean, note?: string) => {
       me(c, "admin");
