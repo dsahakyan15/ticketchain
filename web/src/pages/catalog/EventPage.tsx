@@ -5,10 +5,12 @@ import { useQuery, useSession } from "@/store/react";
 import type { Seat } from "@/store/types";
 import { remainingLimit } from "@/domain/money";
 import { salesOpen } from "@/domain/lifecycle";
+import { Badge, Button, PageHeader, Price, StickyActionBar, useToast } from "@/components/ui";
+import { StoreError } from "@/store/types";
 import SeatMap from "@/components/SeatMap";
 import {
+  PageLoading,
   date,
-  money,
   place,
   PriceLines,
   QueryError,
@@ -23,6 +25,7 @@ export default function EventPage() {
 }
 function EventContent({ id }: { id: string }) {
   const navigate = useNavigate();
+  const toast = useToast();
   const location = useLocation();
   const { data: user } = useSession();
   const now = useNow();
@@ -49,7 +52,7 @@ function EventContent({ id }: { id: string }) {
     return query.error ? (
       <QueryError error={query.error} retry={query.refresh} />
     ) : (
-      <p role="status">Բեռնվում է…</p>
+      <PageLoading />
     );
   const { event: e, seats, organizer, tickets } = query.data;
   const held = seats.filter((s) => s.status === "heldByMe").length;
@@ -75,6 +78,7 @@ function EventContent({ id }: { id: string }) {
       navigate("/login", { state: { from: { pathname: `/events/${id}` } } });
       return;
     }
+    if (user.needsOnboarding) { navigate("/onboarding", { state: { from: { pathname: `/events/${id}` } } }); return; }
     setBusy(true);
     setError(undefined);
     try {
@@ -90,30 +94,27 @@ function EventContent({ id }: { id: string }) {
             }
           : { eventId: id, gaQty: { groupId: group.id, qty: quantity } },
       );
+      toast({message:"Տեղերն ամրագրված են։",tone:"positive"});
       navigate(`/checkout/${h.id}`);
     } catch (err) {
+      if (err instanceof StoreError && err.code === "PROFILE_REQUIRED") navigate("/onboarding", {state:{from:{pathname:`/events/${id}`}}});
       setError(err as Error);
+      toast({message:(err as Error).message,tone:"negative"});
       setBusy(false);
       query.refresh();
     }
   }
   return (
-    <>
+    <div className="r03-event-page">
       <Link className="back" to="/">
         ← Կատալոգ
       </Link>
       {location.state?.holdExpired && (
         <p role="status">Ամրագրման ժամկետը լրացել է։ Ընտրեք նոր տեղը։</p>
       )}
-      <div className="title-row">
-        <div>
-          <h1>{e.title}</h1>
-          <p className="sub">
-            <b>{date(e.startsAt)}</b> · {e.venue}, {e.city}
-          </p>
-          <p className="sub">Կազմակերպիչ՝ {organizer}</p>
-        </div>
-      </div>
+      <PageHeader title={e.title} description={`${date(e.startsAt)} · ${e.venue}, ${e.city}`} />
+      <p className="muted">Կազմակերպիչ՝ {organizer}</p>
+      {(!open || !available.length) && <p role="status"><Badge>{saleLabel(e,now,!available.length)}</Badge></p>}
       {query.error && <QueryError error={query.error} retry={query.refresh} />}
       <div className="event-layout">
         <section className="panel">
@@ -143,7 +144,7 @@ function EventContent({ id }: { id: string }) {
           ) : (
             <div className="cat-pick">
               {e.groups.map((g) => (
-                <button
+                <Button
                   key={g.id}
                   aria-pressed={group.id === g.id}
                   disabled={
@@ -159,8 +160,8 @@ function EventContent({ id }: { id: string }) {
                     <br />
                     {available.filter((s) => s.groupId === g.id).length} ազատ
                   </span>
-                  <b>{money(g.price)}</b>
-                </button>
+                  <Price amount={g.price} />
+                </Button>
               ))}
             </div>
           )}
@@ -172,23 +173,23 @@ function EventContent({ id }: { id: string }) {
             </header>
             {e.kind === "ga" && (
               <div className="qty">
-                <button
-                  className="btn"
+                <Button
+                  variant="secondary"
                   aria-label="Պակասեցնել"
-                  disabled={qty <= 1 || busy}
+                  disabled={!open || quantity <= 1 || busy}
                   onClick={() => setQty(Math.max(1, quantity - 1))}
                 >
                   −
-                </button>
+                </Button>
                 <span>{quantity}</span>
-                <button
-                  className="btn"
+                <Button
+                  variant="secondary"
                   aria-label="Ավելացնել"
-                  disabled={quantity >= Math.min(limit, capacity) || busy}
+                  disabled={!open || quantity >= Math.min(limit, capacity) || busy}
                   onClick={() => setQty(quantity + 1)}
                 >
                   +
-                </button>
+                </Button>
               </div>
             )}
             {e.kind === "seated" &&
@@ -207,18 +208,6 @@ function EventContent({ id }: { id: string }) {
               </p>
             )}
             {error && <QueryError error={error} />}
-            {open ? (
-              <button
-                className="btn primary block"
-                disabled={busy || !chosen.length || !!query.error}
-                onClick={buy}
-              >
-                {busy ? "Ամրագրվում է…" : user ? "Գնել" : "Մուտք գործել և գնել"}
-              </button>
-            ) : (
-              <p role="status">{saleLabel(e, now)}</p>
-            )}
-            {open && !available.length && <p>Սպառված</p>}
           </section>
           <section className="panel zone-list">
             <header>
@@ -228,7 +217,7 @@ function EventContent({ id }: { id: string }) {
               {e.groups.map((g) => (
                 <div className="row" key={g.id}>
                   <span>{g.name}</span>
-                  <b>{money(g.price)}</b>
+                  <Price amount={g.price} />
                 </div>
               ))}
             </div>
@@ -241,6 +230,7 @@ function EventContent({ id }: { id: string }) {
           </section>
         </div>
       </div>
-    </>
+      {open && available.length > 0 && <StickyActionBar><div className="r03-action-summary" aria-live="polite"><span>{chosen.length ? `${chosen.length} տեղ` : "Ընտրեք ազատ տեղը"}</span><strong><Price amount={selectionPrice(e,chosen).final} /></strong></div><Button variant="primary" loading={busy} disabled={!chosen.length || !!query.error || held > 0} onClick={buy}>{user ? "Շարունակել" : "Մուտք գործել"}</Button></StickyActionBar>}
+    </div>
   );
 }
