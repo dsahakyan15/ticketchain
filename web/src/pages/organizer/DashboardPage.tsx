@@ -47,10 +47,11 @@ export default function DashboardPage() {
   if (!query.data || query.error) return <QueryState {...query} />;
   const { stats, txs, rows } = query.data;
   const days = Array.from({ length: 14 }, (_, i) => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - 13 + i);
-    return +d;
+    const day = 86400000,
+      offset = 4 * 3600000;
+    return (
+      Math.floor((Date.now() + offset) / day) * day - offset - (13 - i) * day
+    );
   });
   const ids = new Set(
     rows.filter((r) => !r.event.cancelled).map((r) => r.event.id),
@@ -102,6 +103,11 @@ export default function DashboardPage() {
                       {eventStatus(e, Date.now())}
                     </StatusPill>
                   </div>
+                  {!e.cancelled && e.salesStart > Date.now() && (
+                    <span className="org-caption">
+                      Վաճառքի մեկնարկ՝ {dateTime(e.salesStart)}
+                    </span>
+                  )}
                   <span className="org-caption">
                     {dateTime(e.startsAt)} · {e.city} · {e.venue}
                   </span>

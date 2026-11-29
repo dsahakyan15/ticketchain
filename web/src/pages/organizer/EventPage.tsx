@@ -96,6 +96,11 @@ export default function EventPage() {
       <StatusPill tone={closed ? "negative" : "neutral"}>
         {eventStatus(event, Date.now())}
       </StatusPill>
+      {!closed && event.salesStart > Date.now() && (
+        <p className="org-caption">
+          Վաճառքի մեկնարկ՝ {dateTime(event.salesStart)}
+        </p>
+      )}
       {closed && (
         <p role="status">Վերադարձված է {amd(refunded)}։ Տոմսերն անվավեր են։</p>
       )}
