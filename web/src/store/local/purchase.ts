@@ -8,6 +8,8 @@ import {
   id,
   journal,
   me,
+  requireProfile,
+  activeWallet,
   sameSeat,
   type Context,
 } from "./core";
@@ -49,7 +51,12 @@ export function makeQuote(
     "HOLD_EXPIRED",
     "Ամրագրման ժամկետը լրացել է",
   );
-  check(salesOpen(e, c.now()), "SALES_CLOSED");
+  check(
+    !e.hidden &&
+      find(c.s.users, e.organizerId).roles.includes("organizer") &&
+      salesOpen(e, c.now()),
+    "SALES_CLOSED",
+  );
   if (h.listingId) {
     check(!options.promoCode && !options.souvenirId, "DISCOUNT_RESALE");
     const l = find(c.s.listings, h.listingId);
@@ -117,6 +124,7 @@ export function beginPay(
   options: PaymentOptions = {},
   listing = false,
 ) {
+  requireProfile(c);
   const h = ownHold(c, key);
   check(!!h.listingId === listing, "HOLD_KIND");
   check(
@@ -137,6 +145,7 @@ export function beginPay(
     holdId: h.id,
     options,
     quote: q,
+    walletAddress: activeWallet(me(c)).address,
   });
   return tx;
 }
@@ -145,11 +154,22 @@ export function settle(c: Context, tx: Tx) {
     e = find(c.s.events, h.eventId),
     u = find(c.s.users, tx.userId);
   try {
+    check(
+      u.name.trim() && u.email.trim(),
+      "PROFILE_REQUIRED",
+      "Լրացրեք ձեր անունը և էլ․ հասցեն",
+    );
+    const wallet = activeWallet(u);
+    check(
+      wallet.address === tx.walletAddress,
+      "WALLET_CHANGED",
+      "Դրամապանակը փոխվել է․ կրկնեք վճարումը",
+    );
     const q = makeQuote(c, h, tx.options);
     assertLimit(c, u.id, e.id, h.seats.length, h.id);
     check(u.balance + 1e-9 >= q.usdc, "BALANCE", "Բավարար միջոցներ չկան");
     check(
-      u.wallets[0].embedded || !!tx.options?.walletSignature,
+      wallet.embedded || !!tx.options?.walletSignature,
       "SIGNATURE",
       "Դրամապանակի ստորագրությունը բացակայում է",
     );
@@ -171,7 +191,7 @@ export function settle(c: Context, tx: Tx) {
       l.active = false;
       Object.assign(t, {
         ownerId: u.id,
-        ownerAddress: u.wallets[0].address,
+        ownerAddress: wallet.address,
         paid: l.price,
         emailToken: id(),
         status: "Active",
@@ -194,7 +214,7 @@ export function settle(c: Context, tx: Tx) {
             id: "TC-" + id(),
             eventId: e.id,
             ownerId: u.id,
-            ownerAddress: u.wallets[0].address,
+            ownerAddress: wallet.address,
             place,
             status: "Active" as const,
             mint: address(),
@@ -247,9 +267,14 @@ export function settle(c: Context, tx: Tx) {
 export function purchase(c: Context) {
   return {
     createHold: (input: HoldInput) => {
-      const u = me(c),
+      const u = requireProfile(c),
         e = find(c.s.events, input.eventId);
-      check(salesOpen(e, c.now()), "SALES_CLOSED");
+      check(
+        !e.hidden &&
+          find(c.s.users, e.organizerId).roles.includes("organizer") &&
+          salesOpen(e, c.now()),
+        "SALES_CLOSED",
+      );
       check(
         !c.s.holds.some((h) => h.userId === u.id && h.status === "Active"),
         "ACTIVE_HOLD",

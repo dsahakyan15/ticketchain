@@ -1,134 +1,202 @@
+﻿import { RoleSwitch } from "@/components/ui/RoleSwitch";
 import { useState } from "react";
 import { store } from "@/store";
-import { useQuery } from "@/store/react";
+import { useQuery, useSession } from "@/store/react";
 import type { Role, User } from "@/store/types";
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Field,
+  Input,
+  PageHeader,
+  useToast,
+} from "@/components/ui";
 import { AdminNav, QueryState, message, roleNames } from "./shared";
-
-function UserRow({ user: u }: { user: User }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+const editable = ["organizer", "controller", "admin"] as const;
+const consequences: Record<string, string> = {
+  controller:
+    "Հսկիչը կհեռացվի բոլոր միջոցառումներից և կկորցնի սկաների հասանելիությունը։",
+  organizer:
+    "Չավարտված միջոցառումները կթաքցվեն կատալոգից, իսկ ակտիվ ամրագրումները կազատվեն։",
+  admin:
+    "Օգտատերը կկորցնի եկամուտների, KYC հայտերի և դերերի կառավարման հասանելիությունը։",
+};
+function UserRow({
+  user: u,
+  self,
+  adminCount,
+}: {
+  user: User;
+  self: boolean;
+  adminCount: number;
+}) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [revoke, setRevoke] = useState<Role>();
+  const toast = useToast();
+  const env = (import.meta.env.VITE_ADMIN_EMAILS || "")
+    .split(",")
+    .map((s: string) => s.trim().toLowerCase())
+    .includes(u.email.toLowerCase());
+  function reason(role: Role) {
+    if (u.service) return "Ծառայողական հաշվի դերերը չեն խմբագրվում։";
+    if (role === "admin" && u.roles.includes(role)) {
+      if (env) return "Դերը սահմանված է համակարգի կարգավորումներով։";
+      if (adminCount <= 1) return "Վերջին ադմինիստրատորի դերը չի հեռացվում։";
+      if (self) return "Ձեր ադմինիստրատորի դերը չի հեռացվում։";
+    }
+    if (u.lockedRoles?.includes(role))
+      return role === "organizer"
+        ? "Կան չավարտված միջոցառումներ՝ վաճառված տոմսերով։"
+        : "Այս դերը պաշտպանված է համակարգով։";
+    return "";
+  }
   async function toggle(role: Role, enabled: boolean) {
     setBusy(true);
     setError("");
     try {
       await store.setRole(u.id, role, enabled);
+      setRevoke(undefined);
+      toast({
+        message:
+          u.name +
+          " · " +
+          roleNames[role] +
+          "՝ " +
+          (enabled ? "ավելացված է" : "հեռացված է"),
+        tone: "positive",
+      });
     } catch (e) {
       setError(message(e));
+      throw e;
     } finally {
       setBusy(false);
     }
   }
   return (
-    <tr>
-      <td>
-        <b>{u.name}</b>
-        <span className="sub">{u.email || "Էլ․ փոստ չկա"}</span>
-        <span className="sub mono-id">{u.id}</span>
-      </td>
-      <td>{u.wallets.some((w) => w.embedded) ? "Google" : "Դրամապանակ"}</td>
-      <td>
+    <article className="r08-user">
+      <div className="r08-identity">
+        <h2>
+          {u.name} {self && <Badge>Դուք</Badge>}
+        </h2>
+        <p>{u.email || "Էլ․ փոստ չկա"}</p>
+        <small>
+          {u.wallets.some((w) => w.embedded) ? "Google" : "Դրամապանակ"} ·{" "}
+          {u.ticketCount ?? 0} տոմս
+        </small>
         {u.wallets.map((w) => (
-          <div key={w.address}>
-            <span>{w.embedded ? "Ներդրված դրամապանակ" : w.name}</span>
-            <details>
-              <summary className="mono-id">
-                {w.address.slice(0, 4)}…{w.address.slice(-4)}
-              </summary>
-              <span className="mono-id" style={{ overflowWrap: "anywhere" }}>
-                {w.address}
-              </span>
-            </details>
-          </div>
+          <details key={w.address}>
+            <summary>
+              {w.name} · {w.address.slice(0, 4)}…{w.address.slice(-4)}
+            </summary>
+            <p className="r08-wrap">{w.address}</p>
+          </details>
         ))}
-      </td>
-      <td>
-        <span className="pill">Մասնակից</span>
-        <div className="panel-stack" style={{ gap: 8, marginTop: 8 }}>
-          {(["organizer", "controller", "admin"] as const).map((role) => (
-            <label
+      </div>
+      <div className="r08-roles">
+        <p className="r08-muted">Մասնակից · պարտադիր դեր</p>
+        {editable.map((role) => {
+          const locked = reason(role);
+          return (
+            <RoleSwitch
               key={role}
-              style={{ display: "flex", alignItems: "center", gap: 8 }}
-            >
-              <input
-                type="checkbox"
-                checked={u.roles.includes(role)}
-                disabled={busy}
-                onChange={(e) => void toggle(role, e.target.checked)}
-                aria-label={`${u.name} · ${roleNames[role]}`}
-              />
-              {roleNames[role]}
-            </label>
-          ))}
-        </div>
-        {error && <p role="alert">{error}</p>}
-      </td>
-      <td className="n">{u.ticketCount ?? "—"}</td>
-    </tr>
+              label={roleNames[role]}
+              name={u.name + " · " + roleNames[role]}
+              checked={u.roles.includes(role)}
+              disabled={busy}
+              reason={locked}
+              onChange={() =>
+                u.roles.includes(role)
+                  ? setRevoke(role)
+                  : void toggle(role, true).catch(() => {})
+              }
+            />
+          );
+        })}
+        {error && !revoke && (
+          <p role="alert" className="r08-error">
+            {error}
+          </p>
+        )}
+      </div>
+      <ConfirmDialog
+        open={!!revoke}
+        onClose={() => setRevoke(undefined)}
+        title={"Հեռացնե՞լ " + (revoke ? roleNames[revoke] : "") + " դերը"}
+        consequences={u.name + " · " + (revoke ? consequences[revoke] : "")}
+        confirmLabel="Հեռացնել դերը"
+        danger
+        onConfirm={() => (revoke ? toggle(revoke, false) : undefined)}
+      />
+    </article>
   );
 }
 export default function UsersPage() {
   const query = useQuery(() => store.listUsers());
+  const { data: session } = useSession();
   const [search, setSearch] = useState("");
   const q = search.trim().toLocaleLowerCase();
-  const users =
-    query.data?.filter((u) =>
-      [
-        u.name,
-        u.email,
-        u.id,
-        ...u.wallets.map((w) => w.address),
-        ...u.roles.map((r) => roleNames[r]),
-      ]
-        .join(" ")
-        .toLocaleLowerCase()
-        .includes(q),
-    ) || [];
+  const users = (query.data || []).filter((u) =>
+    [
+      u.name,
+      u.email,
+      u.id,
+      ...u.wallets.map((w) => w.address),
+      ...u.roles.map((r) => roleNames[r]),
+    ]
+      .join(" ")
+      .toLocaleLowerCase()
+      .includes(q),
+  );
   return (
-    <>
-      <div className="title-row">
-        <div>
-          <h1>Մասնակիցներ</h1>
-          <p className="sub">Հաշիվներ, դրամապանակներ և դերեր</p>
-        </div>
-      </div>
+    <div className="r08">
+      <PageHeader
+        title="Օգտատերեր"
+        description="Հաշիվներ և հասանելիության իրավունքներ"
+      />
       <AdminNav />
-      <section className="panel">
-        <header style={{ flexWrap: "wrap" }}>
-          <h2>{users.length} մասնակից</h2>
-          <label className="field">
-            Որոնում
-            <input
-              className="input"
-              type="search"
-              placeholder="Անուն, էլ․ փոստ կամ դրամապանակ"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+      <div className="r08-toolbar">
+        <Field label="Որոնել օգտատեր">
+          <Input
+            type="search"
+            placeholder="Անուն, էլ․ փոստ կամ դրամապանակ"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </Field>
+        {query.data && <span>{users.length} օգտատեր</span>}
+      </div>
+      <QueryState {...query} retry={query.refresh} />
+      {!query.error && !query.loading && (
+        <>
+          <div className="r08-user-head">
+            <span>Օգտատեր / դրամապանակներ</span>
+            <span>Դերեր</span>
+          </div>
+          {users.map((u) => (
+            <UserRow
+              key={u.id}
+              user={u}
+              self={session?.id === u.id}
+              adminCount={
+                query.data?.filter((x) => x.roles.includes("admin")).length || 0
+              }
             />
-          </label>
-        </header>
-        <QueryState {...query} retry={query.refresh} />
-        <div className="table-wrap tc-admin-table">
-          <table>
-            <thead>
-              <tr>
-                <th>Մասնակից</th>
-                <th>Մուտքի եղանակ</th>
-                <th>Դրամապանակներ</th>
-                <th>Դերեր</th>
-                <th className="n">Տոմսեր</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u) => (
-                <UserRow key={u.id} user={u} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {!query.loading && !query.error && !users.length && (
-          <p className="empty">Մասնակիցներ չեն գտնվել։</p>
-        )}
-      </section>
-    </>
+          ))}
+          {!users.length && (
+            <EmptyState
+              title="Օգտատերեր չեն գտնվել։"
+              action={
+                search ? (
+                  <Button onClick={() => setSearch("")}>Մաքրել որոնումը</Button>
+                ) : undefined
+              }
+            />
+          )}
+        </>
+      )}
+    </div>
   );
 }

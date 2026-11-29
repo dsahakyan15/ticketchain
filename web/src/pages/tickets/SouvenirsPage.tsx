@@ -1,15 +1,17 @@
 import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
-import { date } from "./shared";
+import { PageHeader, List, ListRow, EmptyState } from "@/components/ui";
+import { date, LoadingTicket, ReadError } from "./shared";
 export default function SouvenirsPage() {
   const query = useQuery(async () => {
-    const souvenirs = await store.mySouvenirs();
-    const events = await store.listEvents();
+    const souvenirs = await store.mySouvenirs(),
+      events = await store.listEvents();
     return Promise.all(
       souvenirs.map(async (souvenir) => ({
         souvenir,
         event: await store.getEvent(souvenir.eventId),
+        organizer: await store.getOrganizerName(souvenir.organizerId),
         upcoming: events.filter(
           (e) =>
             e.organizerId === souvenir.organizerId &&
@@ -20,63 +22,64 @@ export default function SouvenirsPage() {
     );
   });
   return (
-    <>
-      <div className="title-row">
-        <div>
-          <h1>Իմ հուշանվերները</h1>
-          <p className="sub">Հուշանվեր NFT՝ մուտքի մոտ այրված տոմսի համար։</p>
-        </div>
-        <Link className="btn" to="/tickets">
-          Իմ տոմսերը
-        </Link>
-      </div>
+    <div className="r04-stack">
+      <PageHeader
+        title="Իմ հուշանվերները"
+        back={
+          <Link className="r04-link" to="/tickets">
+            ← Իմ տոմսերը
+          </Link>
+        }
+      />
       {query.error ? (
-        <p role="alert">{query.error.message}</p>
-      ) : query.loading ? (
-        <p role="status">Բեռնվում է…</p>
-      ) : !query.data?.length ? (
-        <div className="empty">
-          Դեռ հուշանվեր չունեք։ Այն կստանաք միջոցառման մուտքի մոտ տոմսն
-          այրվելուց հետո։
-        </div>
+        <ReadError error={query.error} retry={query.refresh} />
+      ) : !query.data ? (
+        <LoadingTicket />
+      ) : !query.data.length ? (
+        <EmptyState
+          title="Հուշանվերը կստանաք միջոցառման մուտքի մոտ"
+          action={
+            <Link className="r04-link" to="/">
+              Դիտել միջոցառումները →
+            </Link>
+          }
+        />
       ) : (
-        <div className="panel-stack">
-          {query.data.map(({ souvenir, event, upcoming }) => (
-            <section className="panel" key={souvenir.id}>
-              <header>
-                <h2>{event.title}</h2>
-              </header>
-              <div className="souvenir">
-                <div className="medal">
-                  NFT<small>{new Date(souvenir.createdAt).getFullYear()}</small>
-                </div>
-                <div>
-                  <b>{event.venue}</b>
-                  <p className="muted">{date(souvenir.createdAt)}</p>
-                  <p>
-                    Հուշանվերի զեղչ՝ {Math.round(souvenir.discount * 100)} %
-                    նույն Կազմակերպչի միջոցառումների համար։
-                  </p>
-                  <p className="faint">
-                    {souvenir.id} · {souvenir.ticketId}
-                  </p>
-                </div>
-              </div>
-              <p className="muted">
-                Զեղչը գործում է առաջնային վաճառքի ժամանակ և չի գումարվում
-                Պրոմոկոդին։
+        <div className="r04-collection">
+          {query.data.map(({ souvenir, event, organizer, upcoming }) => (
+            <section key={souvenir.id}>
+              <h2>{event.title}</h2>
+              <p className="r04-meta">
+                {date(souvenir.createdAt)} · {event.venue}
               </p>
-              {upcoming.map((e) => (
-                <p key={e.id}>
-                  <Link className="card-link" to={"/events/" + e.id}>
-                    {e.title}
-                  </Link>
+              <p>Հուշանվերի զեղչ · {organizer}</p>
+              <p className="r04-meta">
+                Կիրառեք գնման ժամանակ՝ Պրոմոկոդի փոխարեն։
+              </p>
+              {upcoming.length ? (
+                <List>
+                  {upcoming.map((e) => (
+                    <ListRow
+                      key={e.id}
+                      trailing={
+                        <Link className="r04-link" to={"/events/" + e.id}>
+                          Դիտել →
+                        </Link>
+                      }
+                    >
+                      {e.title}
+                    </ListRow>
+                  ))}
+                </List>
+              ) : (
+                <p className="r04-meta">
+                  Այս Կազմակերպչի նոր միջոցառումներ դեռ չկան։
                 </p>
-              ))}
+              )}
             </section>
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }

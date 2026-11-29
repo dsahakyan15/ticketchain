@@ -6,17 +6,20 @@ import {
   id,
   journal,
   me,
+  userView,
+  activeWallet,
   type Context,
 } from "./core";
 export function accounts(c: Context) {
   const login = (u: User) => {
+    check(!u.service, "SERVICE_ACCOUNT", "Ծառայողական հաշիվ մուտքն արգելված է");
     c.s.sessionId = u.id;
     if (
       c.adminEmails.includes(u.email.toLowerCase()) &&
       !u.roles.includes("admin")
     )
       u.roles.push("admin");
-    return u;
+    return userView(c, u);
   };
   const newUser = (p: Profile, address?: string, name?: string): User => {
     const u: User = {
@@ -46,7 +49,10 @@ export function accounts(c: Context) {
       ))
         totals.set(p.eventId, (totals.get(p.eventId) || 0) + p.amount / 390);
       return {
-        ...u,
+        ...userView(c, u),
+        ticketCount: c.s.tickets.filter(
+          (t) => t.ownerId === u.id && !t.refunded,
+        ).length,
         pendingPayouts: [...totals].map(([eventId, usdc]) => ({
           eventId,
           eventTitle: find(c.s.events, eventId).title,
@@ -55,7 +61,7 @@ export function accounts(c: Context) {
       };
     },
     signInWithGoogle: (p: Profile) => {
-      check(p.email.includes("@") && p.name.trim(), "PROFILE");
+      p = validateProfile(p);
       return login(
         c.s.users.find(
           (u) => u.email.toLowerCase() === p.email.toLowerCase(),
@@ -64,10 +70,11 @@ export function accounts(c: Context) {
     },
     signInWithWallet: (address: string, name: string) => {
       check(address.length >= 32, "WALLET");
-      return login(
+      const u =
         c.s.users.find((u) => u.wallets.some((w) => w.address === address)) ||
-          newUser({ email: "", name: address.slice(0, 8) }, address, name),
-      );
+        newUser({ email: "", name: "" }, address, name);
+      u.activeWallet = address;
+      return login(u);
     },
     linkWallet: (address: string, name: string) => {
       const u = me(c);
@@ -77,7 +84,8 @@ export function accounts(c: Context) {
         "WALLET_LINKED",
       );
       u.wallets.push({ address, name, embedded: false });
-      return u;
+      u.activeWallet = address;
+      return userView(c, u);
     },
     unlinkWallet: (address: string) => {
       const u = me(c);
@@ -89,13 +97,43 @@ export function accounts(c: Context) {
         ),
         "WALLET_IN_USE",
       );
+      check(
+        u.wallets.some((w) => w.address === address),
+        "WALLET",
+        "Դրամապանակը չի գտնվել",
+      );
       u.wallets = u.wallets.filter((w) => w.address !== address);
-      return u;
+      u.activeWallet = activeWallet(u).address;
+      return userView(c, u);
+    },
+    setActiveWallet: (address: string) => {
+      const u = me(c);
+      check(
+        u.wallets.some((w) => w.address === address),
+        "WALLET",
+        "Դրամապանակը չի գտնվել",
+      );
+      u.activeWallet = address;
+      return userView(c, u);
+    },
+    completeProfile: (profile: Profile) => {
+      const u = me(c),
+        p = validateProfile(profile);
+      check(
+        !c.s.users.some(
+          (x) => x.id !== u.id && x.email.toLowerCase() === p.email,
+        ),
+        "EMAIL_IN_USE",
+        "Այս էլ․ հասցեն արդեն օգտագործվում է այլ հաշվում",
+      );
+      Object.assign(u, p);
+      return login(u);
     },
     signOut: () => {
       c.s.sessionId = null;
     },
-    listDemoAccounts: () => c.s.users.filter((u) => u.demo),
+    listDemoAccounts: () =>
+      c.s.users.filter((u) => u.demo && !u.service).map((u) => userView(c, u)),
     signInAsDemo: (key: string) => {
       const u = find(c.s.users, key);
       check(u.demo, "NOT_DEMO");
@@ -106,7 +144,18 @@ export function accounts(c: Context) {
       const u = me(c);
       u.balance += usdc;
       journal(c, "TopUp", u.id, usdc * 390);
-      return u;
+      return userView(c, u);
     },
   };
+}
+
+function validateProfile(p: Profile): Profile {
+  const name = p.name.trim(),
+    email = p.email.trim().toLowerCase();
+  check(
+    name && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
+    "PROFILE",
+    "Մուտքագրեք անունը և վավեր էլ․ հասցե",
+  );
+  return { name, email };
 }

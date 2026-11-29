@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import { disconnect } from "@/auth/wallet";
 import { googleSignOut } from "@/auth/google";
+import { Button, ConfirmDialog, useToast } from "@/components/ui";
+import { clearDestination, rememberDestination } from "@/auth/flow";
 export default function UserMenu() {
   const { data: user } = useSession();
   const { data: mail } = useQuery(() => store.inbox());
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [resetOpen, setResetOpen] = useState(false);
+  const toast = useToast();
+  const navigate = useNavigate();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
+    root.current?.querySelector<HTMLAnchorElement>(".user-dropdown a")?.focus();
     const outside = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false);
     };
@@ -38,15 +44,16 @@ export default function UserMenu() {
     );
   return (
     <div className="user-menu" ref={root}>
-      <button
+      <Button
         ref={trigger}
         className="btn"
         aria-expanded={open}
         aria-controls="user-menu"
         onClick={() => setOpen(!open)}
       >
-        {user.name} ▾
-      </button>
+        <span className="user-name">{user.name || "Հաշիվ"}</span>
+        <span aria-hidden="true">▾</span>
+      </Button>
       {open && (
         <div
           className="panel user-dropdown"
@@ -58,18 +65,26 @@ export default function UserMenu() {
           </p>
           <Link
             className="nav-item"
-            to="/profile"
+            to={user.needsOnboarding ? "/onboarding" : "/profile"}
             onClick={() => setOpen(false)}
           >
             Պրոֆիլ
           </Link>
-          <Link className="nav-item" to="/inbox" onClick={() => setOpen(false)}>
+          <Link
+            className="nav-item"
+            to={user.needsOnboarding ? "/onboarding" : "/inbox"}
+            onClick={() => {
+              if (user.needsOnboarding) rememberDestination("/inbox");
+              setOpen(false);
+            }}
+          >
             Նամակներ{" "}
             <span className="count">
               {mail?.filter((m) => !m.read).length || 0}
             </span>
           </Link>
-          <button
+          <Button
+            variant="ghost"
             className="nav-item"
             disabled={busy}
             onClick={async () => {
@@ -80,6 +95,9 @@ export default function UserMenu() {
                 googleSignOut();
                 setOpen(false);
                 void disconnect().catch(() => {});
+                clearDestination();
+                toast({ message: "Դուք դուրս եք եկել։", tone: "positive" });
+                navigate("/", { replace: true });
               } catch {
                 setError("Ելքը չհաջողվեց․ փորձեք կրկին");
               } finally {
@@ -88,10 +106,38 @@ export default function UserMenu() {
             }}
           >
             Ելք
-          </button>
+          </Button>
           {error && <p role="alert">{error}</p>}
+          <Button
+            variant="ghost"
+            className="nav-item reset"
+            onClick={() => {
+              setOpen(false);
+              setResetOpen(true);
+            }}
+          >
+            Վերականգնել դեմո տվյալները
+          </Button>
         </div>
       )}
+      <ConfirmDialog
+        open={resetOpen}
+        onClose={() => setResetOpen(false)}
+        title="Վերականգնե՞լ տվյալները"
+        consequences="Ձեր դեմո գնումները և փոփոխությունները կջնջվեն։ Սկզբնական տվյալները կվերականգնվեն։"
+        confirmLabel="Վերականգնել"
+        onConfirm={async () => {
+          await store.resetDemo();
+          clearDestination();
+          googleSignOut();
+          void disconnect().catch(() => {});
+          navigate("/", { replace: true });
+          toast({
+            message: "Դեմո տվյալները վերականգնված են։",
+            tone: "positive",
+          });
+        }}
+      />
     </div>
   );
 }

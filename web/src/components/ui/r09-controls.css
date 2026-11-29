@@ -1,0 +1,86 @@
+.r09-filter-trigger {
+  white-space: nowrap;
+  flex-shrink: 0;
+  gap: var(--space-2);
+}
+.r09-filter-trigger[data-active="true"] {
+  background: var(--text);
+  color: var(--ground);
+}
+.r09-filter-popover {
+  position: fixed;
+  margin: 0;
+  width: 240px;
+  max-height: min(360px, 65vh);
+  overflow-y: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--control); /* taste-skill-ignore: operational popover boundary */
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-float); /* taste-skill-ignore: floating overlay */
+}
+.r09-filter-popover .ui-button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+}
+.r09-filter-popover [aria-pressed="true"] {
+  background: var(--raised);
+}
+.r09-role-control {
+  position: relative;
+}
+.r09-role-switch.ui-button {
+  width: 100%;
+  justify-content: space-between;
+  padding-inline: 0;
+  text-align: left;
+}
+.r09-switch-track {
+  display: inline-flex;
+  align-items: center;
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 24px;
+  background: var(--control);
+  flex-shrink: 0;
+}
+.r09-switch-track > span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform var(--t-press) var(--ease-out);
+}
+[aria-checked="true"] .r09-switch-track {
+  background: var(--positive);
+}
+[aria-checked="true"] .r09-switch-track > span {
+  transform: translateX(16px);
+  background: var(--ground);
+}
+.r09-role-tooltip {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  max-width: 280px;
+  padding: var(--space-3);
+  background: var(--raised);
+  color: var(--text);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-float); /* taste-skill-ignore: floating overlay */
+  font-size: var(--fs-small);
+}
+.r09-role-control:hover .r09-role-tooltip,
+.r09-role-control:focus .r09-role-tooltip {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .r09-switch-track > span {
+    transition: none;
+  }
+}

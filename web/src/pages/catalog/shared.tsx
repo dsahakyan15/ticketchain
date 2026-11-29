@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { breakdown } from "@/domain/money";
 import { eventStatus } from "@/domain/lifecycle";
 import type { Event, Quote, Seat } from "@/store/types";
+import { moneyVisibility } from "@/domain/moneyVisibility";
+import { Button, Price, Skeleton } from "@/components/ui";
+import "./catalog.css";
 export const money = (n: number) =>
   `${new Intl.NumberFormat("hy-AM").format(n)} ֏`;
 export const months = [
@@ -64,28 +67,18 @@ export function PriceLines({
 }) {
   return (
     <div className="price-lines">
-      <div>
-        <span>Անվանական գին</span>
-        <span>{money(value.face + (value.discount ?? 0))}</span>
-      </div>
-      <div>
-        <span>Հարթակի 10 % հավելում</span>
-        <span>{money(value.platform)}</span>
-      </div>
-      <div>
-        <span>Սպասարկման վճար</span>
-        <span>{money(value.fee)}</span>
-      </div>
       {!!value.discount && (
         <div>
           <span>Կիրառված զեղչ</span>
           <span>−{money(value.discount)}</span>
         </div>
       )}
-      <div className="total">
-        <span>Վերջնական գին</span>
-        <span>{money(value.final)}</span>
-      </div>
+      {moneyVisibility("participant").finalPrice && (
+        <div className="total">
+          <span>Վերջնական գին</span>
+          <Price amount={value.final} />
+        </div>
+      )}
     </div>
   );
 }
@@ -99,11 +92,16 @@ export function QueryError({
   return (
     <div role="alert">
       <p>{error.message}</p>
-      {retry && (
-        <button className="btn" onClick={retry}>
-          Կրկին փորձել
-        </button>
-      )}
+      {retry && <Button onClick={retry}>Կրկին փորձել</Button>}
+    </div>
+  );
+}
+export function PageLoading() {
+  return (
+    <div role="status" aria-label="Բեռնվում է" className="r03-loading">
+      <Skeleton height={32} width="60%" />
+      <Skeleton height={120} />
+      <Skeleton height={120} />
     </div>
   );
 }

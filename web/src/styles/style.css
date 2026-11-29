@@ -1,62 +1,11 @@
-/* TicketChain. Две темы из двух выданных стилей tasteskill:
-   dark  = true-black-flat (seed 32939241): elevation by lightness, lime only on data, white pill primary;
-   light = accent-ladder (seed 766740374): raspberry on small marks, its pale tints on areas.
-   Армянский набирается Noto Sans Armenian: ни в Inter, ни в DM Sans армянских глифов нет.
-
-   Сетка канвы (1440): сайдбар 220 + канва 1220 с полями 29 → контент 1162.
-   Каталог: 1fr + 360 справа, зазор = --gap. Организатор: 12 колонок, зазор --gap. */
-
-:root[data-theme="dark"] {
-  --ground: #000000; --surface: #111111; --raised: #2a2a2a; --active: #1c1c1c;
-  --border: #1a1a1a; --rule: #1d1d1d; --control: #444444;
-  --text: #ffffff; --muted: #b4b4b4; --faint: #949494;
-  --accent: #c6f24e; --accent-soft: #222a10; --accent-ink: #c6f24e; --on-accent: #000000;
-  --primary: #ffffff; --primary-ink: #000000;
-  --positive: #c6f24e; --negative: #e5484d; --warning: #e5a93b;
-  --pill-positive-bg: #222a10; --pill-positive-ink: #c6f24e;
-  --pill-negative-bg: #2c1a20; --pill-negative-ink: #e5566f;
-  --pill-warning-bg: #2b2414; --pill-warning-ink: #e5a93b;
-  --pill-neutral-bg: #222222; --pill-neutral-ink: #ffffff;
-  --chart-1: #c6f24e; --chart-2: #e6e6e6; --chart-3: #6b6b6b; --chart-muted: #4a4a4a; --grid: #222222;
-  --axis-ink: #949494; --ink: #ffffff;
-  --seat-free: #3a3a3a; --seat-taken: #161616; --mark: #c6f24e;
-  --granted: #c6f24e; --granted-ink: #000000; --denied: #e5484d; --denied-ink: #ffffff;
-  --font: "Inter", "Noto Sans Armenian", system-ui, sans-serif;
-  --radius-card: 20px; --radius-control: 999px; --radius-tile: 12px;
-  --sidebar-width: 220px; --gap: 14px; --pad: 29px; --card-pad: 22px; --control-height: 36px; --row-height: 56px;
-  --fs-title: 20px; --fs-section: 16px; --fs-kpi: 24px; --fs-body: 14px; --fs-small: 12px;
-  --title-weight: 600;
-  color-scheme: dark;
-}
-:root[data-theme="light"] {
-  --ground: #fbf7f8; --surface: #ffffff; --raised: #f5eef1; --active: #fdf2f7;
-  --border: #ede4e8; --rule: #f4eef1; --control: #d8cdd2;
-  --text: #111827; --muted: #5f6672; --faint: #6b6b6b;
-  --accent: #b8336a; --accent-soft: #fdf2f7; --accent-track: #f8dbe8; --accent-ink: #6b1d3e; --on-accent: #ffffff;
-  --primary: #b8336a; --primary-ink: #ffffff;
-  --positive: #247b50; --negative: #c4242a; --warning: #92400e;
-  --pill-positive-bg: #dcfce7; --pill-positive-ink: #14532d;
-  --pill-negative-bg: #ffedea; --pill-negative-ink: #831c1e;
-  --pill-warning-bg: #fffbeb; --pill-warning-ink: #92400e;
-  --pill-neutral-bg: #f3f4f6; --pill-neutral-ink: #374151;
-  --chart-1: #b8336a; --chart-2: #6b7280; --chart-3: #d4618f; --chart-muted: #e4d5dc; --grid: #f2eaee;
-  --axis-ink: #5f6672; --ink: #111827;
-  --seat-free: #f8dbe8; --seat-taken: #ece6e9; --mark: #b8336a;
-  --granted: #247b50; --granted-ink: #ffffff; --denied: #c4242a; --denied-ink: #ffffff;
-  --font: "DM Sans", "Noto Sans Armenian", system-ui, sans-serif;
-  --radius-card: 8px; --radius-control: 6px; --radius-tile: 6px;
-  --sidebar-width: 236px; --gap: 24px; --pad: 32px; --card-pad: 24px; --control-height: 36px; --row-height: 56px;
-  --fs-title: 28px; --fs-section: 18px; --fs-kpi: 24px; --fs-body: 14px; --fs-small: 12px;
-  --title-weight: 700;
-  color-scheme: light;
-}
+/* Legacy page layouts retained for R02-R08. Shared tokens live in tokens.css. */
 
 body { font-family: var(--font); }
 .app { grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
 .main { min-width: 0; display: flex; flex-direction: column; }
 
 /* ---------- sidebar ---------- */
-.sidebar { padding: 0 12px 16px; border-right: 1px solid var(--border); }
+.sidebar { padding: 0 12px 16px; border-right: 0; }
 :root[data-theme="light"] .sidebar { border-right: 0; }
 .brand { display: flex; align-items: center; gap: 10px; height: 64px; padding: 0 8px; font-weight: 600; font-size: 16px; }
 .brand .mark { width: 26px; height: 26px; }
@@ -72,7 +21,7 @@ body { font-family: var(--font); }
 .nav-item.reset { color: var(--faint); font-size: var(--fs-small); }
 
 /* ---------- top bar ---------- */
-.topbar { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 var(--pad); border-bottom: 1px solid var(--border); }
+.topbar { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 var(--pad); border-bottom: 1px solid var(--border); } /* taste-skill-ignore: operational app row/table/tab separation, app-screens section 13. */
 :root[data-theme="light"] .topbar { border-bottom: 0; }
 .topbar .search { width: 300px; height: 36px; }
 .topbar .spacer { flex: 1; }
@@ -83,12 +32,12 @@ body { font-family: var(--font); }
 .wallet .addr { display: grid; line-height: 18px; }
 .wallet .addr b { font-weight: 500; }
 .wallet .addr span { color: var(--muted); font-size: var(--fs-small); }
-.btn.primary.pill, :root[data-theme="dark"] .btn { border-radius: 999px; }
+
 
 /* ---------- canvas ---------- */
 .canvas { padding: 28px var(--pad) 48px; }
 .title-row h1 { font-size: var(--fs-title); font-weight: var(--title-weight); }
-:root[data-theme="light"] .title-row h1 { letter-spacing: -0.02em; }
+
 .title-row .actions { display: flex; gap: 8px; align-items: center; }
 .back { display: inline-flex; color: var(--muted); margin-bottom: 10px; }
 .back:hover { color: var(--text); }
@@ -100,7 +49,7 @@ body { font-family: var(--font); }
 
 /* ---------- catalogue ---------- */
 .catalog { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--gap); align-items: start; }
-.event-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 190px 100px auto; align-items: center; gap: 18px; padding: 14px 0; border-top: 1px solid var(--rule); }
+.event-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 190px 100px auto; align-items: center; gap: 18px; padding: 14px 0; border-top: 1px solid var(--rule); } /* taste-skill-ignore: operational app row/table/tab separation, app-screens section 13. */
 .event-row:first-child { border-top: 0; }
 .event-row:hover .ev-title { text-decoration: underline; text-underline-offset: 3px; }
 .date-tile { width: 64px; height: 72px; display: grid; place-content: center; text-align: center; border-radius: var(--radius-tile); background: var(--raised); }
@@ -132,7 +81,7 @@ body { font-family: var(--font); }
 .zone-list .row { justify-content: space-between; }
 .price-lines { display: grid; gap: 8px; margin: 14px 0; }
 .price-lines div { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
-.price-lines .total { padding-top: 10px; border-top: 1px solid var(--rule); font-size: 16px; font-weight: 600; }
+.price-lines .total { padding-top: 10px; border-top: 1px solid var(--rule); font-size: 16px; font-weight: 600; } /* taste-skill-ignore: operational app row/table/tab separation, app-screens section 13. */
 .btn.block { width: 100%; height: 44px; font-size: 15px; }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .cat-pick { display: grid; gap: 8px; }
@@ -181,7 +130,7 @@ body { font-family: var(--font); }
 :root { --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.5l2.5 2.5 4.5-5.5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 
 /* ---------- my tickets ---------- */
-.ticket { display: grid; grid-template-columns: 64px minmax(0, 1fr) 160px 120px auto; gap: 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--rule); }
+.ticket { display: grid; grid-template-columns: 64px minmax(0, 1fr) 160px 120px auto; gap: 18px; align-items: center; padding: 16px 0; border-top: 1px solid var(--rule); } /* taste-skill-ignore: operational app row/table/tab separation, app-screens section 13. */
 .ticket:first-child { border-top: 0; }
 .ticket .acts { display: flex; gap: 8px; justify-content: flex-end; }
 .ticket.burned { opacity: .6; }
@@ -217,7 +166,7 @@ body { font-family: var(--font); }
 .zone-edit + .zone-edit { margin-top: 8px; }
 .calc-lines { display: grid; gap: 10px; }
 .calc-lines div { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
-.calc-lines .total { font-size: 18px; font-weight: 600; padding-top: 10px; border-top: 1px solid var(--rule); }
+.calc-lines .total { font-size: 18px; font-weight: 600; padding-top: 10px; border-top: 1px solid var(--rule); } /* taste-skill-ignore: operational app row/table/tab separation, app-screens section 13. */
 .notice { padding: 12px 14px; border-radius: var(--radius-tile); background: var(--pill-warning-bg); color: var(--pill-warning-ink); }
 
 /* ---------- scanner ---------- */

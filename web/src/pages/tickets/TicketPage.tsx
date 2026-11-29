@@ -1,107 +1,172 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { store } from "@/store";
+import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
 import { useNow } from "@/components/Countdown";
 import { windowIndex } from "@/domain";
+import {
+  Button,
+  Card,
+  Dialog,
+  PageHeader,
+  StickyActionBar,
+  useToast,
+  Input,
+} from "@/components/ui";
 import ListTicketPanel from "@/components/resale/ListTicketPanel";
 import LiveQr from "./LiveQr";
 import OfflinePassPanel from "./OfflinePassPanel";
-import { message, TicketDetails } from "./shared";
+import {
+  message,
+  TicketStateDetails,
+  TicketDetails,
+  ticketState,
+  EntryState,
+  LoadingTicket,
+  ReadError,
+} from "./shared";
 export default function TicketPage() {
-  const { id = "" } = useParams();
-  const now = useNow();
+  const { id = "" } = useParams(),
+    now = useNow(),
+    toast = useToast();
+  const [actions, setActions] = useState(false),
+    [fallback, setFallback] = useState(false);
   const query = useQuery(async () => {
-    const ticket = await store.getTicket(id);
-    return {
-      ticket,
-      event: await store.getEvent(ticket.eventId),
-      pass: await store.getOfflinePass(id),
-    };
+    return store.getTicketView(id);
   }, [id, windowIndex(now)]);
-  const [copy, setCopy] = useState("");
   if (query.error)
     return (
       <>
-        <h1>Տոմս</h1>
-        <p role="alert">{query.error.message}</p>
-        <Link to="/tickets">Իմ տոմսերը</Link>
+        <PageHeader
+          title="Տոմս"
+          back={<Link to="/tickets">← Իմ տոմսերը</Link>}
+        />
+        {query.error instanceof StoreError &&
+        query.error.code === "FORBIDDEN" ? (
+          <EntryState label="Տոմսն այլևս ձերը չէ" />
+        ) : (
+          <ReadError error={query.error} retry={query.refresh} />
+        )}
       </>
     );
-  if (!query.data || query.data.ticket.id !== id)
-    return <p role="status">Բեռնվում է…</p>;
-  const { ticket, event, pass } = query.data;
-  const closed = now >= event.endsAt || event.cancelled || ticket.refunded;
+  if (!query.data || query.data.ticket.id !== id) return <LoadingTicket />;
+  const { ticket, event, pass } = query.data,
+    label = ticketState(ticket, event, pass, now);
+  const usable = !!query.data.qr,
+    available =
+      ticket.status === "Active" &&
+      !ticket.refunded &&
+      !event.cancelled &&
+      now < event.endsAt;
   const url = new URL("/t/" + ticket.emailToken, window.location.origin).href;
-  async function copyLink() {
+  async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      setCopy("Հղումը պատճենված է");
+      toast({ message: "Հղումը պատճենված է", tone: "positive" });
     } catch (e) {
-      setCopy(message(e) + "․ պատճենեք ներքևի հղումը");
+      setFallback(true);
+      toast({ message: message(e), tone: "negative" });
     }
   }
   return (
-    <>
-      <Link className="back" to="/tickets">
-        ← Իմ տոմսերը
-      </Link>
-      <div className="title-row">
-        <div>
-          <h1>QR տոմս</h1>
-          <p className="sub">
-            Ցույց տվեք այս էկրանը մուտքի մոտ։ Կոդը փոխվում է 15 վայրկյանը մեկ։
-          </p>
-        </div>
-      </div>
-      <div className="qr-layout">
-        <section className="panel qr-card">
-          {closed ? (
-            <div className="state-box warn">
-              մուտքը փակ է{event.cancelled && " · Միջոցառումը չեղարկված է"}
-            </div>
-          ) : ticket.status === "Burned" ? (
-            <div className="state-box">Տոմսն այրված է մուտքի մոտ</div>
-          ) : ticket.status === "Listed" || pass?.active ? (
-            <div className="state-box warn">
-              <b>QR կոդը սառեցված է</b>
-              <span>
-                {pass?.active
-                  ? "Օֆլայն անցաթուղթ ակտիվ է"
-                  : "Տոմսը վաճառքում է"}
-              </span>
-            </div>
+    <div className="r04-stack">
+      <PageHeader
+        title={event.title}
+        back={
+          <Link className="r04-link" to="/tickets">
+            ← Իմ տոմսերը
+          </Link>
+        }
+      />
+      <p className="r04-status" aria-live="polite">
+        {label}
+      </p>
+      <div className="r04-layout">
+        <Card className="r04-ticket">
+          {usable ? (
+            <LiveQr value={query.data.qr!} />
           ) : (
-            <LiveQr key={id} ticketId={id} />
+            <>
+              <EntryState label={label} used={ticket.status === "Burned"} />
+              <TicketStateDetails view={query.data} />
+            </>
           )}
-        </section>
-        <div className="panel-stack">
-          <section className="panel">
-            <header>
-              <h2>Տոմսի տվյալները</h2>
-            </header>
-            <TicketDetails ticket={ticket} event={event} />
-          </section>
-          <section className="panel">
-            <header>
-              <h2>Email հղում</h2>
-            </header>
-            <p className="muted">
-              Բացվում է առանց մուտքի։ Սառեցվում է վաճառքի կամ ակտիվ անցաթղթի
-              դեպքում և անվավեր է դառնում սեփականատիրոջ փոփոխությունից հետո։
-            </p>
-            <p style={{ overflowWrap: "anywhere" }}>
-              <a href={url}>{url}</a>
-            </p>
-            <button className="btn" onClick={copyLink}>
-              Պատճենել հղումը
-            </button>
-            <p role="status">{copy}</p>
-          </section>
-          <OfflinePassPanel key={id} ticket={ticket} event={event} now={now} />
-          <ListTicketPanel ticketId={id} />
+        </Card>
+        <div className="r04-stack">
+          <TicketDetails ticket={ticket} event={event} />
+          {ticket.status === "Listed" &&
+            !event.cancelled &&
+            now < event.startsAt && (
+              <Button
+                onClick={async () => {
+                  try {
+                    await store.delistTicket(id);
+                    toast({
+                      message: "Տոմսը հանված է վաճառքից",
+                      tone: "positive",
+                    });
+                  } catch (e) {
+                    toast({ message: message(e), tone: "negative" });
+                  }
+                }}
+              >
+                Հանել վաճառքից
+              </Button>
+            )}
+          {available && pass?.active && (
+            <OfflinePassPanel ticket={ticket} event={event} now={now} />
+          )}
+          {ticket.status === "Burned" && (
+            <Link className="r04-link" to="/souvenirs">
+              Դիտել հուշանվերը →
+            </Link>
+          )}
+          {(available || ticket.status === "Listed") && (
+            <StickyActionBar>
+              <Button variant="secondary" onClick={() => setActions(true)}>
+                Տոմսի գործողությունները
+              </Button>
+            </StickyActionBar>
+          )}
         </div>
       </div>
-    </>
+      <Dialog
+        open={actions}
+        onClose={() => setActions(false)}
+        title="Տոմսի գործողությունները"
+      >
+        <div className="r04-stack">
+          {usable && (
+            <>
+              <Button onClick={copy}>Պատճենել Email հղումը</Button>
+              {fallback && (
+                <Input
+                  aria-label="Email հղում"
+                  readOnly
+                  value={url}
+                  onFocus={(e) => e.target.select()}
+                />
+              )}
+            </>
+          )}
+          {available && !pass?.active && (
+            <OfflinePassPanel
+              key={id}
+              ticket={ticket}
+              event={event}
+              now={now}
+            />
+          )}{" "}
+          {!ticket.refunded &&
+            !event.cancelled &&
+            now < event.startsAt &&
+            !pass?.active &&
+            ticket.status !== "Burned" && (
+              <ListTicketPanel ticketId={id} />
+            )}{" "}
+          {!available && ticket.status !== "Listed" && <p>{label}</p>}
+        </div>
+      </Dialog>
+    </div>
   );
 }

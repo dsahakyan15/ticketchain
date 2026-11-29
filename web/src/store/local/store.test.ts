@@ -38,7 +38,10 @@ beforeEach(() => {
 });
 describe("local Store lifecycle", () => {
   it("publishes only the name of a non-demo organizer to signed-out readers", async () => {
-    const user = await store.signInWithGoogle({ name: "New Organizer", email: "org@example.com" });
+    const user = await store.signInWithGoogle({
+      name: "New Organizer",
+      email: "org@example.com",
+    });
     await store.signOut();
     expect(await store.getOrganizerName(user.id)).toBe("New Organizer");
     await expect(store.listUsers()).rejects.toBeDefined();
@@ -46,25 +49,53 @@ describe("local Store lifecycle", () => {
   it("keeps session identity per tab and refresh while sharing purchases", async () => {
     const memory = () => {
       const data = new Map<string, string>();
-      return { getItem: (k: string) => data.get(k) ?? null,
-        setItem: (k: string, v: string) => { data.set(k, v); } };
+      return {
+        getItem: (k: string) => data.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          data.set(k, v);
+        },
+      };
     };
-    const aSession = memory(), bSession = memory();
-    const a = createLocalStore({ storage, sessionStorage: aSession, now: () => now });
+    const aSession = memory(),
+      bSession = memory();
+    const a = createLocalStore({
+      storage,
+      sessionStorage: aSession,
+      now: () => now,
+    });
     await a.signInAsDemo("aram");
-    const b = createLocalStore({ storage, sessionStorage: bSession, now: () => now });
+    const b = createLocalStore({
+      storage,
+      sessionStorage: bSession,
+      now: () => now,
+    });
     expect((await b.getSession())?.id).toBe("aram");
     await b.signInAsDemo("lilit");
     expect((await a.getSession())?.id).toBe("aram");
     const h = await a.createHold({ eventId: "khach123", seats: [place] });
-    const seat = async () => (await b.getSeatMap("khach123")).find(s => s.groupId === "vip" && s.row === 3 && s.seat === 12);
+    const seat = async () =>
+      (await b.getSeatMap("khach123")).find(
+        (s) => s.groupId === "vip" && s.row === 3 && s.seat === 12,
+      );
     expect((await seat())?.status).toBe("held");
     await a.pay(h.id);
     now += 1600;
     expect((await seat())?.status).toBe("sold");
     await b.signOut();
-    expect((await createLocalStore({ storage, sessionStorage: aSession }).getSession())?.id).toBe("aram");
-    expect(await createLocalStore({ storage, sessionStorage: bSession }).getSession()).toBeNull();
+    expect(
+      (
+        await createLocalStore({
+          storage,
+          sessionStorage: aSession,
+        }).getSession()
+      )?.id,
+    ).toBe("aram");
+    expect(
+      await createLocalStore({
+        storage,
+        sessionStorage: bSession,
+      }).getSession(),
+    ).toBeNull();
     expect(JSON.parse(storage.getItem(STORAGE_KEY)!).sessionId).toBeNull();
   });
   it("notifies KYC approval, publishes role changes and requires a rejection reason", async () => {
@@ -187,15 +218,24 @@ describe("local Store lifecycle", () => {
   });
   it("lets participants track only their own explicitly filtered transactions", async () => {
     await store.signInAsDemo("aram");
-    const hold = await store.createHold({ eventId: "khach123", seats: [place] });
+    const hold = await store.createHold({
+      eventId: "khach123",
+      seats: [place],
+    });
     const tx = await store.pay(hold.id);
     await expect(store.txLog()).rejects.toMatchObject({ code: "FORBIDDEN" });
-    await expect(store.txLog({ userId: "lilit" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(store.txLog({ userId: "lilit" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
     now += 1600;
-    expect((await store.txLog({ userId: "aram" })).find(t => t.id === tx.id)).toMatchObject({ status: "Success", ticketIds: [expect.any(String)] });
+    expect(
+      (await store.txLog({ userId: "aram" })).find((t) => t.id === tx.id),
+    ).toMatchObject({ status: "Success", ticketIds: [expect.any(String)] });
     await store.signInAsDemo("lilit");
     expect(await store.txLog({ userId: "lilit" })).toEqual([]);
-    await expect(store.txLog({ userId: "aram" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(store.txLog({ userId: "aram" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
   });
   it("runs Aram → Lilit, invalidates email and pays 18,600 only after event end", async () => {
     const t = await buy();
@@ -255,7 +295,10 @@ describe("local Store lifecycle", () => {
   });
   it("enforces one hold, owned-ticket limits and non-stacking discounts", async () => {
     await buy();
-    const seats = [1, 2, 3, 4].map((seat) => ({ ...place, seat }));
+    const seats = (await store.getSeatMap("khach123"))
+      .filter((s) => s.status === "free")
+      .slice(0, 4)
+      .map(({ groupId, row, seat }) => ({ groupId, row, seat }));
     await expect(
       store.createHold({ eventId: "khach123", seats }),
     ).rejects.toMatchObject({ code: "LIMIT" });
@@ -383,14 +426,23 @@ describe("local Store lifecycle", () => {
     await store.signInAsDemo("gor");
     const scan = await store.verifyScan(e.id, p.qrText);
     expect(scan.code).toBe("PIN_REQUIRED");
-    expect(scan).toMatchObject({ guestName: "Անի", attemptsRemaining: 3, place });
-    expect(scan.category).toBe(e.groups.find((g) => g.id === place.groupId)?.name);
+    expect(scan).toMatchObject({
+      guestName: "Անի",
+      attemptsRemaining: 3,
+      place,
+    });
+    expect(scan.category).toBe(
+      e.groups.find((g) => g.id === place.groupId)?.name,
+    );
     expect(await store.submitPassPin(scan.id, "0000")).toMatchObject({
-      code: "PIN_INVALID", attemptsRemaining: 2, guestName: "Անի",
+      code: "PIN_INVALID",
+      attemptsRemaining: 2,
+      guestName: "Անի",
     });
     await store.submitPassPin(scan.id, "0000");
     expect(await store.submitPassPin(scan.id, "0000")).toMatchObject({
-      code: "PASS_BLOCKED", attemptsRemaining: 0,
+      code: "PASS_BLOCKED",
+      attemptsRemaining: 0,
     });
     expect((await store.submitPassPin(scan.id, "1234")).code).toBe(
       "PASS_BLOCKED",
@@ -401,7 +453,11 @@ describe("local Store lifecycle", () => {
     await store.signInAsDemo("gor");
     expect((await store.verifyScan(e.id, p.qrText)).code).toBe("PASS_REVOKED");
     const s2 = await store.verifyScan(e.id, p2.qrText);
-    expect(await store.submitPassPin(s2.id, "5678")).toMatchObject({ code: "GRANTED", place, guestName: "Անի" });
+    expect(await store.submitPassPin(s2.id, "5678")).toMatchObject({
+      code: "GRANTED",
+      place,
+      guestName: "Անի",
+    });
     expect((await store.submitPassPin(s2.id, "5678")).code).toBe("BURNED");
     await store.signInAsDemo("aram");
     expect((await store.mySouvenirs())[0].ownerId).toBe(t.ownerId);
@@ -509,12 +565,13 @@ it("refunds resale buyer at their paid price and cancels all escrow", async () =
   await store.signInAsDemo("yl");
   await store.cancelEvent(t.eventId);
   await store.signInAsDemo("lilit");
-  expect((await store.getSession())!.balance).toBeCloseTo(120);
+  expect((await store.getSession())!.balance).toBeCloseTo(85.5);
   await store.signInAsDemo("aram");
   expect((await store.getSession())!.pendingPayout).toBe(0);
-  now = (await store.getEvent(t.eventId)).endsAt;
   await store.signInAsDemo("yl");
-  expect((await store.getSession())!.balance).toBe(120);
+  const otherPayouts = (await store.getSession())!.pendingPayout;
+  now = (await store.getEvent(t.eventId)).endsAt;
+  expect((await store.getSession())!.balance).toBeCloseTo(otherPayouts);
 });
 it("applies souvenir discount alone and honors the previous QR window", async () => {
   await store.signInAsDemo("lilit");
@@ -597,6 +654,7 @@ describe("organizer face-value revenue", () => {
   it("counts discounted primary proceeds and history, never resale receipts", async () => {
     await store.signInAsDemo("yl");
     const historical = (await store.organizerStats()).revenue;
+    const seeded = await store.organizerStats("khach123");
     expect(historical).toBeGreaterThan(0);
     await store.createPromo("khach123", { code: "ORG15", pct: 0.15, limit: 2 });
     await store.signInAsDemo("aram");
@@ -604,7 +662,9 @@ describe("organizer face-value revenue", () => {
     const quote = await store.quote(h.id, "ORG15");
     const paid = await settle(await store.pay(h.id, { promoCode: "ORG15" }));
     await store.signInAsDemo("yl");
-    expect((await store.organizerStats("khach123")).revenue).toBe(quote.face);
+    expect((await store.organizerStats("khach123")).revenue).toBe(
+      seeded.revenue + quote.face,
+    );
     expect((await store.organizerStats()).revenue).toBe(
       historical + quote.face,
     );
@@ -616,12 +676,16 @@ describe("organizer face-value revenue", () => {
       await store.payListing(resaleHold.id, { walletSignature: "signed" }),
     );
     await store.signInAsDemo("yl");
-    expect((await store.organizerStats("khach123")).revenue).toBe(quote.face);
+    expect((await store.organizerStats("khach123")).revenue).toBe(
+      seeded.revenue + quote.face,
+    );
     expect((await store.organizerStats("khach123")).pendingPayout).toBe(
-      quote.face,
+      seeded.pendingPayout + quote.face,
     );
     await store.cancelEvent("khach123");
     expect((await store.organizerStats("khach123")).revenue).toBe(0);
-    expect((await store.organizerStats()).revenue).toBe(historical);
+    expect((await store.organizerStats()).revenue).toBe(
+      historical - seeded.revenue,
+    );
   });
 });

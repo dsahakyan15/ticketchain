@@ -1,9 +1,13 @@
-import { NavLink, useLocation } from "react-router-dom";
+﻿import { NavLink } from "react-router-dom";
+import { Button, Badge, Skeleton } from "@/components/ui";
+import { store } from "@/store";
+import { useQuery } from "@/store/react";
 import type { Role } from "@/store/types";
 import "./admin.css";
 export const money = (n: number) =>
-  new Intl.NumberFormat("hy-AM", { maximumFractionDigits: 2 }).format(n) + " ֏";
-export const dateTime = (n: number) => new Date(n).toLocaleString("hy-AM");
+  new Intl.NumberFormat("hy-AM", { maximumFractionDigits: 0 }).format(n) + " ֏";
+export const dateTime = (n: number) =>
+  new Date(n).toLocaleString("hy-AM", { timeZone: "Asia/Yerevan" });
 export const roleNames: Record<Role, string> = {
   participant: "Մասնակից",
   organizer: "Կազմակերպիչ",
@@ -13,18 +17,17 @@ export const roleNames: Record<Role, string> = {
 export const message = (e: unknown) =>
   e instanceof Error ? e.message : "Գործողությունը չհաջողվեց";
 export function AdminNav() {
-  const { pathname } = useLocation();
+  const { data } = useQuery(() => store.listKycApplications());
+  const count = data?.filter((k) => k.status === "pending").length;
   return (
-    <nav className="tabs" aria-label="Հարթակի կառավարում">
-      <NavLink to="/admin" end aria-selected={pathname === "/admin"}>
+    <nav className="r08-nav" aria-label="Հարթակի կառավարում">
+      <NavLink to="/admin" end>
         Եկամուտներ
       </NavLink>
-      <NavLink to="/admin/kyc" aria-selected={pathname === "/admin/kyc"}>
-        KYC հայտեր
+      <NavLink to="/admin/kyc">
+        KYC հայտեր {count ? <Badge tone="warning">{count}</Badge> : null}
       </NavLink>
-      <NavLink to="/admin/users" aria-selected={pathname === "/admin/users"}>
-        Մասնակիցներ
-      </NavLink>
+      <NavLink to="/admin/users">Օգտատերեր</NavLink>
     </nav>
   );
 }
@@ -39,12 +42,20 @@ export function QueryState({
 }) {
   if (error)
     return (
-      <div role="alert">
+      <div role="alert" className="r08-error">
         <p>{error.message}</p>
-        <button className="btn" onClick={retry}>
-          Կրկին փորձել
-        </button>
+        <Button onClick={retry}>Կրկին փորձել</Button>
       </div>
     );
-  return loading ? <p role="status">Բեռնվում է…</p> : null;
+  return loading ? (
+    <div
+      className="r08-loading"
+      role="status"
+      aria-label="Տվյալները բեռնվում են"
+    >
+      <Skeleton height={32} width="55%" />
+      <Skeleton height={100} />
+      <Skeleton height={100} />
+    </div>
+  ) : null;
 }

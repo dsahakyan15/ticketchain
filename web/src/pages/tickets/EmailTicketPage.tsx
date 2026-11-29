@@ -1,57 +1,80 @@
 import { Link, useParams } from "react-router-dom";
-import { store } from "@/store";
+import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
 import { windowIndex } from "@/domain";
 import { useNow } from "@/components/Countdown";
+import { PageHeader, Card, Button } from "@/components/ui";
 import LiveQr from "./LiveQr";
-import { TicketDetails } from "./shared";
+import {
+  TicketDetails,
+  TicketStateDetails,
+  ticketState,
+  EntryState,
+  LoadingTicket,
+} from "./shared";
 export default function EmailTicketPage() {
-  const { token = "" } = useParams();
-  const now = useNow();
+  const { token = "" } = useParams(),
+    now = useNow();
   const query = useQuery(async () => {
-    const ticket = await store.getTicketByEmailToken(token);
-    return { ticket, event: await store.getEvent(ticket.eventId), token };
+    return { ...(await store.getTicketViewByEmailToken(token)), token };
   }, [token, windowIndex(now)]);
+  const data = query.data?.token === token ? query.data : undefined,
+    label = data ? ticketState(data.ticket, data.event, data.pass, now) : "";
   return (
-    <div className="mail-shell">
-      <div className="brand">TicketChain</div>
-      <h1>QR տոմս</h1>
+    <main className="r04-public">
+      <Link className="r04-link" to="/">
+        TicketChain
+      </Link>
+      <PageHeader title={data && !query.error ? data.event.title : "QR տոմս"} />
       {query.error ? (
-        <section className="panel">
-          <div className="state-box bad">
-            <b>հղումն այլևս գործում չէ</b>
-            <span>{query.error.message}</span>
-          </div>
-          <Link className="btn" to="/">
-            Դիտել միջոցառումները
+        <div className="r04-stack">
+          <EntryState
+            label={
+              query.error instanceof StoreError &&
+              query.error.code === "EMAIL_TOKEN"
+                ? "Տոմսն այլևս ձերը չէ"
+                : "Տոմսը հնարավոր չէ բացել"
+            }
+          />
+          {!(
+            query.error instanceof StoreError &&
+            query.error.code === "EMAIL_TOKEN"
+          ) && <Button onClick={query.refresh}>Կրկին փորձել</Button>}
+          <Link className="r04-link" to="/">
+            Դիտել միջոցառումները →
           </Link>
-        </section>
-      ) : !query.data || query.data.token !== token ? (
-        <p role="status">Բեռնվում է…</p>
+        </div>
+      ) : !data ? (
+        <LoadingTicket />
       ) : (
-        <div className="panel-stack">
-          <section className="panel qr-card">
-            {query.data.event.cancelled ||
-            query.data.event.endsAt <= now ||
-            query.data.ticket.refunded ? (
-              <div className="state-box warn">մուտքը փակ է</div>
-            ) : query.data.ticket.status === "Burned" ? (
-              <div className="state-box">Տոմսն այրված է մուտքի մոտ</div>
+        <div className="r04-stack">
+          <p className="r04-status" aria-live="polite">
+            {label}
+          </p>
+          <Card className="r04-ticket">
+            {data.qr ? (
+              <LiveQr value={data.qr} />
             ) : (
-              <LiveQr key={token} token={token} />
+              <EntryState
+                label={label}
+                used={data.ticket.status === "Burned"}
+              />
             )}
-          </section>
-          <section className="panel">
-            <header>
-              <h2>Տոմսի տվյալները</h2>
-            </header>
-            <TicketDetails
-              ticket={query.data.ticket}
-              event={query.data.event}
-            />
-          </section>
+            <TicketStateDetails view={data} />
+          </Card>
+          {data.ticket.status === "Burned" && (
+            <Link className="r04-link" to="/souvenirs">
+              Դիտել հուշանվերը →
+            </Link>
+          )}
+          <TicketDetails ticket={data.ticket} event={data.event} />
+          {(data.ticket.status === "Listed" || data.pass?.active) && (
+            <Link className="r04-link" to={"/tickets/" + data.ticket.id}>
+              Տոմսի գործողությունները →
+            </Link>
+          )}
         </div>
       )}
-    </div>
+    </main>
   );
 }

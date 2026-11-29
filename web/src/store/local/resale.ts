@@ -5,7 +5,7 @@ import {
   find,
   id,
   journal,
-  me,
+  requireProfile,
   ownedTicket,
   type Context,
 } from "./core";
@@ -14,6 +14,7 @@ import { matches } from "./events";
 export function resale(c: Context) {
   return {
     listTicket: (key: string, price: number) => {
+      requireProfile(c);
       const t = ownedTicket(c, key),
         e = find(c.s.events, t.eventId);
       check(
@@ -44,6 +45,7 @@ export function resale(c: Context) {
       return l;
     },
     delistTicket: (key: string) => {
+      requireProfile(c);
       const t = ownedTicket(c, key);
       check(t.status === "Listed", "TICKET_STATE");
       t.status = "Active";
@@ -73,7 +75,7 @@ export function resale(c: Context) {
           ),
         })),
     holdListing: (key: string) => {
-      const u = me(c),
+      const u = requireProfile(c),
         l = find(c.s.listings, key),
         e = find(c.s.events, l.eventId);
       check(l.active && salesOpen(e, c.now()), "LISTING_CLOSED");

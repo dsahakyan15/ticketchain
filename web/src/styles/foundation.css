@@ -1,3 +1,5 @@
+@import "./tokens.css";
+@import "./ui.css";
 .user-menu {
   position: relative;
 }
@@ -33,22 +35,256 @@
 }
 
 /* Keep the folding navigation out of the reading and keyboard order. */
-.sidebar .menu-toggle { width: auto; padding: 0 12px; align-self: flex-start; }
-.canvas, .panel, .panel-stack, .table-wrap { min-width: 0; }
-.table-wrap { max-width: 100%; overflow-x: auto; }
-@media (max-width: 860px) {
-  .sidebar { visibility: hidden; pointer-events: none; }
-  .sidebar.open { visibility: visible; pointer-events: auto; }
-  .sidebar .nav-item, .menu-toggle { min-height: 44px; }
-  .topbar .user-menu { min-width: 0; }
-  .topbar .user-menu > button { max-width: 200px; overflow: hidden; text-overflow: ellipsis; }
-  .admin-grid, .catalog, .event-layout, .qr-layout, .scan-layout { grid-template-columns: minmax(0, 1fr); }
-  .ticket { grid-template-columns: 56px minmax(0, 1fr); }
-  .event-row { gap: 10px; }
-  .event-row .pill { white-space: normal; }
-  .filters { flex-wrap: wrap; }
-  .filters > *, input, select, textarea { max-width: 100%; min-width: 0; }
-  .panel, .kv-list dd, .ev-title, .ev-meta { overflow-wrap: anywhere; }
-  .kv-list { grid-template-columns: minmax(0, 100px) minmax(0, 1fr); }
-  .panel header { flex-wrap: wrap; }
+.sidebar .menu-toggle {
+  width: auto;
+  padding: 0 12px;
+  align-self: flex-start;
 }
+.canvas,
+.panel,
+.panel-stack,
+.table-wrap {
+  min-width: 0;
+}
+.table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+@media (max-width: 860px) {
+  .sidebar {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .sidebar.open {
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .sidebar .nav-item,
+  .menu-toggle {
+    min-height: 44px;
+  }
+  .topbar .user-menu {
+    min-width: 0;
+  }
+  .topbar .user-menu > button {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .admin-grid,
+  .catalog,
+  .event-layout,
+  .qr-layout,
+  .scan-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ticket {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+  .event-row {
+    gap: 10px;
+  }
+  .event-row .pill {
+    white-space: normal;
+  }
+  .filters {
+    flex-wrap: wrap;
+  }
+  .filters > *,
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .panel,
+  .kv-list dd,
+  .ev-title,
+  .ev-meta {
+    overflow-wrap: anywhere;
+  }
+  .kv-list {
+    grid-template-columns: minmax(0, 100px) minmax(0, 1fr);
+  }
+  .panel header {
+    flex-wrap: wrap;
+  }
+}
+/* Shell geometry is shared by both themes. Desktop: 240 + (viewport - 240 - 64). */
+.sidebar {
+  border-right: 0;
+}
+.topbar {
+  position: relative;
+  flex-shrink: 0;
+  border-bottom: 0;
+}
+.shell-search {
+  width: min(320px, 40%);
+}
+.mobile-search-toggle {
+  display: none;
+}
+.wallet .addr {
+  text-align: right;
+}
+.wallet .addr small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.wallet-address {
+  color: var(--muted);
+  font-size: 12px;
+}
+.user-name {
+  max-width: 160px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.user-menu > .btn {
+  min-height: 44px;
+}
+.user-dropdown {
+  box-shadow: var(--shadow-float); /* taste-skill-ignore: floating dialog, menu, search disclosure or toast. */
+  animation: ui-enter var(--t-ui) var(--ease-out);
+}
+.user-dropdown .nav-item {
+  height: auto;
+  min-height: 44px;
+  padding: 10px 8px;
+}
+.user-dropdown .reset {
+  margin-top: 12px;
+  color: var(--muted);
+  white-space: normal;
+}
+.theme-row {
+  min-height: 44px;
+}
+/* The shell owns search; keep the old catalog filters functional until R03. */
+#view .filters > label:has(input[type="search"]) {
+  display: none;
+}
+.price-from {
+  white-space: nowrap;
+}
+.panel {
+  border: 0;
+}
+#view > .ui-page-enter > .panel,
+#view > .ui-page-enter > section.panel {
+  background: transparent;
+  padding: 0;
+}
+.bare {
+  display: block;
+}
+.qr-box {
+  max-width: 100%;
+}
+.ui-button.menu-toggle {
+  display: none;
+}
+@media (max-width: 860px) {
+  .topbar {
+    padding: 6px 16px;
+    height: 64px;
+    gap: 4px;
+  }
+  .ui-button.menu-toggle,
+  .mobile-search-toggle {
+    display: inline-flex;
+  }
+  .shell-search {
+    display: none;
+  }
+  .shell-search.is-open {
+    display: block;
+    position: absolute;
+    top: 64px;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    padding: 8px;
+    background: var(--surface);
+    z-index: 16;
+    box-shadow: var(--shadow-float); /* taste-skill-ignore: floating dialog, menu, search disclosure or toast. */
+    animation: ui-enter var(--t-ui) var(--ease-out);
+  }
+  .wallet {
+    gap: 0;
+  }
+  .wallet-address {
+    display: none;
+  }
+  .user-name {
+    max-width: 76px;
+  }
+  .topbar .user-menu > button {
+    max-width: 110px;
+  }
+  .topbar .user-menu > .btn {
+    padding: 8px;
+  }
+  .canvas {
+    padding: 24px 16px 48px;
+  }
+  .sidebar {
+    transition:
+      transform var(--t-ui) var(--ease-out),
+      visibility var(--t-ui);
+  }
+  .sidebar.open {
+    transition: transform var(--t-ui) var(--ease-out);
+  }
+  .sidebar .nav-item {
+    height: auto;
+    min-height: 44px;
+    padding: 10px 8px;
+  }
+  .org-grid > * {
+    grid-column: 1 / -1;
+  }
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .zone-edit {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .zone-edit > * {
+    flex: 1 1 100px;
+    min-width: 0;
+  }
+  .title-row h1,
+  .ui-page-header h1 {
+    font-size: 24px;
+  }
+  .event-row {
+    grid-template-columns: 56px minmax(0, 1fr) !important;
+  }
+  .event-row .price-from {
+    grid-column: 2;
+    text-align: left;
+  }
+  .price-from b,
+  .price-from span {
+    display: inline;
+  }
+  .seatmap {
+    max-width: 100%;
+    overflow: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* Preserve the final AMD balance on phones; legacy span-hiding predates Price. */
+.topbar .wallet .addr .ui-price { display:block; color:var(--text); font-size:14px; }
+@media (max-width:860px) { .btn, .chip, .input, .segmented button { min-height:44px; } }

@@ -1,42 +1,116 @@
+﻿.resale-market,
+.resale-stack,
+.resale-identity,
+.resale-price,
+.resale-sell {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.resale-market {
+  gap: var(--space-5);
+}
+.resale-filters {
+  display: flex;
+  gap: var(--space-5);
+  align-items: end;
+  flex-wrap: wrap;
+}
+.resale-filters > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.resale-row {
+  padding: var(--space-5) 0;
+}
+.resale-row.is-selected {
+  background: var(--active);
+  border-radius: var(--radius-card);
+}
+.resale-identity {
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.resale-identity strong {
+  font-size: var(--fs-section);
+}
+.resale-meta,
+.resale-price > span:last-child {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+.resale-trailing {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.resale-price {
+  text-align: right;
+  gap: var(--space-2);
+}
+.resale-price .ui-price {
+  font-size: var(--fs-section);
+}
+.resale-price > span {
+  white-space: normal;
+}
+.resale-sell {
+  gap: var(--space-4);
+}
+.resale-sell h2 {
+  font-size: var(--fs-section);
+}
+.resale-slider {
+  padding: 0;
+  accent-color: var(--primary);
+}
+.resale-outcome {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-5) 0;
+  text-align: center;
+}
+.resale-checkout {
+  display: grid;
+  gap: var(--space-4);
+}
+.resale-checkout .ui-sticky-action {
+  position: static;
+  padding: var(--space-4) 0 0;
+  border: 0;
+}
+.resale-checkout .ui-sticky-space {
+  min-height: 0;
+  padding: 0;
+}
 @media (max-width: 640px) {
-  .market-table,
-  .market-table tbody {
-    display: block;
-  }
-  .market-table thead {
-    display: none;
-  }
-  .market-table tr {
+  .resale-list {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px;
-    padding: 16px 0;
-    border-bottom: 1px solid var(--rule);
+    gap: var(--space-3);
   }
-  .market-table tr:last-child {
-    border-bottom: 0;
+  .resale-list .resale-row {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    background: var(--surface);
+    border-radius: var(--radius-card);
   }
-  .market-table td,
-  .market-table td.n {
-    display: block;
-    padding: 0;
-    border: 0;
+  .resale-list .is-selected {
+    background: var(--active);
+  }
+  .resale-trailing {
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+  .resale-price {
     text-align: left;
-    white-space: normal;
   }
-  .market-table td:first-child,
-  .market-table td:nth-child(2),
-  .market-table td:nth-child(3),
-  .market-table td:last-child {
-    grid-column: 1 / -1;
+  .resale-filters {
+    gap: var(--space-3);
   }
-  .market-table td[data-label]::before {
-    content: attr(data-label);
-    display: block;
-    color: var(--muted);
-    font-size: var(--fs-small);
-  }
-  .market-table .btn {
-    min-height: 44px;
+  .resale-filters > :first-child {
+    flex-basis: 100%;
   }
 }

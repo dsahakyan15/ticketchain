@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
+import { useQuery, useSession } from "@/store/react";
 import { store } from "@/store";
-import { useSession } from "@/store/react";
+import { Badge } from "@/components/ui";
 const icons: Record<string, string> = {
   "/": "M3 4h10M3 8h10M3 12h6",
   "/tickets": "M2 5h12v2a1.5 1.5 0 0 0 0 3v2H2v-2a1.5 1.5 0 0 0 0-3z",
@@ -32,9 +33,9 @@ const groups = [
   { role: "controller", label: "Հսկիչ", links: [["/gate", "Սկաներ"]] },
   {
     role: "admin",
-    label: "Platform Admin",
+    label: "Կառավարում",
     links: [
-      ["/admin", "CRM"],
+      ["/admin", "Եկամուտներ"],
       ["/admin/kyc", "KYC հայտեր"],
       ["/admin/users", "Մասնակիցներ"],
     ],
@@ -48,8 +49,21 @@ export default function Sidebar({
   close: () => void;
 }) {
   const { data: user } = useSession();
+  const { data: pendingKyc } = useQuery(
+    async () =>
+      user?.roles.includes("admin")
+        ? (await store.listKycApplications()).filter(
+            (k) => k.status === "pending",
+          ).length
+        : 0,
+    [user?.id, user?.roles.join(",")],
+  );
   return (
-    <aside className={"sidebar" + (open ? " open" : "")} aria-label="Նավիգացիա">
+    <aside
+      id="shell-navigation"
+      className={"sidebar" + (open ? " open" : "")}
+      aria-label="Նավիգացիա"
+    >
       <NavLink className="brand" to="/" onClick={close}>
         <svg className="mark" viewBox="0 0 28 28" aria-hidden="true">
           <path
@@ -76,25 +90,30 @@ export default function Sidebar({
           .map((g) => (
             <div key={g.role}>
               <div className="group-label">{g.label}</div>
-              {g.links.map(([to, label]) => (
-                <NavLink
-                  className="nav-item"
-                  end
-                  to={to}
-                  key={to}
-                  onClick={close}
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    aria-hidden="true"
+              {g.links
+                .filter(([to]) => user || to === "/" || to === "/market")
+                .map(([to, label]) => (
+                  <NavLink
+                    className="nav-item"
+                    end
+                    to={to}
+                    key={to}
+                    onClick={close}
                   >
-                    <path d={icons[to] || icons["/"]} />
-                  </svg>
-                  <span>{label}</span>
-                </NavLink>
-              ))}
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d={icons[to] || icons["/"]} />
+                    </svg>
+                    <span>{label}</span>
+                    {to === "/admin/kyc" && !!pendingKyc && (
+                      <Badge tone="warning">{pendingKyc}</Badge>
+                    )}
+                  </NavLink>
+                ))}
             </div>
           ))}
       </nav>
@@ -112,12 +131,6 @@ export default function Sidebar({
             }}
           />
         </label>
-        <button
-          className="nav-item reset"
-          onClick={() => void store.resetDemo()}
-        >
-          Վերականգնել դեմո տվյալները
-        </button>
       </div>
     </aside>
   );

@@ -1,7 +1,7 @@
 import type { Store } from "../types";
 import type { State } from "../state";
 import { seed } from "../seed";
-import { type Context, journal, find } from "./core";
+import { type Context, journal, find, activeWallet } from "./core";
 import { accounts } from "./accounts";
 import { events } from "./events";
 import { purchase, settle } from "./purchase";
@@ -11,6 +11,12 @@ import { gate } from "./gate";
 import { admin } from "./admin";
 export const STORAGE_KEY = "ticketchain:store:v1";
 export const SESSION_KEY = "ticketchain:session:v1";
+// Keep the restored audience below browser localStorage quotas. Only changes to
+// these deterministic tickets (for example refunds) need persistence.
+const seedTickets = seed().tickets.filter((t) => t.ownerId === "seed-audience");
+const seedTicketJson = new Map(
+  seedTickets.map((t) => [t.id, JSON.stringify(t)]),
+);
 export interface StorageAdapter {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -20,6 +26,10 @@ export interface LocalStoreOptions {
   sessionStorage?: StorageAdapter;
   now?: () => number;
   adminEmails?: string[];
+  timer?: {
+    setTimeout(callback: () => void, delay: number): unknown;
+    clearTimeout(handle: unknown): void;
+  };
   eventTarget?: Pick<Window, "addEventListener" | "removeEventListener">;
 }
 export function createLocalStore(
@@ -32,25 +42,62 @@ export function createLocalStore(
     adminEmails: (options.adminEmails || []).map((s) => s.trim().toLowerCase()),
   };
   let sessionId: string | null | undefined;
+  const RESET_KEY = SESSION_KEY + ":reset";
+  let resetId = options.sessionStorage?.getItem(RESET_KEY) ?? "";
   const reload = () => {
     try {
       const raw = options.storage.getItem(STORAGE_KEY);
       c.s = raw ? (JSON.parse(raw) as State) : seed();
       if (c.s.version !== 1) c.s = seed();
+      if (raw && c.s.seedInventory) {
+        const tickets = new Map(seedTickets.map((t) => [t.id, t]));
+        for (const t of c.s.tickets) tickets.set(t.id, t);
+        c.s.tickets = structuredClone([...tickets.values()]);
+      }
     } catch {
       c.s = seed();
     }
   };
   const loadSession = () => {
+    if ((c.s.resetId || "") !== resetId) {
+      resetId = c.s.resetId || "";
+      sessionId = null;
+      options.sessionStorage?.setItem(SESSION_KEY, "null");
+      options.sessionStorage?.setItem(RESET_KEY, resetId);
+    }
     if (sessionId !== undefined) return;
     const saved = options.sessionStorage?.getItem(SESSION_KEY);
     const fallback = options.storage.getItem(SESSION_KEY);
-    sessionId = saved != null ? JSON.parse(saved) as string | null
-      : fallback !== null ? JSON.parse(fallback) as string | null : c.s.sessionId;
+    sessionId =
+      saved != null
+        ? (JSON.parse(saved) as string | null)
+        : fallback !== null
+          ? (JSON.parse(fallback) as string | null)
+          : c.s.sessionId;
     options.sessionStorage?.setItem(SESSION_KEY, JSON.stringify(sessionId));
   };
-  const sharedState = () => JSON.stringify({ ...c.s, sessionId: null });
+  const sharedState = () =>
+    JSON.stringify({
+      ...c.s,
+      sessionId: null,
+      tickets: c.s.seedInventory
+        ? c.s.tickets.filter(
+            (t) => seedTicketJson.get(t.id) !== JSON.stringify(t),
+          )
+        : c.s.tickets,
+    });
   const tick = () => {
+    for (const u of c.s.users) {
+      u.activeWallet = activeWallet(u).address;
+      u.needsOnboarding = !u.name.trim() || !u.email.trim();
+      if (!u.roles.includes("participant")) u.roles.push("participant");
+      if (
+        u.email &&
+        c.adminEmails.includes(u.email.toLowerCase()) &&
+        !u.roles.includes("admin")
+      )
+        u.roles.push("admin");
+    }
     for (const tx of c.s.txs.filter(
       (t) => t.status === "Pending" && t.settlesAt <= c.now(),
     ))
@@ -100,10 +147,74 @@ export function createLocalStore(
     ...admin(c),
     resetDemo: () => {
       c.s = seed();
+      c.s.resetId = crypto.randomUUID();
+      resetId = c.s.resetId;
+      options.sessionStorage?.setItem(RESET_KEY, resetId);
     },
   };
   const result: Record<string, unknown> = {};
   let queue = Promise.resolve();
+  let disposed = false;
+  let wakeTimer: unknown;
+  const timer = options.timer ?? {
+    setTimeout: (callback: () => void, delay: number) => {
+      const handle = setTimeout(callback, delay);
+      (handle as unknown as { unref?: () => void }).unref?.();
+      return handle;
+    },
+    clearTimeout: (handle: unknown) =>
+      clearTimeout(handle as ReturnType<typeof setTimeout>),
+  };
+  const enqueue = <T>(run: () => T) => {
+    const task = () =>
+      typeof window !== "undefined" && navigator.locks
+        ? navigator.locks.request(STORAGE_KEY, run)
+        : Promise.resolve().then(run);
+    const pending = queue.then(task);
+    queue = pending.then(
+      () => {},
+      () => {},
+    );
+    return pending;
+  };
+  const arm = () => {
+    timer.clearTimeout(wakeTimer);
+    if (disposed) return;
+    const now = c.now();
+    const deadlines = [
+      ...c.s.txs.filter((t) => t.status === "Pending").map((t) => t.settlesAt),
+      ...c.s.holds.filter((h) => h.status === "Active").map((h) => h.expiresAt),
+      ...c.s.events
+        .filter((e) => !e.cancelled)
+        .flatMap((e) =>
+          [e.salesStart, e.startsAt - 3 * 3600000, e.startsAt, e.endsAt].filter(
+            (at) => at > now,
+          ),
+        ),
+    ];
+    if (!deadlines.length) return;
+    const next = Math.min(...deadlines);
+    wakeTimer = timer.setTimeout(
+      () => {
+        void enqueue(() => {
+          if (disposed) return;
+          // Commands and wake-ups reload under one cross-tab lock. A sibling
+          // may already have persisted this transition; write only changes.
+          reload();
+          loadSession();
+          c.s.sessionId = sessionId ?? null;
+          const before = sharedState();
+          tick();
+          const after = sharedState();
+          if (after !== before) options.storage.setItem(STORAGE_KEY, after);
+          arm();
+          // Event boundaries also change views with no persisted mutation.
+          listeners.forEach((cb) => cb());
+        });
+      },
+      Math.max(0, Math.min(next - now, 2147483647)),
+    );
+  };
   for (const [key, fn] of Object.entries(raw)) {
     result[key] = (...args: unknown[]) => {
       const run = () => {
@@ -120,9 +231,14 @@ export function createLocalStore(
         } finally {
           sessionId = c.s.sessionId;
           const sessionChanged = sessionId !== previousSession;
-          options.sessionStorage?.setItem(SESSION_KEY, JSON.stringify(sessionId));
-          if (sessionChanged) options.storage.setItem(SESSION_KEY, JSON.stringify(sessionId));
+          options.sessionStorage?.setItem(
+            SESSION_KEY,
+            JSON.stringify(sessionId),
+          );
+          if (sessionChanged)
+            options.storage.setItem(SESSION_KEY, JSON.stringify(sessionId));
           const after = sharedState();
+          arm();
           if (after !== before || !options.storage.getItem(STORAGE_KEY)) {
             options.storage.setItem(STORAGE_KEY, after);
             listeners.forEach((cb) => cb());
@@ -131,24 +247,18 @@ export function createLocalStore(
           }
         }
       };
-      const task = () =>
-        typeof window !== "undefined" && navigator.locks
-          ? navigator.locks.request(STORAGE_KEY, run)
-          : Promise.resolve().then(run);
-      const pending = queue.then(task);
-      queue = pending.then(
-        () => {},
-        () => {},
-      );
-      return pending;
+      return enqueue(run);
     };
   }
   const onStorage = (event: globalThis.Event) => {
     if (
       (event as StorageEvent).key === STORAGE_KEY ||
       (event as StorageEvent).key === null
-    )
+    ) {
+      reload();
+      arm();
       listeners.forEach((cb) => cb());
+    }
   };
   options.eventTarget?.addEventListener("storage", onStorage);
   result.subscribe = (cb: () => void) => {
@@ -158,8 +268,12 @@ export function createLocalStore(
     };
   };
   result.dispose = () => {
+    disposed = true;
+    timer.clearTimeout(wakeTimer);
     listeners.clear();
     options.eventTarget?.removeEventListener("storage", onStorage);
   };
+  reload();
+  arm();
   return result as unknown as Store & { dispose(): void };
 }

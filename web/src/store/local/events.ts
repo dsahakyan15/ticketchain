@@ -61,9 +61,11 @@ export const matches = (e: Event, f: EventFilter = {}) =>
 export function events(c: Context) {
   return {
     getOrganizerName: (userId: string) => find(c.s.users, userId).name,
-    listEvents: (f?: EventFilter) =>
+    listEvents: (f: EventFilter = {}) =>
       c.s.events
-        .filter((e) => matches(e, f))
+        .filter(
+          (e) => !e.hidden && matches(e, f) && catalogMatches(e, f, c.now()),
+        )
         .sort((a, b) => a.startsAt - b.startsAt),
     getEvent: (key: string) => find(c.s.events, key),
     getSeatMap: (key: string) => {
@@ -119,6 +121,16 @@ export function events(c: Context) {
       Object.assign(e, patch);
       return e;
     },
+    eventRefundSummary: (key: string) => {
+      ownedEvent(c, key);
+      const tickets = c.s.tickets.filter(
+        (t) => t.eventId === key && !t.refunded,
+      );
+      return {
+        count: tickets.length,
+        amount: tickets.reduce((sum, t) => sum + t.paid, 0),
+      };
+    },
     cancelEvent: (key: string) => {
       const e = ownedEvent(c, key);
       check(!e.cancelled && c.now() < e.startsAt, "CANCEL_CLOSED");
@@ -130,6 +142,15 @@ export function events(c: Context) {
         t.refunded = true;
         if (t.status === "Listed") t.status = "Active";
         journal(c, "Refund", t.ownerId, t.paid, key);
+        c.s.mails.push({
+          id: id(),
+          userId: t.ownerId,
+          ticketId: t.id,
+          token: "",
+          read: false,
+          subject: `${e.title} · Չեղարկված է։ Վերադարձված է ${t.paid.toLocaleString("hy-AM")} ֏։`,
+          createdAt: c.now(),
+        });
       }
       c.s.listings
         .filter((l) => l.eventId === key)
@@ -240,4 +261,34 @@ export function events(c: Context) {
       };
     },
   };
+}
+
+/** Calendar filters use the event timezone, independently of browser timezone. */
+function catalogMatches(e: Event, f: EventFilter, now: number) {
+  if (
+    f.status === "past"
+      ? e.endsAt > now
+      : f.status === "ongoing"
+        ? e.startsAt > now || e.endsAt <= now
+        : f.status === "upcoming"
+          ? e.startsAt <= now
+          : e.endsAt <= now
+  )
+    return false;
+  if (!f.period || f.period === "all") return true;
+  const offset = 4 * 3600000,
+    day = 86400000;
+  const d = new Date(now + offset);
+  let start =
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - offset;
+  let end = start + day;
+  if (f.period === "week") {
+    start -= ((d.getUTCDay() + 6) % 7) * day;
+    end = start + 7 * day;
+  }
+  if (f.period === "month") {
+    start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - offset;
+    end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - offset;
+  }
+  return e.startsAt >= start && e.startsAt < end;
 }

@@ -1,22 +1,24 @@
-import { Link, useNavigate } from "react-router-dom";
+﻿import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
+import { PageHeader, useToast } from "@/components/ui";
 import EventForm from "./EventForm";
+import "./shared";
 export default function NewEventPage() {
-  const navigate = useNavigate();
+  const navigate = useNavigate(),
+    toast = useToast();
   return (
-    <>
-      <Link className="back" to="/organizer">
-        ← Վահանակ
-      </Link>
-      <div className="title-row">
-        <h1>Նոր միջոցառում</h1>
-      </div>
+    <div className="org-page">
+      <PageHeader
+        title="Նոր միջոցառում"
+        back={<Link to="/organizer">← Իմ միջոցառումները</Link>}
+      />
       <EventForm
         onSave={async (draft) => {
           const event = await store.createEvent(draft);
+          toast({ message: "Միջոցառումը հրապարակված է", tone: "positive" });
           navigate(`/organizer/events/${event.id}`);
         }}
       />
-    </>
+    </div>
   );
 }

@@ -1,12 +1,20 @@
-import { useState, type FormEvent } from "react";
+﻿import { useState, type FormEvent } from "react";
 import type { Event, EventDraft, Zone } from "@/store/types";
-import { breakdown } from "@/domain";
-import { amd, errorText } from "./shared";
+import { breakdown, moneyVisibility } from "@/domain";
+import {
+  Button,
+  Card,
+  Field,
+  Input,
+  Select,
+  Price,
+  ProgressBar,
+  StickyActionBar,
+} from "@/components/ui";
+import { dateTime, errorText } from "./shared";
 const localDate = (n: number) =>
   Number.isFinite(n)
-    ? new Date(n - new Date(n).getTimezoneOffset() * 60000)
-        .toISOString()
-        .slice(0, 16)
+    ? new Date(n + 4 * 3600000).toISOString().slice(0, 16)
     : "";
 const newGroup = (): Zone => ({
   id: crypto.randomUUID(),
@@ -26,12 +34,25 @@ const defaults = (): EventDraft => ({
   startsAt: Date.now() + 3600000,
   endsAt: Date.now() + 10800000,
   salesStart: Date.now(),
-  tone: "#c6f24e",
+  tone: getComputedStyle(document.documentElement)
+    .getPropertyValue("--accent")
+    .trim(),
   description: "",
   limit: 4,
   souvenirDiscount: 0.15,
   groups: [newGroup()],
 });
+const swatches = [
+  "#c6f24e",
+  "#b8336a",
+  "#247b50",
+  "#287ca3",
+  "#db8a32",
+  "#d05e66",
+  "#7b6b96",
+  "#587c74",
+];
+const stages = ["Հիմնական", "Տեղեր", "Վաճառք", "Նախադիտում"];
 export default function EventForm({
   event,
   onSave,
@@ -43,24 +64,26 @@ export default function EventForm({
     event
       ? {
           title: event.title,
+          description: event.description,
+          tone: event.tone,
           type: event.type,
           city: event.city,
           venue: event.venue,
-          kind: event.kind,
           startsAt: event.startsAt,
           endsAt: event.endsAt,
           salesStart: event.salesStart,
-          tone: event.tone,
-          description: event.description,
+          kind: event.kind,
           limit: event.limit,
           souvenirDiscount: event.souvenirDiscount,
           groups: event.groups.map((g) => ({ ...g })),
         }
       : defaults(),
   );
-  const [nowSales, setNowSales] = useState(!event);
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+  const [step, setStep] = useState(0),
+    [nowSales, setNowSales] = useState(!event),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [checked, setChecked] = useState(false);
   const locked = !!event?.firstSale,
     inactive = !!event?.cancelled;
   const set = <K extends keyof EventDraft>(key: K, value: EventDraft[K]) =>
@@ -76,430 +99,410 @@ export default function EventForm({
         return next;
       }),
     }));
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError("");
-    const d = {
-      ...draft,
-      title: draft.title.trim(),
-      venue: draft.venue.trim(),
-      city: draft.city.trim(),
-      type: draft.type.trim(),
-      salesStart: nowSales ? Date.now() : draft.salesStart,
-    };
+  const invalid: Record<string, string> = {};
+  const required = "Լրացրեք դաշտը";
+  for (const k of ["title", "venue", "city", "type"] as const)
+    if (!draft[k].trim()) invalid[k] = required;
+  if (
+    !Number.isFinite(draft.startsAt) ||
+    (!event && draft.startsAt <= Date.now())
+  )
+    invalid.startsAt = "Ընտրեք ապագա ժամը";
+  if (!Number.isFinite(draft.endsAt) || draft.endsAt <= draft.startsAt)
+    invalid.endsAt = "Ավարտը պետք է լինի սկզբից հետո";
+  if (
+    !nowSales &&
+    (!Number.isFinite(draft.salesStart) || draft.salesStart > draft.startsAt)
+  )
+    invalid.salesStart = "Վաճառքը՝ ոչ ուշ, քան սկիզբը";
+  if (!Number.isInteger(draft.limit) || draft.limit < 1 || draft.limit > 4)
+    invalid.limit = "Ընտրեք 1–4 տոմս";
+  if (
+    !Number.isFinite(draft.souvenirDiscount) ||
+    draft.souvenirDiscount < 0 ||
+    draft.souvenirDiscount > 0.9
+  )
+    invalid.souvenirDiscount = "Ընտրեք 0–90%";
+  draft.groups.forEach((g) => {
+    if (!g.name.trim()) invalid[g.id + "name"] = required;
+    for (const k of (draft.kind === "seated"
+      ? ["rows", "seats"]
+      : ["supply"]) as (keyof Zone)[])
+      if (!Number.isInteger(g[k]) || Number(g[k]) < 1)
+        invalid[g.id + k] = "Մուտքագրեք դրական ամբողջ թիվ";
+    if (!Number.isInteger(g.price) || g.price < 1100)
+      invalid[g.id + "price"] = "Նվազագույնը՝ 1 100 ֏";
     if (
-      !locked &&
-      ((!event && d.startsAt <= Date.now()) ||
-        !Number.isFinite(d.startsAt) ||
-        !Number.isFinite(d.endsAt) ||
-        !Number.isFinite(d.salesStart) ||
-        d.endsAt <= d.startsAt ||
-        d.salesStart > d.startsAt)
-    ) {
-      setError(
-        "Սկիզբը պետք է լինի ապագայում, ավարտը՝ սկզբից հետո, իսկ վաճառքի մեկնարկը՝ ոչ ուշ, քան սկիզբը։",
+      !Number.isInteger(g.resaleMin) ||
+      g.resaleMin < 1100 ||
+      g.resaleMin > g.price + 10000
+    )
+      invalid[g.id + "resaleMin"] = "1 100 ֏-ից մինչև գին + 10 000 ֏";
+  });
+  const visible = (n: number) => !!event || step === n;
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setChecked(true);
+    setError("");
+    const keys = Object.keys(invalid).filter((k) => !locked || k === "title");
+    const stageKeys = keys.filter((k) =>
+      step === 0
+        ? ["title", "venue", "city", "type", "startsAt", "endsAt"].includes(k)
+        : step === 1
+          ? draft.groups.some((g) => k.startsWith(g.id))
+          : step === 2
+            ? ["salesStart", "limit", "souvenirDiscount"].includes(k)
+            : true,
+    );
+    if ((event ? keys : stageKeys).length) {
+      const form = e.currentTarget;
+      requestAnimationFrame(() =>
+        form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       );
+      return;
+    }
+    if (!event && step < 3) {
+      setStep(step + 1);
+      setChecked(false);
+      return;
+    }
+    if (keys.length) {
+      setError("Ստուգեք լրացված դաշտերը");
       return;
     }
     setBusy(true);
     try {
-      await onSave(d);
+      await onSave({
+        ...draft,
+        title: draft.title.trim(),
+        city: draft.city.trim(),
+        venue: draft.venue.trim(),
+        type: draft.type.trim(),
+        salesStart: nowSales ? Date.now() : draft.salesStart,
+      });
     } catch (err) {
       setError(errorText(err));
     } finally {
       setBusy(false);
     }
   };
+  const field = (
+    key: keyof EventDraft,
+    label: string,
+    type = "text",
+    disabled = false,
+  ) => (
+    <Field label={label} error={checked ? invalid[key] : undefined}>
+      <Input
+        type={type}
+        disabled={disabled}
+        value={
+          type === "datetime-local"
+            ? localDate(Number(draft[key]))
+            : String(draft[key])
+        }
+        onChange={(e) =>
+          set(
+            key,
+            (type === "datetime-local"
+              ? new Date(e.target.value + "+04:00").getTime()
+              : type === "number"
+                ? +e.target.value
+                : e.target.value) as never,
+          )
+        }
+      />
+    </Field>
+  );
   return (
-    <form onSubmit={submit}>
+    <form noValidate onSubmit={submit} className="org-form">
+      {!event && (
+        <>
+          <div className="org-step-label" aria-label="Ստեղծման փուլեր">
+            {stages.map((s, i) => (
+              <span key={s} aria-current={i === step ? "step" : undefined}>
+                {s}
+              </span>
+            ))}
+          </div>
+          <ProgressBar label={stages[step]} value={step + 1} max={4} />
+        </>
+      )}
       {locked && (
-        <p className="notice" id="edit-lock">
-          Առաջին վաճառքից հետո կարող եք փոխել միայն անվանումը, նկարագրությունը և
-          գույնը։ Մնացած դաշտերն արգելափակված են։
+        <p id="edit-lock" className="org-caption">
+          Առաջին վաճառքից հետո փոխվում են միայն անվանումը, նկարագրությունը և
+          գույնը։
         </p>
       )}
-      <div className="org-grid">
-        <section className="panel span-8">
-          <header>
-            <h2>Տվյալներ</h2>
-          </header>
-          <fieldset
-            disabled={busy || inactive}
-            style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
-          >
-            <div className="form-grid">
-              <label className="field wide">
-                Անվանում
-                <input
-                  className="input"
-                  required
-                  value={draft.title}
-                  onChange={(e) => set("title", e.target.value)}
-                />
-              </label>
-              <label className="field wide">
-                Նկարագրություն
-                <textarea
-                  className="input"
-                  rows={4}
-                  style={{ height: "auto", padding: 12 }}
-                  value={draft.description}
-                  onChange={(e) => set("description", e.target.value)}
-                />
-              </label>
-              <label className="field">
-                Գունային տոն
-                <input
-                  className="input"
-                  type="color"
-                  value={draft.tone}
-                  onChange={(e) => set("tone", e.target.value)}
-                />
-              </label>
-            </div>
-            <fieldset
-              disabled={locked}
-              aria-describedby={locked ? "edit-lock" : undefined}
-              style={{ border: 0, padding: 0, margin: "16px 0 0", minWidth: 0 }}
-            >
-              <div className="form-grid">
-                <label className="field">
-                  Միջոցառման տեսակ
-                  <input
-                    className="input"
-                    required
-                    value={draft.type}
-                    onChange={(e) => set("type", e.target.value)}
+      <fieldset disabled={busy || inactive} className="org-stack">
+        <div key={event ? "edit" : step} className="org-stack ui-crossfade">
+          {visible(0) && (
+            <section>
+              <h2>Հիմնական տվյալներ</h2>
+              <div className="org-fields">
+                {field("title", "Անվանում")}
+                <div className="org-wide org-description">
+                  <label htmlFor="event-description">Նկարագրություն</label>
+                  <textarea
+                    id="event-description"
+                    rows={4}
+                    value={draft.description}
+                    onChange={(e) => set("description", e.target.value)}
                   />
-                </label>
-                <label className="field">
-                  Քաղաք
-                  <input
-                    className="input"
-                    required
-                    value={draft.city}
-                    onChange={(e) => set("city", e.target.value)}
-                  />
-                </label>
-                <label className="field wide">
-                  Վայր
-                  <input
-                    className="input"
-                    required
-                    value={draft.venue}
-                    onChange={(e) => set("venue", e.target.value)}
-                  />
-                </label>
-                <label className="field">
-                  Սկիզբ
-                  <input
-                    className="input"
-                    type="datetime-local"
-                    required
-                    value={localDate(draft.startsAt)}
-                    onChange={(e) =>
-                      set("startsAt", new Date(e.target.value).getTime())
-                    }
-                  />
-                </label>
-                <label className="field">
-                  Ավարտ
-                  <input
-                    className="input"
-                    type="datetime-local"
-                    required
-                    value={localDate(draft.endsAt)}
-                    onChange={(e) =>
-                      set("endsAt", new Date(e.target.value).getTime())
-                    }
-                  />
-                </label>
-                <div className="field wide">
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={nowSales}
-                      onChange={(e) => setNowSales(e.target.checked)}
-                    />{" "}
-                    Վաճառքի մեկնարկ՝ հիմա
-                  </label>
-                  <label className="field">
-                    Վաճառքի մեկնարկ
-                    <input
-                      className="input"
-                      type="datetime-local"
-                      required
-                      disabled={nowSales}
-                      value={localDate(draft.salesStart)}
-                      onChange={(e) =>
-                        set("salesStart", new Date(e.target.value).getTime())
-                      }
-                    />
-                  </label>
                 </div>
-                <label className="field">
-                  Տոմսերի լիմիտ
-                  <input
-                    className="input"
-                    type="number"
-                    min={1}
-                    max={4}
-                    step={1}
-                    required
-                    value={draft.limit}
-                    onChange={(e) => set("limit", +e.target.value)}
-                  />
-                  <span className="hint">1–4 տոմս մեկ մասնակցի համար</span>
-                </label>
-                <label className="field">
-                  Հուշանվերի զեղչ, %
-                  <input
-                    className="input"
-                    type="number"
-                    min={0}
-                    max={90}
-                    required
-                    value={Math.round(draft.souvenirDiscount * 100)}
-                    onChange={(e) =>
-                      set("souvenirDiscount", +e.target.value / 100)
-                    }
-                  />
-                </label>
-                <label className="field wide">
-                  Տեղերի տեսակ
-                  <select
-                    className="input"
+                <fieldset className="org-wide">
+                  <legend>Գունային տոն</legend>
+                  <div className="org-swatches">
+                    {(swatches.includes(draft.tone)
+                      ? swatches
+                      : [...swatches.slice(0, 7), draft.tone]
+                    ).map((tone) => (
+                      <Button
+                        key={tone}
+                        aria-label={"Գույն՝ " + tone}
+                        aria-pressed={draft.tone === tone}
+                        onClick={() => set("tone", tone)}
+                        style={{ "--swatch": tone } as React.CSSProperties}
+                      >
+                        {draft.tone === tone ? (
+                          <svg
+                            aria-hidden="true"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              d="m5 12 4 4L19 6"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            />
+                          </svg>
+                        ) : null}
+                      </Button>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
+              <fieldset
+                disabled={locked}
+                aria-describedby={locked ? "edit-lock" : undefined}
+              >
+                <div className="org-fields">
+                  {field("type", "Միջոցառման տեսակ")}
+                  {field("city", "Քաղաք")}
+                  {field("venue", "Վայր")}
+                  {field("startsAt", "Սկիզբ · Երևանի ժամով", "datetime-local")}
+                  {field("endsAt", "Ավարտ · Երևանի ժամով", "datetime-local")}
+                </div>
+              </fieldset>
+            </section>
+          )}
+          {visible(1) && (
+            <section>
+              <h2>Տեղեր և գներ</h2>
+              <fieldset
+                disabled={locked}
+                aria-describedby={locked ? "edit-lock" : undefined}
+              >
+                <Field label="Տեղերի տեսակ">
+                  <Select
                     value={draft.kind}
-                    onChange={(e) => {
-                      const kind = e.target.value as EventDraft["kind"];
+                    onChange={(e) =>
                       setDraft((d) => ({
                         ...d,
-                        kind,
+                        kind: e.target.value as EventDraft["kind"],
                         groups: d.groups.map((g) => ({
                           ...g,
-                          rows: g.rows || 5,
-                          seats: g.seats || 10,
                           supply:
-                            kind === "seated"
+                            e.target.value === "seated"
                               ? (g.rows || 5) * (g.seats || 10)
                               : g.supply,
+                          rows: g.rows || 5,
+                          seats: g.seats || 10,
                         })),
-                      }));
-                    }}
+                      }))
+                    }
                   >
                     <option value="seated">Դահլիճի սխեմա</option>
-                    <option value="ga">GA կատեգորիաներ</option>
-                  </select>
-                </label>
-                <div className="field wide">
-                  <h2>
-                    {draft.kind === "seated" ? "Գոտիներ" : "Կատեգորիաներ"}
-                  </h2>
+                    <option value="ga">Առանց համարակալման</option>
+                  </Select>
+                </Field>
+                <div className="org-groups">
                   {draft.groups.map((g, i) => (
-                    <fieldset
-                      key={g.id}
-                      className="panel"
-                      style={{ minWidth: 0 }}
-                    >
-                      <legend>
+                    <div className="org-group" key={g.id}>
+                      <h3>
                         {draft.kind === "seated" ? "Գոտի" : "Կատեգորիա"} {i + 1}
-                      </legend>
-                      <div className="form-grid">
-                        <label className="field wide">
-                          Անվանում
-                          <input
-                            className="input"
-                            required
-                            value={g.name}
-                            onChange={(e) =>
-                              group(g.id, { name: e.target.value })
+                      </h3>
+                      <div className="org-fields">
+                        {(
+                          [
+                            "name",
+                            ...(draft.kind === "seated"
+                              ? ["rows", "seats"]
+                              : ["supply"]),
+                            "price",
+                            "resaleMin",
+                          ] as (keyof Zone)[]
+                        ).map((k) => (
+                          <Field
+                            key={k}
+                            label={
+                              (
+                                {
+                                  name: "Անվանում",
+                                  rows: "Շարքեր",
+                                  seats: "Տեղեր շարքում",
+                                  supply: "Քանակ",
+                                  price: "Վերջնական գին, ֏",
+                                  resaleMin: "Վերավաճառքի նվազագույն գին, ֏",
+                                } as Record<string, string>
+                              )[k]
                             }
-                          />
-                        </label>
-                        {draft.kind === "seated" ? (
-                          <>
-                            <label className="field">
-                              Շարքեր
-                              <input
-                                className="input"
-                                type="number"
-                                required
-                                min={1}
-                                step={1}
-                                value={g.rows}
-                                onChange={(e) =>
-                                  group(g.id, { rows: +e.target.value })
-                                }
-                              />
-                            </label>
-                            <label className="field">
-                              Տեղեր շարքում
-                              <input
-                                className="input"
-                                type="number"
-                                required
-                                min={1}
-                                step={1}
-                                value={g.seats}
-                                onChange={(e) =>
-                                  group(g.id, { seats: +e.target.value })
-                                }
-                              />
-                            </label>
-                          </>
-                        ) : (
-                          <label className="field">
-                            Քանակ
-                            <input
-                              className="input"
-                              type="number"
-                              required
-                              min={1}
-                              step={1}
-                              value={g.supply}
+                            error={checked ? invalid[g.id + k] : undefined}
+                          >
+                            <Input
+                              type={k === "name" ? "text" : "number"}
+                              value={g[k] ?? ""}
                               onChange={(e) =>
-                                group(g.id, { supply: +e.target.value })
+                                group(g.id, {
+                                  [k]:
+                                    k === "name"
+                                      ? e.target.value
+                                      : +e.target.value,
+                                })
                               }
                             />
-                          </label>
-                        )}
-                        <label className="field">
-                          Վերջնական գին, ֏
-                          <input
-                            className="input"
-                            type="number"
-                            required
-                            min={1100}
-                            step={1}
-                            value={g.price}
-                            onChange={(e) =>
-                              group(g.id, { price: +e.target.value })
-                            }
-                          />
-                        </label>
-                        <label className="field">
-                          Վերավաճառքի նվազագույն գին, ֏
-                          <input
-                            className="input"
-                            type="number"
-                            required
-                            min={1100}
-                            max={g.price + 10000}
-                            step={1}
-                            value={g.resaleMin}
-                            onChange={(e) =>
-                              group(g.id, { resaleMin: +e.target.value })
-                            }
-                          />
-                        </label>
-                        <button
-                          type="button"
-                          className="btn"
-                          disabled={draft.groups.length === 1}
-                          onClick={() =>
-                            set(
-                              "groups",
-                              draft.groups.filter((z) => z.id !== g.id),
-                            )
-                          }
-                        >
-                          Հեռացնել {g.name}
-                        </button>
+                          </Field>
+                        ))}
                       </div>
-                    </fieldset>
+                      <p className="org-caption">
+                        Մասնակիցը կվճարի <Price amount={g.price} /> · Անվանական՝{" "}
+                        <Price amount={breakdown(g.price).face} />
+                      </p>
+                      <Button
+                        variant="ghost"
+                        disabled={draft.groups.length === 1}
+                        onClick={() =>
+                          set(
+                            "groups",
+                            draft.groups.filter((z) => z.id !== g.id),
+                          )
+                        }
+                      >
+                        Հեռացնել {g.name}
+                      </Button>
+                    </div>
                   ))}
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={() => set("groups", [...draft.groups, newGroup()])}
-                  >
-                    Ավելացնել {draft.kind === "seated" ? "գոտի" : "կատեգորիա"}
-                  </button>
-                  <p className="hint">
-                    Վերավաճառքի նվազագույնը՝ 1 100 ֏, առավելագույնը՝ վերջնական
-                    գին + 10 000 ֏։
-                  </p>
                 </div>
-              </div>
-            </fieldset>
-          </fieldset>
-        </section>
-        <aside className="panel-stack span-4" aria-live="polite">
-          {draft.groups.map((g) => {
-            const b = breakdown(g.price);
-            return (
-              <section className="panel" key={g.id}>
-                <header>
-                  <h2>Գնի հաշվարկ · {g.name}</h2>
-                </header>
-                <div className="calc-lines">
-                  <div>
-                    <span>Անվանական գին</span>
-                    <span>{amd(b.face)}</span>
-                  </div>
-                  <div>
-                    <span>Հարթակի 10 %</span>
-                    <span>{amd(b.platform)}</span>
-                  </div>
-                  <div>
-                    <span>Սպասարկում և կլորացում</span>
-                    <span>{amd(b.fee)}</span>
-                  </div>
-                  <div className="total">
-                    <span>Մասնակիցը կվճարի</span>
-                    <span>{amd(b.final)}</span>
-                  </div>
-                </div>
-              </section>
-            );
-          })}
-          <section className="panel">
-            <header>
-              <h2>Ընդամենը</h2>
-            </header>
-            <div className="calc-lines">
-              <div>
-                <span>Տեղեր</span>
-                <span>{draft.groups.reduce((n, g) => n + g.supply, 0)}</span>
-              </div>
-              <div>
-                <span>Առավելագույն անվանական եկամուտ</span>
-                <span>
-                  {amd(
-                    draft.groups.reduce(
-                      (n, g) => n + g.supply * breakdown(g.price).face,
-                      0,
-                    ),
-                  )}
-                </span>
-              </div>
-            </div>
-          </section>
-          {!event && (
-            <p className="notice">
-              Հրապարակելուց հետո միջոցառումն անմիջապես կհայտնվի կատալոգում։
-            </p>
+                <Button
+                  onClick={() => set("groups", [...draft.groups, newGroup()])}
+                >
+                  Ավելացնել {draft.kind === "seated" ? "գոտի" : "կատեգորիա"}
+                </Button>
+              </fieldset>
+            </section>
           )}
-        </aside>
-      </div>
+          {visible(2) && (
+            <section>
+              <h2>Վաճառքի կարգավորումներ</h2>
+              <fieldset
+                disabled={locked}
+                aria-describedby={locked ? "edit-lock" : undefined}
+              >
+                <div className="org-fields">
+                  <Field label="Վաճառքի մեկնարկ">
+                    <Select
+                      value={nowSales ? "now" : "scheduled"}
+                      onChange={(e) => setNowSales(e.target.value === "now")}
+                    >
+                      <option value="now">Հիմա</option>
+                      <option value="scheduled">Նշված ժամին</option>
+                    </Select>
+                  </Field>
+                  {!nowSales &&
+                    field(
+                      "salesStart",
+                      "Վաճառքի մեկնարկ · Երևանի ժամով",
+                      "datetime-local",
+                    )}
+                  {field("limit", "Տոմսերի լիմիտ · 1–4", "number")}
+                  <Field
+                    label="Հուշանվերի զեղչ, %"
+                    error={checked ? invalid.souvenirDiscount : undefined}
+                  >
+                    <Input
+                      type="number"
+                      value={Math.round(draft.souvenirDiscount * 100)}
+                      onChange={(e) =>
+                        set("souvenirDiscount", +e.target.value / 100)
+                      }
+                    />
+                  </Field>
+                </div>
+              </fieldset>
+            </section>
+          )}
+          {!event && step === 3 && (
+            <section className="org-preview">
+              <h2>Մասնակցի նախադիտում</h2>
+              <Card className="org-event">
+                <h3>{draft.title}</h3>
+                <span>
+                  {dateTime(draft.startsAt)} · {draft.city} · {draft.venue}
+                </span>
+                <p>{draft.description}</p>
+                {draft.groups.map((g) => (
+                  <div className="org-inline" key={g.id}>
+                    <span>
+                      {g.name} · {g.supply} տեղ
+                    </span>
+                    {moneyVisibility("participant").finalPrice && (
+                      <Price amount={g.price} />
+                    )}
+                  </div>
+                ))}
+              </Card>
+              <p className="org-caption">
+                Հրապարակելուց հետո կհայտնվի կատալոգում։
+              </p>
+            </section>
+          )}
+        </div>
+      </fieldset>
       {error && (
-        <p role="alert" className="notice">
+        <p role="alert" className="org-error">
           {error}
         </p>
       )}
-      <div className="actions" style={{ marginTop: 16 }}>
-        <button
-          type="submit"
-          className="btn primary"
-          disabled={busy || inactive}
-        >
-          {busy
-            ? "Պահվում է…"
-            : event
-              ? "Պահել փոփոխությունները"
-              : "Հրապարակել"}
-        </button>
-      </div>
+      {!inactive && (
+        <StickyActionBar className="org-form-actions">
+          {!event && step > 0 ? (
+            <Button
+              disabled={busy}
+              onClick={() => {
+                setStep(step - 1);
+                setChecked(false);
+                setError("");
+              }}
+            >
+              Հետ
+            </Button>
+          ) : (
+            <span>{event ? "Փոփոխությունները՝ անմիջապես" : ""}</span>
+          )}
+          <div className="org-submit-group">
+            {!event && <span className="muted">Սևագիր</span>}
+            <Button type="submit" variant="primary" loading={busy}>
+              {event
+                ? "Պահել փոփոխությունները"
+                : step === 3
+                  ? "Հրապարակել"
+                  : "Շարունակել"}
+            </Button>
+          </div>
+        </StickyActionBar>
+      )}
     </form>
   );
 }
