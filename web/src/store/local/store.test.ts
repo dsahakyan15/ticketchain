@@ -110,6 +110,25 @@ describe("local Store lifecycle", () => {
       code: "FORBIDDEN",
     });
   });
+  it("exposes listing seat metadata publicly without exposing private ticket data", async () => {
+    const ticket = await buy();
+    const listing = await store.listTicket(ticket.id, 20000);
+    await store.signOut();
+    const rows = await store.listMarket();
+    expect(rows.find((row) => row.id === listing.id)).toEqual({
+      ...listing,
+      place,
+      held: false,
+    });
+    expect(rows[0]).not.toHaveProperty("emailToken");
+    expect(rows[0]).not.toHaveProperty("ownerAddress");
+    await expect(store.getTicket(ticket.id)).rejects.toBeDefined();
+    await store.signInAsDemo("lilit");
+    const hold = await store.holdListing(listing.id);
+    expect((await store.listMarket())[0].held).toBe(true);
+    await store.releaseHold(hold.id);
+    expect((await store.listMarket())[0].held).toBe(false);
+  });
   it("runs Aram → Lilit, invalidates email and pays 18,600 only after event end", async () => {
     const t = await buy();
     expect(t.paid).toBe(17000);

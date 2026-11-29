@@ -63,9 +63,15 @@ export function resale(c: Context) {
       journal(c, "Delist", t.ownerId, 0, t.eventId);
     },
     listMarket: (f?: EventFilter) =>
-      c.s.listings.filter(
-        (l) => l.active && matches(find(c.s.events, l.eventId), f),
-      ),
+      c.s.listings
+        .filter((l) => l.active && matches(find(c.s.events, l.eventId), f))
+        .map((l) => ({
+          ...l,
+          place: { ...find(c.s.tickets, l.ticketId).place },
+          held: c.s.holds.some(
+            (h) => h.listingId === l.id && h.status === "Active",
+          ),
+        })),
     holdListing: (key: string) => {
       const u = me(c),
         l = find(c.s.listings, key),

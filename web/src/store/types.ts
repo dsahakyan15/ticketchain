@@ -307,7 +307,9 @@ export interface Store {
   mySouvenirs(): Promise<Souvenir[]>;
   listTicket(ticketId: string, price: number): Promise<Listing>;
   delistTicket(ticketId: string): Promise<void>;
-  listMarket(filter?: EventFilter): Promise<Listing[]>;
+  listMarket(
+    filter?: EventFilter,
+  ): Promise<(Listing & { place: Seat; held: boolean })[]>;
   holdListing(listingId: string): Promise<Hold>;
   payListing(holdId: string, options?: PaymentOptions): Promise<Tx>;
   issueOfflinePass(

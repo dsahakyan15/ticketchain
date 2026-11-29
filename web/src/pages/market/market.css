@@ -1,0 +1,42 @@
+@media (max-width: 640px) {
+  .market-table,
+  .market-table tbody {
+    display: block;
+  }
+  .market-table thead {
+    display: none;
+  }
+  .market-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .market-table tr:last-child {
+    border-bottom: 0;
+  }
+  .market-table td,
+  .market-table td.n {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .market-table td:first-child,
+  .market-table td:nth-child(2),
+  .market-table td:nth-child(3),
+  .market-table td:last-child {
+    grid-column: 1 / -1;
+  }
+  .market-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: var(--fs-small);
+  }
+  .market-table .btn {
+    min-height: 44px;
+  }
+}
