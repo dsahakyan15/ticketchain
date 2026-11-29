@@ -21,6 +21,9 @@ export interface Payout {
 }
 export interface State {
   version: 1;
+  resetId?: string;
+  /** Unchanged deterministic inventory is reconstructed instead of stored. */
+  seedInventory?: boolean;
   sessionId: string | null;
   users: User[];
   events: Event[];

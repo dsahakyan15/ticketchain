@@ -1,6 +1,9 @@
+import { breakdown } from "@/domain/money";
+import { allSeats } from "./local/core";
 import type { State } from "./state";
 const initial: State = {
   version: 1,
+  seedInventory: true,
   sessionId: null,
   users: [
     {
@@ -368,6 +371,116 @@ const initial: State = {
   scans: [],
   payouts: [],
 };
+// Original MVP inventory, with the live walkthrough seat kept free.
+const sold: Record<string, Record<string, number>> = {
+  khach123: { vip: 61, parter: 158, amfi: 93 },
+  jazz: { ga: 174 },
+  derby: { west: 2310, east: 4185 },
+  hamlet: { parter: 212, balcony: 64 },
+  gyumri: { ga: 0 },
+  rock: { fan: 523, ga: 1940 },
+};
+for (const [id, name, approved] of [
+  ["jz", "Ջազ Արտ Հիմնադրամ", true],
+  ["ff", "ՖուտԱրենա ՍՊԸ", true],
+  ["gp", "Գյումրի Փրոդաքշն", false],
+] as const) {
+  initial.users.push({
+    ...structuredClone(initial.users[2]),
+    id,
+    name,
+    email: id + "@ticketchain.demo",
+    roles: approved ? ["participant", "organizer"] : ["participant"],
+    demo: false,
+    wallets: [
+      {
+        address: "11111111111111111111111111111111" + id,
+        name: "Ներդրված դրամապանակ",
+        embedded: true,
+      },
+    ],
+  });
+  initial.kyc.push({
+    id: "kyc-" + id,
+    userId: id,
+    organization: name,
+    taxId: id === "gp" ? "04428319" : "12345678",
+    status: approved ? "approved" : "pending",
+    createdAt: 1793520000000,
+  });
+}
+initial.events.find((e) => e.id === "jazz")!.organizerId = "jz";
+initial.events.find((e) => e.id === "derby")!.organizerId = "ff";
+initial.events.find((e) => e.id === "gyumri")!.organizerId = "gp";
+initial.users.push({
+  id: "seed-audience",
+  name: "Հանդիսատես",
+  email: "inventory@ticketchain.demo",
+  roles: ["participant"],
+  wallets: [
+    {
+      address: "11111111111111111111111111111111",
+      name: "Inventory",
+      embedded: true,
+    },
+  ],
+  service: true,
+  balance: 0,
+  pendingPayout: 0,
+});
+for (const e of initial.events) {
+  if (!sold[e.id]) continue;
+  for (const g of e.groups) {
+    let seats = allSeats(e).filter((s) => s.groupId === g.id);
+    if (e.kind === "seated") {
+      seats = seats.filter(
+        (s) =>
+          !(
+            e.id === "khach123" &&
+            g.id === "vip" &&
+            s.row === 3 &&
+            s.seat === 12
+          ),
+      );
+      const hash = (s: (typeof seats)[number]) =>
+        (s.row! * 7919 + s.seat! * 104729 + g.id.length * 31) % 997;
+      seats.sort((a, b) => hash(a) - hash(b));
+    }
+    for (const [index, place] of seats.slice(0, sold[e.id][g.id]).entries()) {
+      const id = "SEED-" + e.id + "-" + g.id + "-" + index;
+      initial.tickets.push({
+        id,
+        eventId: e.id,
+        ownerId: "seed-audience",
+        ownerAddress: "11111111111111111111111111111111",
+        place,
+        status: "Active",
+        mint: id,
+        paid: g.price,
+        originalPrice: g.price,
+        emailToken: id,
+        boughtAt: e.salesStart,
+      });
+    }
+  }
+  e.firstSale = initial.tickets.some((t) => t.eventId === e.id);
+  const amount = e.groups.reduce(
+    (n, g) => n + sold[e.id][g.id] * breakdown(g.price).face,
+    0,
+  );
+  if (amount)
+    initial.payouts.push({
+      id: "seed-payout-" + e.id,
+      eventId: e.id,
+      userId: e.organizerId,
+      amount,
+      status: "held",
+    });
+}
+for (const u of initial.users) {
+  u.activeWallet = u.wallets[0].address;
+  u.needsOnboarding = false;
+}
 export function seed(): State {
   return structuredClone(initial);
 }
