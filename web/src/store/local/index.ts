@@ -26,6 +26,10 @@ export interface LocalStoreOptions {
   sessionStorage?: StorageAdapter;
   now?: () => number;
   adminEmails?: string[];
+  timer?: {
+    setTimeout(callback: () => void, delay: number): unknown;
+    clearTimeout(handle: unknown): void;
+  };
   eventTarget?: Pick<Window, "addEventListener" | "removeEventListener">;
 }
 export function createLocalStore(
@@ -150,6 +154,67 @@ export function createLocalStore(
   };
   const result: Record<string, unknown> = {};
   let queue = Promise.resolve();
+  let disposed = false;
+  let wakeTimer: unknown;
+  const timer = options.timer ?? {
+    setTimeout: (callback: () => void, delay: number) => {
+      const handle = setTimeout(callback, delay);
+      (handle as unknown as { unref?: () => void }).unref?.();
+      return handle;
+    },
+    clearTimeout: (handle: unknown) =>
+      clearTimeout(handle as ReturnType<typeof setTimeout>),
+  };
+  const enqueue = <T>(run: () => T) => {
+    const task = () =>
+      typeof window !== "undefined" && navigator.locks
+        ? navigator.locks.request(STORAGE_KEY, run)
+        : Promise.resolve().then(run);
+    const pending = queue.then(task);
+    queue = pending.then(
+      () => {},
+      () => {},
+    );
+    return pending;
+  };
+  const arm = () => {
+    timer.clearTimeout(wakeTimer);
+    if (disposed) return;
+    const now = c.now();
+    const deadlines = [
+      ...c.s.txs.filter((t) => t.status === "Pending").map((t) => t.settlesAt),
+      ...c.s.holds.filter((h) => h.status === "Active").map((h) => h.expiresAt),
+      ...c.s.events
+        .filter((e) => !e.cancelled)
+        .flatMap((e) =>
+          [e.salesStart, e.startsAt - 3 * 3600000, e.startsAt, e.endsAt].filter(
+            (at) => at > now,
+          ),
+        ),
+    ];
+    if (!deadlines.length) return;
+    const next = Math.min(...deadlines);
+    wakeTimer = timer.setTimeout(
+      () => {
+        void enqueue(() => {
+          if (disposed) return;
+          // Commands and wake-ups reload under one cross-tab lock. A sibling
+          // may already have persisted this transition; write only changes.
+          reload();
+          loadSession();
+          c.s.sessionId = sessionId ?? null;
+          const before = sharedState();
+          tick();
+          const after = sharedState();
+          if (after !== before) options.storage.setItem(STORAGE_KEY, after);
+          arm();
+          // Event boundaries also change views with no persisted mutation.
+          listeners.forEach((cb) => cb());
+        });
+      },
+      Math.max(0, Math.min(next - now, 2147483647)),
+    );
+  };
   for (const [key, fn] of Object.entries(raw)) {
     result[key] = (...args: unknown[]) => {
       const run = () => {
@@ -173,6 +238,7 @@ export function createLocalStore(
           if (sessionChanged)
             options.storage.setItem(SESSION_KEY, JSON.stringify(sessionId));
           const after = sharedState();
+          arm();
           if (after !== before || !options.storage.getItem(STORAGE_KEY)) {
             options.storage.setItem(STORAGE_KEY, after);
             listeners.forEach((cb) => cb());
@@ -181,24 +247,18 @@ export function createLocalStore(
           }
         }
       };
-      const task = () =>
-        typeof window !== "undefined" && navigator.locks
-          ? navigator.locks.request(STORAGE_KEY, run)
-          : Promise.resolve().then(run);
-      const pending = queue.then(task);
-      queue = pending.then(
-        () => {},
-        () => {},
-      );
-      return pending;
+      return enqueue(run);
     };
   }
   const onStorage = (event: globalThis.Event) => {
     if (
       (event as StorageEvent).key === STORAGE_KEY ||
       (event as StorageEvent).key === null
-    )
+    ) {
+      reload();
+      arm();
       listeners.forEach((cb) => cb());
+    }
   };
   options.eventTarget?.addEventListener("storage", onStorage);
   result.subscribe = (cb: () => void) => {
@@ -208,8 +268,12 @@ export function createLocalStore(
     };
   };
   result.dispose = () => {
+    disposed = true;
+    timer.clearTimeout(wakeTimer);
     listeners.clear();
     options.eventTarget?.removeEventListener("storage", onStorage);
   };
+  reload();
+  arm();
   return result as unknown as Store & { dispose(): void };
 }
