@@ -1,5 +1,7 @@
 import { NavLink } from "react-router-dom";
-import { useSession } from "@/store/react";
+import { useQuery, useSession } from "@/store/react";
+import { store } from "@/store";
+import { Badge } from "@/components/ui";
 const icons: Record<string, string> = {
   "/": "M3 4h10M3 8h10M3 12h6",
   "/tickets": "M2 5h12v2a1.5 1.5 0 0 0 0 3v2H2v-2a1.5 1.5 0 0 0 0-3z",
@@ -31,9 +33,9 @@ const groups = [
   { role: "controller", label: "Հսկիչ", links: [["/gate", "Սկաներ"]] },
   {
     role: "admin",
-    label: "??????????",
+    label: "Կառավարում",
     links: [
-      ["/admin", "???????"],
+      ["/admin", "Եկամուտներ"],
       ["/admin/kyc", "KYC հայտեր"],
       ["/admin/users", "Մասնակիցներ"],
     ],
@@ -47,6 +49,15 @@ export default function Sidebar({
   close: () => void;
 }) {
   const { data: user } = useSession();
+  const { data: pendingKyc } = useQuery(
+    async () =>
+      user?.roles.includes("admin")
+        ? (await store.listKycApplications()).filter(
+            (k) => k.status === "pending",
+          ).length
+        : 0,
+    [user?.id, user?.roles.join(",")],
+  );
   return (
     <aside
       id="shell-navigation"
@@ -98,6 +109,9 @@ export default function Sidebar({
                       <path d={icons[to] || icons["/"]} />
                     </svg>
                     <span>{label}</span>
+                    {to === "/admin/kyc" && !!pendingKyc && (
+                      <Badge tone="warning">{pendingKyc}</Badge>
+                    )}
                   </NavLink>
                 ))}
             </div>
