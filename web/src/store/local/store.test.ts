@@ -37,6 +37,30 @@ beforeEach(() => {
   store = createLocalStore({ storage, now: () => now });
 });
 describe("local Store lifecycle", () => {
+  it("keeps session identity per tab and refresh while sharing purchases", async () => {
+    const memory = () => {
+      const data = new Map<string, string>();
+      return { getItem: (k: string) => data.get(k) ?? null,
+        setItem: (k: string, v: string) => { data.set(k, v); } };
+    };
+    const aSession = memory(), bSession = memory();
+    const a = createLocalStore({ storage, sessionStorage: aSession, now: () => now });
+    await a.signInAsDemo("aram");
+    const b = createLocalStore({ storage, sessionStorage: bSession, now: () => now });
+    expect((await b.getSession())?.id).toBe("aram");
+    await b.signInAsDemo("lilit");
+    expect((await a.getSession())?.id).toBe("aram");
+    const h = await a.createHold({ eventId: "khach123", seats: [place] });
+    const seat = async () => (await b.getSeatMap("khach123")).find(s => s.groupId === "vip" && s.row === 3 && s.seat === 12);
+    expect((await seat())?.status).toBe("held");
+    await a.pay(h.id);
+    now += 1600;
+    expect((await seat())?.status).toBe("sold");
+    await b.signOut();
+    expect((await createLocalStore({ storage, sessionStorage: aSession }).getSession())?.id).toBe("aram");
+    expect(await createLocalStore({ storage, sessionStorage: bSession }).getSession()).toBeNull();
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).sessionId).toBeNull();
+  });
   it("notifies KYC approval, publishes role changes and requires a rejection reason", async () => {
     await store.signInAsDemo("aram");
     const application = await store.submitKyc({

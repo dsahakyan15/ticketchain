@@ -10,12 +10,14 @@ import { resale } from "./resale";
 import { gate } from "./gate";
 import { admin } from "./admin";
 export const STORAGE_KEY = "ticketchain:store:v1";
+export const SESSION_KEY = "ticketchain:session:v1";
 export interface StorageAdapter {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
 export interface LocalStoreOptions {
   storage: StorageAdapter;
+  sessionStorage?: StorageAdapter;
   now?: () => number;
   adminEmails?: string[];
   eventTarget?: Pick<Window, "addEventListener" | "removeEventListener">;
@@ -29,6 +31,7 @@ export function createLocalStore(
     now: options.now || Date.now,
     adminEmails: (options.adminEmails || []).map((s) => s.trim().toLowerCase()),
   };
+  let sessionId: string | null | undefined;
   const reload = () => {
     try {
       const raw = options.storage.getItem(STORAGE_KEY);
@@ -38,6 +41,15 @@ export function createLocalStore(
       c.s = seed();
     }
   };
+  const loadSession = () => {
+    if (sessionId !== undefined) return;
+    const saved = options.sessionStorage?.getItem(SESSION_KEY);
+    const fallback = options.storage.getItem(SESSION_KEY);
+    sessionId = saved != null ? JSON.parse(saved) as string | null
+      : fallback !== null ? JSON.parse(fallback) as string | null : c.s.sessionId;
+    options.sessionStorage?.setItem(SESSION_KEY, JSON.stringify(sessionId));
+  };
+  const sharedState = () => JSON.stringify({ ...c.s, sessionId: null });
   const tick = () => {
     for (const tx of c.s.txs.filter(
       (t) => t.status === "Pending" && t.settlesAt <= c.now(),
@@ -96,16 +108,25 @@ export function createLocalStore(
     result[key] = (...args: unknown[]) => {
       const run = () => {
         reload();
-        const before = JSON.stringify(c.s);
+        loadSession();
+        c.s.sessionId = sessionId ?? null;
+        const before = sharedState();
+        const previousSession = c.s.sessionId;
         tick();
         try {
           return structuredClone(
             (fn as (...args: unknown[]) => unknown)(...args),
           );
         } finally {
-          const after = JSON.stringify(c.s);
+          sessionId = c.s.sessionId;
+          const sessionChanged = sessionId !== previousSession;
+          options.sessionStorage?.setItem(SESSION_KEY, JSON.stringify(sessionId));
+          if (sessionChanged) options.storage.setItem(SESSION_KEY, JSON.stringify(sessionId));
+          const after = sharedState();
           if (after !== before || !options.storage.getItem(STORAGE_KEY)) {
             options.storage.setItem(STORAGE_KEY, after);
+            listeners.forEach((cb) => cb());
+          } else if (sessionChanged) {
             listeners.forEach((cb) => cb());
           }
         }
