@@ -1,0 +1,15 @@
+/* Keep the MVP panels and controls; scope layout corrections to admin screens. */
+.tc-admin-grid > .panel-stack {
+  min-width: 0;
+}
+.tc-admin-grid .panel > header {
+  flex-wrap: wrap;
+}
+.tc-admin-table table {
+  min-width: 720px;
+}
+@media (max-width: 1180px) {
+  .admin-grid.tc-admin-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
