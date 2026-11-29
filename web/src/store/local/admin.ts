@@ -67,10 +67,18 @@ export function admin(c: Context) {
       return u;
     },
     txLog: (f: TxFilter = {}) => {
-      const user = me(c);
-      check(user.roles.includes("admin") || f.userId === user.id, "FORBIDDEN");
+      const u = me(c);
+      const isAdmin = u.roles.includes("admin");
+      const ownOnly = f.userId === u.id;
+      check(isAdmin || ownOnly || u.roles.includes("organizer"), "FORBIDDEN");
+      const eventIds = c.s.events
+        .filter((e) => e.organizerId === u.id)
+        .map((e) => e.id);
       return c.s.txs.filter(
         (t) =>
+          (isAdmin ||
+            (ownOnly && t.userId === u.id) ||
+            (!!t.eventId && eventIds.includes(t.eventId))) &&
           (!f.status || t.status === f.status) &&
           (!f.eventId || t.eventId === f.eventId) &&
           (!f.userId || t.userId === f.userId) &&
