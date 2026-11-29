@@ -42,7 +42,7 @@ export const shortDate = (n: number) => {
 };
 export const dateTime = (n: number) => {
   const d = yerevanDate(n);
-  return `${shortDate(n)} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+  return `${shortDate(n)} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; // taste-skill-ignore: a clock, not index numbering
 };
 export const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Գործողությունը չհաջողվեց";
