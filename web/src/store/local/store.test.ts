@@ -76,12 +76,16 @@ describe("local Store lifecycle", () => {
     await store.signInAsDemo("aram");
     expect((await store.getSession())!.balance).toBeCloseTo(120 - 17000 / 390);
     expect((await store.getSession())!.pendingPayout).toBeCloseTo(18600 / 390);
+    expect((await store.getSession())!.pendingPayouts).toEqual([
+      expect.objectContaining({ eventId: t.eventId, usdc: 18600 / 390 }),
+    ]);
     const e = await store.getEvent(t.eventId);
     now = e.endsAt;
     expect((await store.getSession())!.balance).toBeCloseTo(
       120 - 17000 / 390 + 18600 / 390,
     );
     expect((await store.getSession())!.pendingPayout).toBe(0);
+    expect((await store.getSession())!.pendingPayouts).toEqual([]);
     await store.signInAsDemo("lilit");
     expect((await store.myTickets()).find((x) => x.id === t.id)!.status).toBe(
       "Active",

@@ -16,6 +16,7 @@ export interface User {
   wallets: Wallet[];
   balance: number;
   pendingPayout: number;
+  pendingPayouts?: { eventId: string; eventTitle: string; usdc: number }[];
   demo?: boolean;
 }
 export interface Zone {
