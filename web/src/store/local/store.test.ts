@@ -129,6 +129,32 @@ describe("local Store lifecycle", () => {
     await store.releaseHold(hold.id);
     expect((await store.listMarket())[0].held).toBe(false);
   });
+  it("persists KYC contact details and limits participants to their own applications", async () => {
+    await expect(store.listKycApplications()).rejects.toBeDefined();
+    await store.signInAsDemo("aram");
+    const form = {
+      organization: "Test",
+      taxId: "12345678",
+      contact: "aram@example.com",
+      description: "Concerts",
+    };
+    const application = await store.submitKyc(form);
+    expect(await store.listKycApplications()).toEqual([
+      expect.objectContaining(form),
+    ]);
+    const reopened = createLocalStore({ storage, now: () => now });
+    expect(await reopened.listKycApplications()).toEqual([application]);
+    await store.signInAsDemo("lilit");
+    expect(await store.listKycApplications()).toEqual([]);
+    await expect(store.reviewKyc(application.id, true)).rejects.toBeDefined();
+    await store.signInAsDemo("admin");
+    expect(await store.listKycApplications()).toContainEqual(application);
+    await store.reviewKyc(application.id, false, "Revise");
+    await store.signInAsDemo("aram");
+    expect(await store.listKycApplications()).toEqual([
+      expect.objectContaining({ status: "rejected", note: "Revise" }),
+    ]);
+  });
   it("runs Aram → Lilit, invalidates email and pays 18,600 only after event end", async () => {
     const t = await buy();
     expect(t.paid).toBe(17000);
@@ -151,12 +177,16 @@ describe("local Store lifecycle", () => {
     await store.signInAsDemo("aram");
     expect((await store.getSession())!.balance).toBeCloseTo(120 - 17000 / 390);
     expect((await store.getSession())!.pendingPayout).toBeCloseTo(18600 / 390);
+    expect((await store.getSession())!.pendingPayouts).toEqual([
+      expect.objectContaining({ eventId: t.eventId, usdc: 18600 / 390 }),
+    ]);
     const e = await store.getEvent(t.eventId);
     now = e.endsAt;
     expect((await store.getSession())!.balance).toBeCloseTo(
       120 - 17000 / 390 + 18600 / 390,
     );
     expect((await store.getSession())!.pendingPayout).toBe(0);
+    expect((await store.getSession())!.pendingPayouts).toEqual([]);
     await store.signInAsDemo("lilit");
     expect((await store.myTickets()).find((x) => x.id === t.id)!.status).toBe(
       "Active",

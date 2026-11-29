@@ -16,6 +16,7 @@ export interface User {
   wallets: Wallet[];
   balance: number;
   pendingPayout: number;
+  pendingPayouts?: { eventId: string; eventTitle: string; usdc: number }[];
   demo?: boolean;
   /** Current non-refunded tickets, populated by the admin listUsers query. */
   ticketCount?: number;
@@ -140,6 +141,8 @@ export interface Promo {
 export interface KycForm {
   organization: string;
   taxId: string;
+  contact?: string;
+  description?: string;
   documents?: string[];
 }
 export interface KycApplication extends KycForm {
