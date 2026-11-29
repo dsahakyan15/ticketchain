@@ -50,16 +50,18 @@ export default function InboxPage() {
                     {new Date(m.createdAt).toLocaleString("hy-AM")} ·{" "}
                     {m.read ? "Կարդացված" : "Չկարդացված"}
                   </p>
-                  <Link
-                    to={"/t/" + encodeURIComponent(m.token)}
-                    onClick={() => {
-                      void store
-                        .markRead(m.id)
-                        .catch((e: Error) => setActionError(e.message));
-                    }}
-                  >
-                    Բացել Email հղումը
-                  </Link>
+                  {m.token && (
+                    <Link
+                      to={"/t/" + encodeURIComponent(m.token)}
+                      onClick={() => {
+                        void store
+                          .markRead(m.id)
+                          .catch((e: Error) => setActionError(e.message));
+                      }}
+                    >
+                      Բացել Email հղումը
+                    </Link>
+                  )}
                 </div>
                 {!m.read && (
                   <button
