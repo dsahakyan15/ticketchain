@@ -1,4 +1,4 @@
-﻿import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import { windowIndex } from "@/domain";

@@ -1,4 +1,4 @@
-﻿import { sha512 } from "@noble/hashes/sha2.js";
+import { sha512 } from "@noble/hashes/sha2.js";
 import * as ed from "@noble/ed25519";
 // Deliberate frontend simulation of a server signing key. Never use this key in production.
 export const PLATFORM_PRIVATE_KEY = new Uint8Array([

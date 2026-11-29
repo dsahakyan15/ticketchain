@@ -1,4 +1,4 @@
-﻿import { StoreError } from "@/store/types";
+import { StoreError } from "@/store/types";
 import type { Seat } from "@/store/types";
 export const amd = (value: number) =>
   new Intl.NumberFormat("hy-AM").format(value) + " ֏";

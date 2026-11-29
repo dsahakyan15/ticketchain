@@ -1,4 +1,4 @@
-﻿import type { Event, EventDraft, EventFilter, Promo } from "../types";
+import type { Event, EventDraft, EventFilter, Promo } from "../types";
 import {
   check,
   find,

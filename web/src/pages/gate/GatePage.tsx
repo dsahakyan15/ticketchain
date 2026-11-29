@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Event, ScanResult } from "@/store/types";

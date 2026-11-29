@@ -1,4 +1,4 @@
-﻿import type { Profile, User } from "../types";
+import type { Profile, User } from "../types";
 import {
   address as newAddress,
   check,

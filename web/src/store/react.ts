@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { store } from "./index";
 export function useQuery<T>(
   query: () => Promise<T>,

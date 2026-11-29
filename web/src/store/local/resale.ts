@@ -1,4 +1,4 @@
-﻿import type { EventFilter, Hold, PaymentOptions } from "../types";
+import type { EventFilter, Hold, PaymentOptions } from "../types";
 import { salesOpen, validResalePrice } from "@/domain";
 import {
   check,

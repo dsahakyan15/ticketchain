@@ -1,4 +1,4 @@
-﻿import type { Hold, HoldInput, PaymentOptions, Quote, Tx } from "../types";
+import type { Hold, HoldInput, PaymentOptions, Quote, Tx } from "../types";
 import { amdToUsdc, applyDiscount, resale, salesOpen } from "@/domain";
 import {
   address,

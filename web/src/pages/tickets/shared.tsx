@@ -1,4 +1,4 @@
-﻿import type { Event, Ticket } from "@/store/types";
+import type { Event, Ticket } from "@/store/types";
 export const date = (value: number) => {
   const d = new Date(value + 4 * 3600000);
   const months = [

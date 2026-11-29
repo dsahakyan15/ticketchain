@@ -1,4 +1,4 @@
-﻿import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import { resale, resaleRange, salesOpen, validResalePrice } from "@/domain";

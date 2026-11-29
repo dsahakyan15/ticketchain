@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import { BarChart } from "@/components/charts";

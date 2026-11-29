@@ -1,4 +1,4 @@
-﻿import type { Profile } from "@/store/types";
+import type { Profile } from "@/store/types";
 export type { Profile } from "@/store/types";
 export interface GoogleProfile extends Profile {
   picture?: string;

@@ -1,4 +1,4 @@
-﻿import { getWallets } from "@wallet-standard/app";
+import { getWallets } from "@wallet-standard/app";
 import type { Wallet, WalletAccount } from "@wallet-standard/base";
 import type { User } from "@/store/types";
 export interface SolanaWallet {

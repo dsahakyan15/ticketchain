@@ -1,4 +1,4 @@
-﻿import { hashPin, signQr, windowIndex } from "@/domain";
+import { hashPin, signQr, windowIndex } from "@/domain";
 import { check, find, id, me, ownedTicket, type Context } from "./core";
 import type { Ticket } from "../types";
 export function qr(c: Context, t: Ticket) {

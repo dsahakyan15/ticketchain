@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { Event, EventDraft, Zone } from "@/store/types";
 import { breakdown } from "@/domain";
 import { amd, errorText } from "./shared";

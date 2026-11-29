@@ -1,4 +1,4 @@
-﻿import type { KycForm, Range, Role, TxFilter } from "../types";
+import type { KycForm, Range, Role, TxFilter } from "../types";
 import { check, find, id, me, type Context } from "./core";
 export function admin(c: Context) {
   return {

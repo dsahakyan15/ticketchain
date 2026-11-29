@@ -1,4 +1,4 @@
-﻿import { createLocalStore } from "./local";
+import { createLocalStore } from "./local";
 export const store = createLocalStore({
   storage: window.localStorage,
   sessionStorage: window.sessionStorage,

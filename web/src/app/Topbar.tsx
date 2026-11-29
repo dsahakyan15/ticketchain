@@ -1,4 +1,4 @@
-﻿import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useSession } from "@/store/react";
 import UserMenu from "./UserMenu";
 export default function Topbar({ toggle }: { toggle: () => void }) {

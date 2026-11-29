@@ -1,4 +1,4 @@
-﻿import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
 import EventForm from "./EventForm";
 export default function NewEventPage() {

@@ -1,4 +1,4 @@
-﻿import { store } from "@/store";
+import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import { windowIndex } from "@/domain";
 import QrImage from "@/components/QrImage";

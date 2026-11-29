@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import QRCode from "qrcode";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";

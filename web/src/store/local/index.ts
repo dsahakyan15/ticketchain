@@ -1,4 +1,4 @@
-﻿import type { Store } from "../types";
+import type { Store } from "../types";
 import type { State } from "../state";
 import { seed } from "../seed";
 import { type Context, journal, find } from "./core";

@@ -1,4 +1,4 @@
-﻿import type { Event, TicketStatus } from "@/store/types";
+import type { Event, TicketStatus } from "@/store/types";
 export const hasStarted = (e: Event, now: number) => now >= e.startsAt;
 export const hasEnded = (e: Event, now: number) => now >= e.endsAt;
 export const salesOpen = (e: Event, now: number) =>

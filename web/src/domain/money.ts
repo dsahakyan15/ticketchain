@@ -1,4 +1,4 @@
-﻿export const USDC_RATE = 390;
+export const USDC_RATE = 390;
 const roundUp = (v: number, digits: number) => {
   const mag = 10 ** (Math.floor(Math.log10(v)) - digits + 1);
   return Math.ceil(v / mag) * mag;

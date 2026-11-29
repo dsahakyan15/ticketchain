@@ -1,4 +1,4 @@
-﻿import {
+import {
   hashPin,
   parseQr,
   scanningOpen,

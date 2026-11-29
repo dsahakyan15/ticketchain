@@ -1,4 +1,4 @@
-﻿import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Charts, disposeChart, prepareChart } from "./engine";
 type ChartKind = Exclude<keyof typeof Charts, "ticks" | "fmt">;
 export interface ChartProps {

@@ -1,4 +1,4 @@
-﻿import {
+import {
   StoreError,
   type Event,
   type Role,

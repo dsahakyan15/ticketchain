@@ -1,4 +1,4 @@
-﻿import * as ed from "@noble/ed25519";
+import * as ed from "@noble/ed25519";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { PLATFORM_PRIVATE_KEY, PLATFORM_PUBLIC_KEY } from "./platformKey";

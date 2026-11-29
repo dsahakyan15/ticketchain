@@ -1,4 +1,4 @@
-﻿import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { createLocalStore, STORAGE_KEY } from "./index";
 import { hashPin, signQr, windowIndex } from "@/domain";
 import type { EventDraft, Store, Tx } from "../types";

@@ -1,4 +1,4 @@
-﻿import type { Stats } from "@/store/types";
+import type { Stats } from "@/store/types";
 export const amd = (n: number) => `${n.toLocaleString("hy-AM")} ֏`;
 export const shortDate = (n: number) => {
   const d = new Date(n);

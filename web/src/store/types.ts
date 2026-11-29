@@ -1,4 +1,4 @@
-﻿export type Role = "participant" | "organizer" | "controller" | "admin";
+export type Role = "participant" | "organizer" | "controller" | "admin";
 export interface Profile {
   email: string;
   name: string;

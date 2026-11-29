@@ -1,4 +1,4 @@
-﻿import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Layout from "./Layout";
 import RequireRole from "./RequireRole";
 import AuthLoginPage from "@/pages/auth/LoginPage";
