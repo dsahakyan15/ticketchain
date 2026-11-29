@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="hy" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TicketChain · NFT տոմսեր</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // тема до первой отрисовки: ?theme= для скриншотов, иначе выбор пользователя
+      (() => {
+        const q = new URLSearchParams(location.search).get("theme");
+        const t = q || localStorage.getItem("tc-theme") || "dark";
+        document.documentElement.dataset.theme =
+          t === "light" ? "light" : "dark";
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
