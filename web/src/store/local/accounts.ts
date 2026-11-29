@@ -50,6 +50,9 @@ export function accounts(c: Context) {
         totals.set(p.eventId, (totals.get(p.eventId) || 0) + p.amount / 390);
       return {
         ...userView(c, u),
+        ticketCount: c.s.tickets.filter(
+          (t) => t.ownerId === u.id && !t.refunded,
+        ).length,
         pendingPayouts: [...totals].map(([eventId, usdc]) => ({
           eventId,
           eventTitle: find(c.s.events, eventId).title,

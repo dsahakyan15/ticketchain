@@ -7,5 +7,6 @@ export const store = createLocalStore({
     .split(",")
     .filter(Boolean),
 });
+if (import.meta.hot) import.meta.hot.dispose(() => store.dispose());
 export type * from "./types";
 export { StoreError } from "./types";

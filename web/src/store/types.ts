@@ -111,6 +111,13 @@ export interface Ticket {
   boughtAt: number;
   refunded?: boolean;
 }
+export interface TicketView {
+  ticket: Ticket;
+  event: Event;
+  pass: Pick<OfflinePass, "active" | "blocked" | "guestName"> | null;
+  usedAt?: number;
+  qr?: string;
+}
 export interface Listing {
   id: string;
   ticketId: string;
@@ -324,6 +331,8 @@ export interface Store {
   pay(holdId: string, options?: PaymentOptions): Promise<Tx>;
   myTickets(): Promise<Ticket[]>;
   getTicket(id: string): Promise<Ticket>;
+  getTicketView(id: string): Promise<TicketView>;
+  getTicketViewByEmailToken(token: string): Promise<TicketView>;
   getQrPayload(ticketId: string): Promise<string>;
   getTicketByEmailToken(token: string): Promise<Ticket>;
   getQrPayloadByEmailToken(token: string): Promise<string>;

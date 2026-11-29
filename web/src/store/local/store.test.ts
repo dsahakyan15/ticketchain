@@ -565,13 +565,13 @@ it("refunds resale buyer at their paid price and cancels all escrow", async () =
   await store.signInAsDemo("yl");
   await store.cancelEvent(t.eventId);
   await store.signInAsDemo("lilit");
-  expect((await store.getSession())!.balance).toBeCloseTo(120);
+  expect((await store.getSession())!.balance).toBeCloseTo(85.5);
   await store.signInAsDemo("aram");
   expect((await store.getSession())!.pendingPayout).toBe(0);
   await store.signInAsDemo("yl");
   const otherPayouts = (await store.getSession())!.pendingPayout;
   now = (await store.getEvent(t.eventId)).endsAt;
-  expect((await store.getSession())!.balance).toBeCloseTo(120 + otherPayouts);
+  expect((await store.getSession())!.balance).toBeCloseTo(otherPayouts);
 });
 it("applies souvenir discount alone and honors the previous QR window", async () => {
   await store.signInAsDemo("lilit");

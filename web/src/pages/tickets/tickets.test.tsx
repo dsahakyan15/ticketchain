@@ -3,9 +3,12 @@ import QRCode from "qrcode";
 import jsQR from "jsqr";
 import { signQr } from "@/domain";
 import { secondsRemaining } from "@/components/Countdown";
-import { ticketState } from "./shared";
+import { ticketState, ticketCode } from "./shared";
 import type { Ticket, Event, OfflinePass } from "@/store/types";
 describe("ticket entry presentation", () => {
+  it("shows only a short uppercase ticket code", () => {
+    expect(ticketCode("TC-5e35e6fe-a97d-4321-abcd-123456789abc")).toBe("TC-5E35E6");
+  });
   const ticket = { status: "Active" } as Ticket,
     event = { endsAt: 20000, cancelled: false } as Event;
   it("prioritizes refunds, used tickets, event closure and pass locks", () => {

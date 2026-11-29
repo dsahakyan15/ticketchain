@@ -1,4 +1,4 @@
-import type { Event, Ticket, OfflinePass } from "@/store/types";
+import type { Event, Ticket, OfflinePass, TicketView } from "@/store/types";
 import {
   Button,
   Price,
@@ -49,7 +49,7 @@ export const message = (e: unknown) =>
 export function ticketState(
   t: Ticket,
   e: Event,
-  p: OfflinePass | null | undefined,
+  p: Pick<OfflinePass, "active" | "blocked"> | null | undefined,
   now: number,
 ) {
   if (t.refunded) return "Գումարը վերադարձված է";
@@ -100,7 +100,7 @@ export function TicketDetails({
         <Price amount={ticket.paid} />
       </dd>
       <dt>Տոմս</dt>
-      <dd>{ticket.id}</dd>
+      <dd>{ticketCode(ticket.id)}</dd>
     </dl>
   );
 }
@@ -139,4 +139,15 @@ export function EntryState({
       <h2>{label}</h2>
     </div>
   );
+}
+
+export const ticketCode = (id: string) =>
+  "TC-" + id.replace(/^TC-/i, "").slice(0, 6).toUpperCase();
+export function TicketStateDetails({ view }: { view: TicketView }) {
+  if (view.ticket.refunded)
+    return <p>Վերադարձված է {money(view.ticket.paid)}</p>;
+  if (view.ticket.status === "Burned")
+    return <p>Մուտք՝ {view.usedAt ? date(view.usedAt) : "—"}</p>;
+  if (view.pass?.active) return <p>{view.pass.guestName}</p>;
+  return null;
 }

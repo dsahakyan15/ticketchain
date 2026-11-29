@@ -7,6 +7,7 @@ import { PageHeader, Card, Button } from "@/components/ui";
 import LiveQr from "./LiveQr";
 import {
   TicketDetails,
+  TicketStateDetails,
   ticketState,
   EntryState,
   LoadingTicket,
@@ -15,11 +16,10 @@ export default function EmailTicketPage() {
   const { token = "" } = useParams(),
     now = useNow();
   const query = useQuery(async () => {
-    const ticket = await store.getTicketByEmailToken(token);
-    return { ticket, event: await store.getEvent(ticket.eventId), token };
+    return { ...(await store.getTicketViewByEmailToken(token)), token };
   }, [token, windowIndex(now)]);
   const data = query.data?.token === token ? query.data : undefined,
-    label = data ? ticketState(data.ticket, data.event, null, now) : "";
+    label = data ? ticketState(data.ticket, data.event, data.pass, now) : "";
   return (
     <main className="r04-public">
       <Link className="r04-link" to="/">
@@ -32,11 +32,14 @@ export default function EmailTicketPage() {
             label={
               query.error instanceof StoreError &&
               query.error.code === "EMAIL_TOKEN"
-                ? "Հղումն այլևս գործում չէ"
+                ? "Տոմսն այլևս ձերը չէ"
                 : "Տոմսը հնարավոր չէ բացել"
             }
           />
-          <Button onClick={query.refresh}>Կրկին փորձել</Button>
+          {!(
+            query.error instanceof StoreError &&
+            query.error.code === "EMAIL_TOKEN"
+          ) && <Button onClick={query.refresh}>Կրկին փորձել</Button>}
           <Link className="r04-link" to="/">
             Դիտել միջոցառումները →
           </Link>
@@ -45,17 +48,31 @@ export default function EmailTicketPage() {
         <LoadingTicket />
       ) : (
         <div className="r04-stack">
+          <p className="r04-status" aria-live="polite">
+            {label}
+          </p>
           <Card className="r04-ticket">
-            {label === "Հաստատված է" ? (
-              <LiveQr token={token} />
+            {data.qr ? (
+              <LiveQr value={data.qr} />
             ) : (
               <EntryState
                 label={label}
                 used={data.ticket.status === "Burned"}
               />
             )}
+            <TicketStateDetails view={data} />
           </Card>
+          {data.ticket.status === "Burned" && (
+            <Link className="r04-link" to="/souvenirs">
+              Դիտել հուշանվերը →
+            </Link>
+          )}
           <TicketDetails ticket={data.ticket} event={data.event} />
+          {(data.ticket.status === "Listed" || data.pass?.active) && (
+            <Link className="r04-link" to={"/tickets/" + data.ticket.id}>
+              Տոմսի գործողությունները →
+            </Link>
+          )}
         </div>
       )}
     </main>
