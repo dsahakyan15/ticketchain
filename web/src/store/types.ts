@@ -222,6 +222,9 @@ export interface ScanResult {
   at: number;
   guestName?: string;
   issueNo?: number;
+  place?: Seat;
+  category?: string;
+  attemptsRemaining?: number;
 }
 export interface Stats {
   sold: number;
