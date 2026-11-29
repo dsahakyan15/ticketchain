@@ -1,19 +1,35 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Event, Hold, Listing, User } from "@/store/types";
-import { resale, salesOpen } from "@/domain";
+import { moneyVisibility, salesOpen } from "@/domain";
 import { amd, errorText, seatLabel } from "@/components/resale/presentation";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  Field,
+  List,
+  ListRow,
+  PageHeader,
+  Price,
+  SegmentedControl,
+  Select,
+  Skeleton,
+  StickyActionBar,
+} from "@/components/ui";
 import ResaleCheckout from "./ResaleCheckout";
 import "./market.css";
 
 export default function MarketPage() {
   const session = useSession();
   const [eventId, setEventId] = useState("");
-  const [mine, setMine] = useState(false);
-  const [busy, setBusy] = useState("");
+  const [view, setView] = useState("all");
+  const [selected, setSelected] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [now, setNow] = useState(Date.now());
   const [checkout, setCheckout] = useState<{
     hold: Hold;
     listing: Listing;
@@ -25,208 +41,249 @@ export default function MarketPage() {
       store.listMarket(),
       store.listEvents(),
     ]);
-    return Promise.all(listings.map(async (listing) => ({
-      listing,
-      organizer: await store.getOrganizerName(events.find((e) => e.id === listing.eventId)!.organizerId),
-      event: events.find((e) => e.id === listing.eventId)!,
-    })));
+    return listings.flatMap((listing) => {
+      const event = events.find((e) => e.id === listing.eventId);
+      return event ? [{ listing, event }] : [];
+    });
   });
+  const tickets = useQuery(
+    () => (session.data ? store.myTickets() : Promise.resolve([])),
+    [session.data?.id],
+  );
   useEffect(() => {
-    const timer = setInterval(() => market.refresh(), 3000);
+    const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  async function buy(listing: Listing, event: Event) {
-    if (busy || !session.data) return;
-    setBusy(listing.id);
-    setError("");
-    try {
-      const user = await store.getSession();
-      if (!user) throw new Error("Գնելու համար մուտք գործեք։");
-      const hold = await store.holdListing(listing.id);
-      setCheckout({ hold, listing, event, user });
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy("");
-    }
-  }
   const rows =
     market.data?.filter(
-      ({ listing }) =>
-        (!eventId || listing.eventId === eventId) &&
-        (!mine || listing.sellerId === session.data?.id),
+      ({ listing, event }) =>
+        salesOpen(event, now) &&
+        (!eventId || event.id === eventId) &&
+        (view !== "mine" || listing.sellerId === session.data?.id),
     ) ?? [];
   const events = [
     ...new Map(market.data?.map(({ event }) => [event.id, event])).values(),
   ];
+  function blocked(event: Event) {
+    return (
+      (tickets.data?.filter((t) => t.eventId === event.id && !t.refunded)
+        .length ?? 0) >= event.limit
+    );
+  }
+  const choice = rows.find(
+    ({ listing, event }) =>
+      listing.id === selected &&
+      !listing.held &&
+      listing.sellerId !== session.data?.id &&
+      !blocked(event),
+  );
+  async function buy() {
+    if (!choice || busy || !session.data || session.data.needsOnboarding)
+      return;
+    setBusy(true);
+    setError("");
+    try {
+      const user = await store.getSession();
+      if (!user || user.id !== session.data.id)
+        throw new Error("Հաշիվը փոխվել է։ Կրկին փորձեք։");
+      const hold = await store.holdListing(choice.listing.id);
+      setCheckout({ hold, ...choice, user });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <>
-      <div className="title-row">
-        <div>
-          <h1>Երկրորդային շուկա</h1>
-          <p className="sub">
-            Վաճառողը ստանում է 93 %-ը միջոցառման ավարտից հետո։ {rows.length}{" "}
-            տոմս վաճառքում է։
-          </p>
-        </div>
-        <Link className="btn" to="/tickets">
-          Իմ տոմսերը
-        </Link>
+    <div className="resale-market">
+      <PageHeader
+        title="Երկրորդային շուկա"
+        description={`${rows.length} տոմս վաճառքում`}
+        action={<Link to="/tickets">Իմ տոմսերը</Link>}
+      />
+      <div className="resale-filters">
+        <Field label="Միջոցառում">
+          <Select
+            value={eventId}
+            onChange={(e) => {
+              setEventId(e.target.value);
+              setSelected("");
+              setError("");
+            }}
+          >
+            <option value="">Բոլոր միջոցառումները</option>
+            {events.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.title}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        {session.data && (
+          <SegmentedControl
+            label="Հայտարարություններ"
+            value={view}
+            onChange={(v) => {
+              setView(v);
+              setSelected("");
+            }}
+            options={[
+              { value: "all", label: "Բոլորը" },
+              { value: "mine", label: "Իմը" },
+            ]}
+          />
+        )}
       </div>
-      <div className="filters">
-        <label htmlFor="market-event">Միջոցառում</label>
-        <select
-          id="market-event"
-          className="input"
-          value={eventId}
-          onChange={(e) => setEventId(e.target.value)}
+      {market.loading && (
+        <div
+          role="status"
+          aria-label="Տոմսերը բեռնվում են"
+          className="resale-stack"
         >
-          <option value="">Բոլոր միջոցառումները</option>
-          {events.map((event) => (
-            <option key={event.id} value={event.id}>
-              {event.title}
-            </option>
+          {[1, 2, 3].map((n) => (
+            <Skeleton key={n} height={100} />
           ))}
-        </select>
-        <button
-          className="btn"
-          aria-pressed={mine}
-          disabled={!session.data}
-          onClick={() => setMine(!mine)}
-        >
-          Իմ հայտարարությունները
-        </button>
-      </div>
-      <section className="panel" aria-label="Վաճառքի հայտարարություններ">
-        {market.loading && (
-          <p role="status">Հայտարարությունները բեռնվում են…</p>
-        )}
-        {market.error && (
-          <p role="alert">
-            {errorText(market.error)}{" "}
-            <button className="btn" onClick={() => market.refresh()}>
-              Կրկին փորձել
-            </button>
-          </p>
-        )}
-        {error && (
-          <p role="alert" className="notice">
-            {error}
-          </p>
-        )}
-        {!market.loading && !rows.length && (
-          <div className="empty">
-            <p>
-              {mine
-                ? "Դուք վաճառքի ակտիվ հայտարարություն չունեք։"
-                : "Այս պահին վաճառքի տոմսեր չկան։"}
-            </p>
-            <Link to="/tickets">Տոմս դնել վաճառքի</Link>
-          </div>
-        )}
-        {!!rows.length && (
-          <div className="table-wrap">
-            <table className="market-table">
-              <thead>
-                <tr>
-                  <th>Միջոցառում</th>
-                  <th>Տեղ</th>
-                  <th className="n">Գին</th>
-                  <th className="n">Վաճառողը կստանա · 93 %</th>
-                  <th className="n">Հարթակ · 7 %</th>
-                  <th>Գործողություն</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(({ listing, event, organizer }) => {
-                  const group = event.groups.find(
-                    (g) => g.id === listing.place.groupId,
-                  );
-                  const own = listing.sellerId === session.data?.id;
-                  const split = resale(listing.price);
-                  return (
-                    <tr key={listing.id}>
-                      <td>
-                        <Link to={`/events/${event.id}`}>
-                          <b>{event.title}</b>
-                          <span className="sub">{organizer}</span>
-                        </Link>
-                        <span className="sub">
-                          {new Date(event.startsAt).toLocaleString("hy-AM", {
-                            timeZone: "Asia/Yerevan",
-                          })}
-                        </span>
-                        {own && <span className="pill">Դուք</span>}
-                      </td>
-                      <td>
-                        {seatLabel(
-                          listing.place,
-                          group?.name ?? listing.place.groupId,
-                        )}
-                      </td>
-                      <td className="n" data-label="Վերավաճառքի գին">
-                        <b>{amd(listing.price)}</b>
-                        <span className="sub">
-                          Առաջնային վերջնական գին՝{" "}
-                          {group ? amd(group.price) : "—"}
-                        </span>
-                      </td>
-                      <td className="n" data-label="Վաճառողը կստանա · 93 %">
-                        {amd(split.seller)}
-                      </td>
-                      <td className="n" data-label="Հարթակ · 7 %">
-                        {amd(split.fee)}
-                      </td>
-                      <td>
-                        {own ? (
-                          <Link
-                            className="btn"
-                            to={`/tickets/${listing.ticketId}`}
-                          >
-                            Կառավարել
-                          </Link>
-                        ) : listing.held ? (
-                          <span className="pill warn">Ամրագրված է</span>
-                        ) : !session.data ? (
-                          <Link className="btn" to="/login">
-                            Մուտք գործել
-                          </Link>
-                        ) : (
-                          <button
-                            className="btn primary"
-                            disabled={
-                              !!busy ||
-                              !!checkout ||
-                              !salesOpen(event, Date.now())
-                            }
-                            onClick={() => void buy(listing, event)}
-                          >
-                            {busy === listing.id ? "Ամրագրվում է…" : "Գնել"}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-      <p className="faint">
-        Գինը չի կարող գերազանցել առաջնային վերջնական գինը 10 000 ֏-ից ավելի։
-        Հարթակը պահում է 7 %-ը՝ ներառյալ ցանցի վճարը։ Գնելուց հետո վաճառողի
-        Email հղումը դառնում է անվավեր։ Վերավաճառքը փակվում է միջոցառման սկզբին։
-      </p>
+        </div>
+      )}
+      {market.error && (
+        <div role="alert">
+          <p>{errorText(market.error)}</p>
+          <Button onClick={market.refresh}>Կրկին փորձել</Button>
+        </div>
+      )}
+      {!market.loading && !market.error && !rows.length && (
+        <EmptyState
+          title={
+            view === "mine"
+              ? "Վաճառքի հայտարարություն չունեք։"
+              : "Այս պահին վաճառքի տոմսեր չկան։"
+          }
+          action={
+            eventId || view === "mine" ? (
+              <Button
+                onClick={() => {
+                  setEventId("");
+                  setView("all");
+                }}
+              >
+                Ցույց տալ բոլորը
+              </Button>
+            ) : (
+              <Link to="/">Գտնել միջոցառում</Link>
+            )
+          }
+        />
+      )}
+      <List className="resale-list">
+        {rows.map(({ listing, event }) => {
+          const group = event.groups.find(
+            (g) => g.id === listing.place.groupId,
+          );
+          const own = listing.sellerId === session.data?.id;
+          const difference = listing.price - (group?.price ?? listing.price);
+          const comparison =
+            difference === 0
+              ? "Առաջնային գնով"
+              : `${amd(Math.abs(difference))} ${difference < 0 ? "ցածր" : "բարձր"} առաջնայինից`;
+          return (
+            <ListRow
+              key={listing.id}
+              className={
+                selected === listing.id
+                  ? "resale-row is-selected"
+                  : "resale-row"
+              }
+              trailing={
+                <div className="resale-trailing">
+                  <div className="resale-price">
+                    {moneyVisibility("participant").finalPrice && (
+                      <Price amount={listing.price} />
+                    )}
+                    <span>{comparison}</span>
+                  </div>
+                  {own ? (
+                    <Link to={`/tickets/${listing.ticketId}`}>Կառավարել</Link>
+                  ) : listing.held ? (
+                    <Badge tone="warning">Ամրագրված է</Badge>
+                  ) : !session.data ? (
+                    <Link to="/login" state={{ from: "/market" }}>
+                      Մուտք գործել
+                    </Link>
+                  ) : session.data.needsOnboarding ? (
+                    <Link to="/onboarding" state={{ from: "/market" }}>
+                      Լրացնել տվյալները
+                    </Link>
+                  ) : blocked(event) ? (
+                    <Badge>Լիմիտը լրացած է</Badge>
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      aria-pressed={selected === listing.id}
+                      disabled={
+                        busy || !!checkout || tickets.loading || !!tickets.error
+                      }
+                      onClick={() => {
+                        setSelected(listing.id);
+                        setError("");
+                      }}
+                    >
+                      {selected === listing.id ? "Ընտրված է" : "Ընտրել"}
+                    </Button>
+                  )}
+                </div>
+              }
+            >
+              <div className="resale-identity">
+                <Link to={`/events/${event.id}`}>
+                  <strong>{event.title}</strong>
+                </Link>
+                <span>
+                  {seatLabel(
+                    listing.place,
+                    group?.name ?? listing.place.groupId,
+                  )}
+                </span>
+                <span className="resale-meta">
+                  {new Date(event.startsAt).toLocaleString("hy-AM", {
+                    timeZone: "Asia/Yerevan",
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}{" "}
+                  · {event.venue}
+                </span>
+                {own && <Badge>Ձեր հայտարարությունը</Badge>}
+              </div>
+            </ListRow>
+          );
+        })}
+      </List>
+      {tickets.error && (
+        <p role="alert">
+          {errorText(tickets.error)}{" "}
+          <Button onClick={tickets.refresh}>Կրկին փորձել</Button>
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {choice && !checkout && (
+        <StickyActionBar>
+          <Price amount={choice.listing.price} />
+          <Button variant="primary" loading={busy} onClick={() => void buy()}>
+            Գնել տոմսը
+          </Button>
+        </StickyActionBar>
+      )}
       {checkout && (
         <ResaleCheckout
           {...checkout}
           close={() => {
             setCheckout(undefined);
+            setSelected("");
             market.refresh();
           }}
         />
       )}
-    </>
+    </div>
   );
 }
