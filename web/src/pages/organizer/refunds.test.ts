@@ -15,6 +15,25 @@ it("quotes current-owner payments, excludes refunded tickets and requires owners
     count: current.length,
     amount: current.reduce((n, t) => n + t.paid, 0),
   });
+  const quoted = api.eventRefundSummary(e.id);
+  const balanceBefore = s.users.reduce((sum, u) => sum + u.balance, 0);
+  api.cancelEvent(e.id);
+  expect(api.eventRefundSummary(e.id)).toEqual({ count: 0, amount: 0 });
+  expect(
+    (s.users.reduce((sum, u) => sum + u.balance, 0) - balanceBefore) * 390,
+  ).toBeCloseTo(quoted.amount);
+  expect(
+    s.mails.filter(
+      (m) =>
+        m.subject.includes("Չեղարկված է") &&
+        current.some((t) => t.id === m.ticketId),
+    ),
+  ).toHaveLength(quoted.count);
+  expect(
+    s.mails.find(
+      (m) => m.ticketId === tickets[0].id && m.subject.includes("Չեղարկված է"),
+    ),
+  ).toMatchObject({ userId: tickets[0].ownerId, token: "" });
   s.sessionId = "aram";
   expect(() => api.eventRefundSummary(e.id)).toThrow();
 });

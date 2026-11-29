@@ -142,6 +142,15 @@ export function events(c: Context) {
         t.refunded = true;
         if (t.status === "Listed") t.status = "Active";
         journal(c, "Refund", t.ownerId, t.paid, key);
+        c.s.mails.push({
+          id: id(),
+          userId: t.ownerId,
+          ticketId: t.id,
+          token: "",
+          read: false,
+          subject: `${e.title} · Չեղարկված է։ Վերադարձված է ${t.paid.toLocaleString("hy-AM")} ֏։`,
+          createdAt: c.now(),
+        });
       }
       c.s.listings
         .filter((l) => l.eventId === key)
