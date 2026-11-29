@@ -101,6 +101,7 @@
   .viewfinder.gate-viewfinder .frame {
     width: 210px;
     height: 210px;
+    transform: translateY(-20px);
   }
   .gate-viewfinder .hint {
     padding: 0 12px;
