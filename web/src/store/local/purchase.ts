@@ -1,0 +1,331 @@
+﻿import type { Hold, HoldInput, PaymentOptions, Quote, Tx } from "../types";
+import { amdToUsdc, applyDiscount, resale, salesOpen } from "@/domain";
+import {
+  address,
+  allSeats,
+  check,
+  find,
+  id,
+  journal,
+  me,
+  sameSeat,
+  type Context,
+} from "./core";
+export function ownHold(c: Context, key: string) {
+  const h = find(c.s.holds, key);
+  check(h.userId === me(c).id, "FORBIDDEN");
+  return h;
+}
+export function assertLimit(
+  c: Context,
+  userId: string,
+  eventId: string,
+  qty: number,
+  exclude?: string,
+) {
+  const e = find(c.s.events, eventId);
+  const owned = c.s.tickets.filter(
+    (t) => t.ownerId === userId && t.eventId === eventId && !t.refunded,
+  ).length;
+  const held = c.s.holds
+    .filter(
+      (h) =>
+        h.userId === userId &&
+        h.eventId === eventId &&
+        h.status === "Active" &&
+        h.id !== exclude,
+    )
+    .reduce((n, h) => n + h.seats.length, 0);
+  check(owned + held + qty <= e.limit, "LIMIT", "Տոմսերի լիմիտը գերազանցված է");
+}
+export function makeQuote(
+  c: Context,
+  h: Hold,
+  options: PaymentOptions = {},
+): Quote {
+  const e = find(c.s.events, h.eventId);
+  check(
+    h.status === "Active" && h.expiresAt > c.now(),
+    "HOLD_EXPIRED",
+    "Ամրագրման ժամկետը լրացել է",
+  );
+  check(salesOpen(e, c.now()), "SALES_CLOSED");
+  if (h.listingId) {
+    check(!options.promoCode && !options.souvenirId, "DISCOUNT_RESALE");
+    const l = find(c.s.listings, h.listingId);
+    check(l.active, "LISTING_CLOSED");
+    return {
+      holdId: h.id,
+      final: l.price,
+      face: resale(l.price).seller,
+      platform: resale(l.price).fee,
+      fee: 0,
+      discount: 0,
+      usdc: amdToUsdc(l.price),
+    };
+  }
+  check(
+    !(options.promoCode && options.souvenirId),
+    "DISCOUNT_STACK",
+    "Զեղչերը չեն գումարվում",
+  );
+  let pct = 0,
+    promoId: string | undefined;
+  if (options.promoCode) {
+    const p = c.s.promos.find(
+      (p) =>
+        p.eventId === e.id &&
+        p.code === options.promoCode!.trim().toUpperCase(),
+    );
+    check(p && p.used + h.seats.length <= p.limit, "PROMO_INVALID");
+    pct = p.pct;
+    promoId = p.id;
+  }
+  if (options.souvenirId) {
+    const s = find(c.s.souvenirs, options.souvenirId);
+    check(
+      s.ownerId === h.userId && s.organizerId === e.organizerId,
+      "SOUVENIR",
+    );
+    pct = e.souvenirDiscount;
+  }
+  const q: Quote = {
+    holdId: h.id,
+    final: 0,
+    face: 0,
+    platform: 0,
+    fee: 0,
+    discount: 0,
+    usdc: 0,
+    promoId,
+  };
+  for (const s of h.seats) {
+    const b = applyDiscount(find(e.groups, s.groupId).price, pct);
+    check(b.face >= 0, "DISCOUNT");
+    q.final += b.final;
+    q.face += b.face;
+    q.platform += b.platform;
+    q.fee += b.fee;
+    q.discount += b.discount;
+  }
+  q.usdc = amdToUsdc(q.final);
+  return q;
+}
+export function beginPay(
+  c: Context,
+  key: string,
+  options: PaymentOptions = {},
+  listing = false,
+) {
+  const h = ownHold(c, key);
+  check(!!h.listingId === listing, "HOLD_KIND");
+  check(
+    !c.s.txs.some((t) => t.holdId === key && t.status === "Pending"),
+    "PAYMENT_PENDING",
+  );
+  const q = makeQuote(c, h, options);
+  const tx = journal(
+    c,
+    listing ? "Resale" : "Mint",
+    h.userId,
+    q.final,
+    h.eventId,
+  );
+  Object.assign(tx, {
+    status: "Pending",
+    settlesAt: c.now() + 1500,
+    holdId: h.id,
+    options,
+    quote: q,
+  });
+  return tx;
+}
+export function settle(c: Context, tx: Tx) {
+  const h = find(c.s.holds, tx.holdId!),
+    e = find(c.s.events, h.eventId),
+    u = find(c.s.users, tx.userId);
+  try {
+    const q = makeQuote(c, h, tx.options);
+    assertLimit(c, u.id, e.id, h.seats.length, h.id);
+    check(u.balance + 1e-9 >= q.usdc, "BALANCE", "Բավարար միջոցներ չկան");
+    check(
+      u.wallets[0].embedded || !!tx.options?.walletSignature,
+      "SIGNATURE",
+      "Դրամապանակի ստորագրությունը բացակայում է",
+    );
+    if (h.listingId) {
+      const l = find(c.s.listings, h.listingId),
+        t = find(c.s.tickets, l.ticketId);
+      check(
+        l.active && t.status === "Listed" && t.ownerId === l.sellerId,
+        "LISTING_CLOSED",
+      );
+      check(!c.s.passes.some((p) => p.ticketId === t.id && p.active), "FROZEN");
+      c.s.payouts.push({
+        id: id(),
+        eventId: e.id,
+        userId: l.sellerId,
+        amount: resale(l.price).seller,
+        status: "held",
+      });
+      l.active = false;
+      Object.assign(t, {
+        ownerId: u.id,
+        ownerAddress: u.wallets[0].address,
+        paid: l.price,
+        emailToken: id(),
+        status: "Active",
+        boughtAt: c.now(),
+      });
+      tx.ticketIds = [t.id];
+    } else {
+      for (const place of h.seats) {
+        check(
+          !c.s.tickets.some(
+            (t) =>
+              t.eventId === e.id && !t.refunded && sameSeat(t.place, place),
+          ),
+          "SEAT_TAKEN",
+        );
+      }
+      for (const place of h.seats) {
+        const price = find(e.groups, place.groupId).price,
+          t = {
+            id: "TC-" + id(),
+            eventId: e.id,
+            ownerId: u.id,
+            ownerAddress: u.wallets[0].address,
+            place,
+            status: "Active" as const,
+            mint: address(),
+            paid: 0,
+            originalPrice: price,
+            emailToken: id(),
+            boughtAt: c.now(),
+          }; // Allocate exact quoted per-seat prices, avoiding aggregate rounding.
+        const pct = tx.options?.promoCode
+          ? find(c.s.promos, q.promoId!).pct
+          : tx.options?.souvenirId
+            ? e.souvenirDiscount
+            : 0;
+        t.paid = applyDiscount(price, pct).final;
+        c.s.tickets.push(t);
+        tx.ticketIds.push(t.id);
+      }
+      c.s.payouts.push({
+        id: id(),
+        eventId: e.id,
+        userId: e.organizerId,
+        amount: q.face,
+        status: "held",
+      });
+      if (q.promoId) find(c.s.promos, q.promoId).used += h.seats.length;
+      e.firstSale = true;
+    }
+    u.balance -= q.usdc;
+    h.status = "Paid";
+    tx.status = "Success";
+    tx.quote = q;
+    for (const key of tx.ticketIds) {
+      const t = find(c.s.tickets, key);
+      c.s.mails.push({
+        id: id(),
+        userId: u.id,
+        ticketId: key,
+        subject: "Ձեր տոմսը · " + e.title,
+        token: t.emailToken,
+        read: false,
+        createdAt: c.now(),
+      });
+    }
+  } catch (err) {
+    tx.status = "Fail";
+    tx.error = err instanceof Error ? err.message : "Գործարքը ձախողվել է";
+    h.status = "Released";
+  }
+}
+export function purchase(c: Context) {
+  return {
+    createHold: (input: HoldInput) => {
+      const u = me(c),
+        e = find(c.s.events, input.eventId);
+      check(salesOpen(e, c.now()), "SALES_CLOSED");
+      check(
+        !c.s.holds.some((h) => h.userId === u.id && h.status === "Active"),
+        "ACTIVE_HOLD",
+      );
+      check(!!input.seats !== !!input.gaQty, "SELECTION");
+      const available = allSeats(e);
+      let seats = input.seats || [];
+      if (input.gaQty) {
+        check(
+          e.kind === "ga" &&
+            Number.isInteger(input.gaQty.qty) &&
+            input.gaQty.qty > 0,
+          "QUANTITY",
+        );
+        seats = available
+          .filter(
+            (s) =>
+              s.groupId === input.gaQty!.groupId &&
+              !c.s.tickets.some(
+                (t) =>
+                  t.eventId === e.id && !t.refunded && sameSeat(t.place, s),
+              ) &&
+              !c.s.holds.some(
+                (h) =>
+                  h.eventId === e.id &&
+                  h.status === "Active" &&
+                  h.seats.some((p) => sameSeat(p, s)),
+              ),
+          )
+          .slice(0, input.gaQty.qty);
+        check(seats.length === input.gaQty.qty, "CAPACITY");
+      } else check(e.kind === "seated", "SELECTION");
+      check(
+        seats.length > 0 &&
+          new Set(seats.map((s) => JSON.stringify(s))).size === seats.length,
+        "SELECTION",
+      );
+      for (const s of seats) {
+        check(
+          available.some((p) => sameSeat(p, s)),
+          "SEAT",
+        );
+        check(
+          !c.s.tickets.some(
+            (t) => t.eventId === e.id && !t.refunded && sameSeat(t.place, s),
+          ) &&
+            !c.s.holds.some(
+              (h) =>
+                h.eventId === e.id &&
+                h.status === "Active" &&
+                h.seats.some((p) => sameSeat(p, s)),
+            ),
+          "SEAT_TAKEN",
+          "Տեղն արդեն զբաղված է",
+        );
+      }
+      assertLimit(c, u.id, e.id, seats.length);
+      const h: Hold = {
+        id: id(),
+        userId: u.id,
+        eventId: e.id,
+        seats,
+        expiresAt: c.now() + 600000,
+        status: "Active",
+      };
+      c.s.holds.push(h);
+      return h;
+    },
+    getHold: (key: string) => ownHold(c, key),
+    releaseHold: (key: string) => {
+      const h = ownHold(c, key);
+      check(h.status !== "Paid", "HOLD_PAID");
+      h.status = "Released";
+    },
+    quote: (key: string, promoCode?: string, souvenirId?: string) =>
+      makeQuote(c, ownHold(c, key), { promoCode, souvenirId }),
+    pay: (key: string, options?: PaymentOptions) => beginPay(c, key, options),
+  };
+}

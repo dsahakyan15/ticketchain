@@ -1,0 +1,38 @@
+﻿import type {
+  Event,
+  Hold,
+  KycApplication,
+  Listing,
+  Mail,
+  OfflinePass,
+  Promo,
+  ScanResult,
+  Souvenir,
+  Ticket,
+  Tx,
+  User,
+} from "./types";
+export interface Payout {
+  id: string;
+  eventId: string;
+  userId: string;
+  amount: number;
+  status: "held" | "paid" | "cancelled";
+}
+export interface State {
+  version: 1;
+  sessionId: string | null;
+  users: User[];
+  events: Event[];
+  holds: Hold[];
+  tickets: Ticket[];
+  listings: Listing[];
+  passes: OfflinePass[];
+  souvenirs: Souvenir[];
+  promos: Promo[];
+  kyc: KycApplication[];
+  txs: Tx[];
+  mails: Mail[];
+  scans: ScanResult[];
+  payouts: Payout[];
+}

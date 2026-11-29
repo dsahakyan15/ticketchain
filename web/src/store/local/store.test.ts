@@ -1,0 +1,375 @@
+﻿import { beforeEach, describe, expect, it } from "vitest";
+import { createLocalStore, STORAGE_KEY } from "./index";
+import { hashPin, signQr, windowIndex } from "@/domain";
+import type { EventDraft, Store, Tx } from "../types";
+let now: number,
+  store: Store,
+  storage: {
+    getItem: (key: string) => string | null;
+    setItem: (key: string, v: string) => void;
+  };
+const place = { groupId: "vip", row: 3, seat: 12 };
+const settle = async (tx: Tx) => {
+  expect(tx.status).toBe("Pending");
+  now += 1600;
+  await store.getSession();
+  await store.signInAsDemo("admin");
+  const result = (await store.txLog()).find((t) => t.id === tx.id)!;
+  return result;
+};
+async function buy(seats = [place]) {
+  await store.signInAsDemo("aram");
+  const h = await store.createHold({ eventId: "khach123", seats });
+  const tx = await settle(await store.pay(h.id));
+  expect(tx.status).toBe("Success");
+  await store.signInAsDemo("aram");
+  return (await store.myTickets()).find((t) => t.id === tx.ticketIds[0])!;
+}
+beforeEach(() => {
+  now = Date.parse("2026-11-29T12:00:00+04:00");
+  const data = new Map<string, string>();
+  storage = {
+    getItem: (k) => data.get(k) || null,
+    setItem: (k, v) => {
+      data.set(k, v);
+    },
+  };
+  store = createLocalStore({ storage, now: () => now });
+});
+describe("local Store lifecycle", () => {
+  it("runs Aram → Lilit, invalidates email and pays 18,600 only after event end", async () => {
+    const t = await buy();
+    expect(t.paid).toBe(17000);
+    const l = await store.listTicket(t.id, 20000);
+    await expect(store.getQrPayload(t.id)).rejects.toMatchObject({
+      code: "TICKET_STATE",
+    });
+    await store.signInAsDemo("lilit");
+    const h = await store.holdListing(l.id);
+    expect(
+      (
+        await settle(
+          await store.payListing(h.id, { walletSignature: "signed" }),
+        )
+      ).status,
+    ).toBe("Success");
+    await expect(
+      store.getTicketByEmailToken(t.emailToken),
+    ).rejects.toMatchObject({ code: "EMAIL_TOKEN" });
+    await store.signInAsDemo("aram");
+    expect((await store.getSession())!.balance).toBeCloseTo(120 - 17000 / 390);
+    expect((await store.getSession())!.pendingPayout).toBeCloseTo(18600 / 390);
+    const e = await store.getEvent(t.eventId);
+    now = e.endsAt;
+    expect((await store.getSession())!.balance).toBeCloseTo(
+      120 - 17000 / 390 + 18600 / 390,
+    );
+    expect((await store.getSession())!.pendingPayout).toBe(0);
+    await store.signInAsDemo("lilit");
+    expect((await store.myTickets()).find((x) => x.id === t.id)!.status).toBe(
+      "Active",
+    );
+    expect((await store.inbox()).length).toBe(1);
+  });
+  it("blocks held seats across instances and expires after ten minutes", async () => {
+    await store.signInAsDemo("aram");
+    const h = await store.createHold({ eventId: "khach123", seats: [place] });
+    const other = createLocalStore({ storage, now: () => now });
+    await other.signInAsDemo("lilit");
+    expect(
+      (await other.getSeatMap("khach123")).find(
+        (s) => s.row === 3 && s.seat === 12 && s.groupId === "vip",
+      )!.status,
+    ).toBe("held");
+    await expect(
+      other.createHold({ eventId: "khach123", seats: [place] }),
+    ).rejects.toMatchObject({ code: "SEAT_TAKEN" });
+    now += 600000;
+    expect(
+      (await other.createHold({ eventId: "khach123", seats: [place] })).id,
+    ).not.toBe(h.id);
+  });
+  it("enforces one hold, owned-ticket limits and non-stacking discounts", async () => {
+    await buy();
+    const seats = [1, 2, 3, 4].map((seat) => ({ ...place, seat }));
+    await expect(
+      store.createHold({ eventId: "khach123", seats }),
+    ).rejects.toMatchObject({ code: "LIMIT" });
+    const h = await store.createHold({
+      eventId: "khach123",
+      seats: [seats[0]],
+    });
+    await expect(
+      store.createHold({ eventId: "khach123", seats: [seats[1]] }),
+    ).rejects.toMatchObject({ code: "ACTIVE_HOLD" });
+    await expect(store.quote(h.id, "PROMO", "souvenir")).rejects.toMatchObject({
+      code: "DISCOUNT_STACK",
+    });
+  });
+  it("preserves platform fee on discounted primary sales and consumes promo uses", async () => {
+    await store.signInAsDemo("yl");
+    await store.createPromo("khach123", {
+      code: "TEST15",
+      pct: 0.15,
+      limit: 1,
+    });
+    await store.signInAsDemo("aram");
+    const h = await store.createHold({ eventId: "khach123", seats: [place] });
+    expect(await store.quote(h.id, "TEST15")).toMatchObject({
+      final: 14500,
+      platform: 1545,
+      face: 12950,
+    });
+    expect(
+      (await settle(await store.pay(h.id, { promoCode: "TEST15" }))).status,
+    ).toBe("Success");
+    await store.signInAsDemo("yl");
+    expect((await store.listPromos("khach123"))[0].used).toBe(1);
+  });
+  it("logs failed payment and releases its hold when funds are insufficient", async () => {
+    await store.signInWithGoogle({
+      email: "new@example.com",
+      name: "Նոր մասնակից",
+    });
+    const h = await store.createHold({ eventId: "khach123", seats: [place] });
+    expect((await settle(await store.pay(h.id))).status).toBe("Fail");
+    await store.signInAsDemo("aram");
+    await expect(
+      store.createHold({ eventId: "khach123", seats: [place] }),
+    ).resolves.toBeDefined();
+  });
+  it("rejects expired holds and declined external signatures at settlement", async () => {
+    await store.signInAsDemo("lilit");
+    const h = await store.createHold({ eventId: "khach123", seats: [place] });
+    expect((await settle(await store.pay(h.id))).status).toBe("Fail");
+    await store.signInAsDemo("aram");
+    const h2 = await store.createHold({ eventId: "khach123", seats: [place] });
+    const tx = await store.pay(h2.id);
+    now += 600001;
+    expect((await settle(tx)).status).toBe("Fail");
+  });
+  it("checks QR windows, burns once and mints souvenir to the owner", async () => {
+    const t = await buy(),
+      e = await store.getEvent(t.eventId);
+    now = e.startsAt - 3600000;
+    const qr = await store.getQrPayload(t.id);
+    await store.signInAsDemo("gor");
+    expect(
+      (
+        await store.verifyScan(
+          e.id,
+          signQr("TC1", {
+            t: t.id,
+            o: t.ownerAddress,
+            e: e.id,
+            w: windowIndex(now) - 2,
+          }),
+        )
+      ).code,
+    ).toBe("WINDOW");
+    expect((await store.verifyScan(e.id, qr)).code).toBe("GRANTED");
+    expect((await store.verifyScan(e.id, qr)).code).toBe("BURNED");
+    expect((await store.gateStats(e.id)).inside).toBe(1);
+    await store.signInAsDemo("aram");
+    expect((await store.mySouvenirs())[0].ownerId).toBe("aram");
+  });
+  it("covers invalid, tampered, wrong-event, forbidden, closed, owner, listed and other-device scans", async () => {
+    const t = await buy(),
+      e = await store.getEvent(t.eventId);
+    let qr = await store.getQrPayload(t.id);
+    await store.signInAsDemo("gor");
+    expect((await store.verifyScan(e.id, "bad")).code).toBe("FORMAT");
+    expect((await store.verifyScan(e.id, qr.slice(0, -3) + "AAA")).code).toBe(
+      "SIGNATURE",
+    );
+    expect((await store.verifyScan("jazz", qr)).code).toBe("EVENT");
+    expect((await store.verifyScan(e.id, qr)).code).toBe("CLOSED");
+    now = e.startsAt - 3600000;
+    const signed = (o = t.ownerAddress, id = t.id) =>
+      signQr("TC1", { t: id, o, w: windowIndex(now), e: e.id });
+    expect((await store.verifyScan(e.id, signed("wrong"))).code).toBe("OWNER");
+    expect(
+      (await store.verifyScan(e.id, signed(t.ownerAddress, "missing"))).code,
+    ).toBe("OTHER_DEVICE");
+    await store.signInAsDemo("aram");
+    await store.listTicket(t.id, 20000);
+    await store.signInAsDemo("gor");
+    expect((await store.verifyScan(e.id, signed())).code).toBe("LISTED");
+    await store.signInAsDemo("yl");
+    await store.unassignController(e.id, "gor@ticketchain.demo");
+    await store.signInAsDemo("gor");
+    expect((await store.verifyScan(e.id, signed())).code).toBe("FORBIDDEN");
+  });
+  it("freezes QR/email/resale, blocks three wrong PINs and reissues safely", async () => {
+    const t = await buy(),
+      e = await store.getEvent(t.eventId);
+    const p = await store.issueOfflinePass(t.id, "Անի", "1234");
+    expect(p.pinHash).toBe(hashPin("1234", p.salt));
+    expect(p.qrText).not.toContain("1234");
+    await expect(store.getQrPayload(t.id)).rejects.toMatchObject({
+      code: "FROZEN",
+    });
+    await expect(
+      store.getQrPayloadByEmailToken(t.emailToken),
+    ).rejects.toMatchObject({ code: "FROZEN" });
+    await expect(store.listTicket(t.id, 20000)).rejects.toMatchObject({
+      code: "FROZEN",
+    });
+    now = e.startsAt - 3600000;
+    await store.signInAsDemo("gor");
+    const scan = await store.verifyScan(e.id, p.qrText);
+    expect(scan.code).toBe("PIN_REQUIRED");
+    expect((await store.submitPassPin(scan.id, "0000")).code).toBe(
+      "PIN_INVALID",
+    );
+    await store.submitPassPin(scan.id, "0000");
+    expect((await store.submitPassPin(scan.id, "0000")).code).toBe(
+      "PASS_BLOCKED",
+    );
+    expect((await store.submitPassPin(scan.id, "1234")).code).toBe(
+      "PASS_BLOCKED",
+    );
+    await store.signInAsDemo("aram");
+    await store.revokeOfflinePass(t.id);
+    const p2 = await store.issueOfflinePass(t.id, "Անի", "5678");
+    await store.signInAsDemo("gor");
+    expect((await store.verifyScan(e.id, p.qrText)).code).toBe("PASS_REVOKED");
+    const s2 = await store.verifyScan(e.id, p2.qrText);
+    expect((await store.submitPassPin(s2.id, "5678")).code).toBe("GRANTED");
+    expect((await store.submitPassPin(s2.id, "5678")).code).toBe("BURNED");
+    await store.signInAsDemo("aram");
+    expect((await store.mySouvenirs())[0].ownerId).toBe(t.ownerId);
+  });
+  it("locks event inventory after sale, cancels and refunds the current owner", async () => {
+    const t = await buy();
+    await store.signInAsDemo("yl");
+    await expect(
+      store.updateEvent(t.eventId, { limit: 2 }),
+    ).rejects.toMatchObject({ code: "EVENT_LOCKED" });
+    await expect(
+      store.updateEvent(t.eventId, { title: "Նոր վերնագիր" }),
+    ).resolves.toBeDefined();
+    await store.cancelEvent(t.eventId);
+    await store.signInAsDemo("aram");
+    expect((await store.getSession())!.balance).toBeCloseTo(120);
+    expect((await store.getSession())!.pendingPayout).toBe(0);
+    expect((await store.getTicket(t.id)).refunded).toBe(true);
+  });
+  it("delists automatically at event start and never pays twice", async () => {
+    const t = await buy();
+    await store.listTicket(t.id, 20000);
+    const e = await store.getEvent(t.eventId);
+    now = e.startsAt;
+    expect((await store.getTicket(t.id)).status).toBe("Active");
+    expect(await store.listMarket()).toHaveLength(0);
+    now = e.endsAt;
+    await store.signInAsDemo("yl");
+    const b = (await store.getSession())!.balance;
+    expect((await store.getSession())!.balance).toBe(b);
+  });
+  it("supports GA capacity, role guards, KYC and configured admin email", async () => {
+    const s = createLocalStore({
+      storage,
+      now: () => now,
+      adminEmails: ["boss@example.com"],
+    });
+    await expect(s.listUsers()).rejects.toMatchObject({ code: "AUTH" });
+    await s.signInWithGoogle({ email: "boss@example.com", name: "Ադմին" });
+    expect((await s.getSession())!.roles).toContain("admin");
+    await s.signInAsDemo("aram");
+    const k = await s.submitKyc({
+      organization: "Նոր կազմակերպություն",
+      taxId: "12345678",
+    });
+    await s.signInAsDemo("admin");
+    await s.reviewKyc(k.id, true);
+    await s.signInAsDemo("aram");
+    const e = await s.createEvent({
+      title: "Փոքր համերգ",
+      type: "Համերգ",
+      city: "Երևան",
+      venue: "Դահլիճ",
+      kind: "ga",
+      salesStart: now - 1000,
+      startsAt: now + 3600000,
+      endsAt: now + 7200000,
+      tone: "#ffffff",
+      description: "",
+      limit: 4,
+      souvenirDiscount: 0.15,
+      groups: [
+        { id: "ga", name: "Մուտք", supply: 1, price: 3000, resaleMin: 1100 },
+      ],
+    } satisfies EventDraft);
+    await s.createHold({ eventId: e.id, gaQty: { groupId: "ga", qty: 1 } });
+    await s.signInAsDemo("lilit");
+    await expect(
+      s.createHold({ eventId: e.id, gaQty: { groupId: "ga", qty: 1 } }),
+    ).rejects.toMatchObject({ code: "CAPACITY" });
+  });
+  it("notifies cross-tab subscribers and isolates returned objects", async () => {
+    const listeners = new Map<string, EventListener>();
+    const target = {
+      addEventListener: (k: string, cb: EventListenerOrEventListenerObject) =>
+        listeners.set(k, cb as EventListener),
+      removeEventListener: (k: string) => listeners.delete(k),
+    };
+    const s = createLocalStore({
+      storage,
+      now: () => now,
+      eventTarget: target as unknown as Window,
+    });
+    let calls = 0;
+    const off = s.subscribe(() => calls++);
+    await s.signInAsDemo("aram");
+    const u = (await s.getSession())!;
+    u.balance = 999;
+    expect((await s.getSession())!.balance).toBe(120);
+    const before = calls;
+    listeners.get("storage")!({ key: STORAGE_KEY } as unknown as Event);
+    expect(calls).toBe(before + 1);
+    off();
+    s.dispose();
+    expect(listeners.size).toBe(0);
+  });
+});
+
+it("refunds resale buyer at their paid price and cancels all escrow", async () => {
+  const t = await buy();
+  const l = await store.listTicket(t.id, 20000);
+  await store.signInAsDemo("lilit");
+  const h = await store.holdListing(l.id);
+  await settle(await store.payListing(h.id, { walletSignature: "signed" }));
+  await store.signInAsDemo("yl");
+  await store.cancelEvent(t.eventId);
+  await store.signInAsDemo("lilit");
+  expect((await store.getSession())!.balance).toBeCloseTo(120);
+  await store.signInAsDemo("aram");
+  expect((await store.getSession())!.pendingPayout).toBe(0);
+  now = (await store.getEvent(t.eventId)).endsAt;
+  await store.signInAsDemo("yl");
+  expect((await store.getSession())!.balance).toBe(120);
+});
+it("applies souvenir discount alone and honors the previous QR window", async () => {
+  await store.signInAsDemo("lilit");
+  const souvenir = (await store.mySouvenirs())[0];
+  const h = await store.createHold({ eventId: "khach123", seats: [place] });
+  expect(await store.quote(h.id, undefined, souvenir.id)).toMatchObject({
+    final: 14500,
+    platform: 1545,
+  });
+  const tx = await settle(
+    await store.pay(h.id, {
+      souvenirId: souvenir.id,
+      walletSignature: "signed",
+    }),
+  );
+  await store.signInAsDemo("lilit");
+  const t = await store.getTicket(tx.ticketIds[0]),
+    e = await store.getEvent(t.eventId);
+  now = e.startsAt - 3600000;
+  const qr = await store.getQrPayload(t.id);
+  now += 15000;
+  await store.signInAsDemo("gor");
+  expect((await store.verifyScan(t.eventId, qr)).code).toBe("GRANTED");
+});

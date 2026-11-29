@@ -1,0 +1,90 @@
+﻿import { hashPin, signQr, windowIndex } from "@/domain";
+import { check, find, id, me, ownedTicket, type Context } from "./core";
+import type { Ticket } from "../types";
+export function qr(c: Context, t: Ticket) {
+  check(
+    !t.refunded && t.status === "Active",
+    "TICKET_STATE",
+    "Տոմսի QR-ը սառեցված է",
+  );
+  check(
+    !c.s.passes.some((p) => p.ticketId === t.id && p.active),
+    "FROZEN",
+    "Օֆլայն անցաթուղթը սառեցրել է տոմսը",
+  );
+  return signQr("TC1", {
+    t: t.id,
+    o: t.ownerAddress,
+    w: windowIndex(c.now()),
+    e: t.eventId,
+  });
+}
+export function tickets(c: Context) {
+  const emailTicket = (token: string) => {
+    const t = c.s.tickets.find((t) => t.emailToken === token && !t.refunded);
+    check(t, "EMAIL_TOKEN", "Հղումն այլևս վավեր չէ");
+    return t;
+  };
+  return {
+    myTickets: () => c.s.tickets.filter((t) => t.ownerId === me(c).id),
+    getTicket: (key: string) => ownedTicket(c, key),
+    getQrPayload: (key: string) => qr(c, ownedTicket(c, key)),
+    getTicketByEmailToken: emailTicket,
+    getQrPayloadByEmailToken: (token: string) => qr(c, emailTicket(token)),
+    mySouvenirs: () => c.s.souvenirs.filter((s) => s.ownerId === me(c).id),
+    issueOfflinePass: (key: string, guestName: string, pin: string) => {
+      const t = ownedTicket(c, key),
+        e = find(c.s.events, t.eventId);
+      check(
+        t.status === "Active" &&
+          !t.refunded &&
+          !e.cancelled &&
+          c.now() < e.endsAt,
+        "TICKET_STATE",
+      );
+      check(
+        guestName.trim() && /^\d{4}$/.test(pin),
+        "PASS_INPUT",
+        "Մուտքագրեք հյուրի անունը և 4-նիշ PIN",
+      );
+      const old = c.s.passes.find((p) => p.ticketId === key);
+      check(!old?.active || old.blocked, "PASS_ACTIVE");
+      const issueNo = (old?.issueNo || 0) + 1,
+        salt = id();
+      const pass = {
+        ticketId: key,
+        guestName: guestName.trim(),
+        issueNo,
+        salt,
+        pinHash: hashPin(pin, salt),
+        attempts: 0,
+        active: true,
+        blocked: false,
+        qrText: signQr("TCP1", {
+          t: key,
+          g: guestName.trim(),
+          n: issueNo,
+          e: t.eventId,
+        }),
+      };
+      c.s.passes = c.s.passes.filter((p) => p.ticketId !== key);
+      c.s.passes.push(pass);
+      return pass;
+    },
+    revokeOfflinePass: (key: string) => {
+      ownedTicket(c, key);
+      const p = c.s.passes.find((p) => p.ticketId === key);
+      if (p) p.active = false;
+    },
+    getOfflinePass: (key: string) => {
+      ownedTicket(c, key);
+      return c.s.passes.find((p) => p.ticketId === key) || null;
+    },
+    inbox: () => c.s.mails.filter((m) => m.userId === me(c).id),
+    markRead: (key: string) => {
+      const m = find(c.s.mails, key);
+      check(m.userId === me(c).id, "FORBIDDEN");
+      m.read = true;
+    },
+  };
+}

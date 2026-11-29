@@ -1,0 +1,88 @@
+﻿import type { KycForm, Range, Role, TxFilter } from "../types";
+import { check, find, id, me, type Context } from "./core";
+export function admin(c: Context) {
+  return {
+    submitKyc: (form: KycForm) => {
+      const u = me(c);
+      check(
+        form.organization.trim() && /^\d{8}$/.test(form.taxId),
+        "KYC_INPUT",
+      );
+      check(
+        !c.s.kyc.some((k) => k.userId === u.id && k.status === "pending"),
+        "KYC_PENDING",
+      );
+      const k = {
+        ...form,
+        id: id(),
+        userId: u.id,
+        status: "pending" as const,
+        createdAt: c.now(),
+      };
+      c.s.kyc.push(k);
+      return k;
+    },
+    listKycApplications: () => {
+      me(c, "admin");
+      return c.s.kyc;
+    },
+    reviewKyc: (key: string, approve: boolean, note?: string) => {
+      me(c, "admin");
+      const k = find(c.s.kyc, key);
+      check(k.status === "pending", "KYC_REVIEWED");
+      k.status = approve ? "approved" : "rejected";
+      k.note = note;
+      const u = find(c.s.users, k.userId);
+      if (approve && !u.roles.includes("organizer")) u.roles.push("organizer");
+      return k;
+    },
+    listUsers: () => {
+      me(c, "admin");
+      return c.s.users;
+    },
+    setRole: (key: string, role: Role, enabled: boolean) => {
+      me(c, "admin");
+      const u = find(c.s.users, key);
+      check(role !== "participant" || enabled, "PARTICIPANT_REQUIRED");
+      u.roles = u.roles.filter((r) => r !== role);
+      if (enabled) u.roles.push(role);
+      return u;
+    },
+    txLog: (f: TxFilter = {}) => {
+      me(c, "admin");
+      return c.s.txs.filter(
+        (t) =>
+          (!f.status || t.status === f.status) &&
+          (!f.eventId || t.eventId === f.eventId) &&
+          (!f.userId || t.userId === f.userId) &&
+          (f.from === undefined || t.createdAt >= f.from) &&
+          (f.to === undefined || t.createdAt <= f.to),
+      );
+    },
+    platformRevenue: (range: Range = {}) => {
+      me(c, "admin");
+      const transactions = c.s.txs.filter(
+        (t) =>
+          t.status === "Success" &&
+          (t.kind === "Mint" || t.kind === "Resale") &&
+          (range.from === undefined || t.createdAt >= range.from) &&
+          (range.to === undefined || t.createdAt <= range.to) &&
+          !c.s.events.find((e) => e.id === t.eventId)?.cancelled,
+      );
+      const primary = transactions
+          .filter((t) => t.kind === "Mint")
+          .reduce((n, t) => n + (t.quote?.platform || 0), 0),
+        resale = transactions
+          .filter((t) => t.kind === "Resale")
+          .reduce((n, t) => n + (t.quote?.platform || 0), 0),
+        fees = transactions.reduce((n, t) => n + (t.quote?.fee || 0), 0);
+      return {
+        primary,
+        resale,
+        fees,
+        total: primary + resale + fees,
+        transactions,
+      };
+    },
+  };
+}
