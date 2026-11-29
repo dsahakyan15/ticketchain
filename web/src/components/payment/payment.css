@@ -1,0 +1,65 @@
+.payment-content {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+.payment-content p {
+  margin: 0;
+}
+.payment-notice {
+  color: var(--muted);
+}
+.payment-summary {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+}
+.payment-summary > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+.payment-summary dt {
+  color: var(--muted);
+}
+.payment-summary dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+.payment-summary > div:first-child dd {
+  font-size: var(--fs-section);
+}
+.payment-shortfall {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--raised);
+  border-radius: var(--radius-card);
+}
+.payment-error {
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+  overflow-wrap: anywhere;
+}
+.payment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+@media (max-width: 480px) {
+  .payment-summary > div {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .payment-summary dd {
+    text-align: left;
+  }
+  .payment-actions > button {
+    flex: 1 1 auto;
+  }
+}

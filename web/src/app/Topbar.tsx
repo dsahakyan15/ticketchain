@@ -1,5 +1,5 @@
 ﻿import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef } from "react";
 import { useSession } from "@/store/react";
 import type { User, Wallet } from "@/store/types";
@@ -98,19 +98,15 @@ export default function Topbar({
         />
       </form>
       <span className="spacer" />
-      {user && (
-        <div className="wallet">
-          <div className="addr">
-            {(user.balance > 0 ||
-              user.roles.length === 1 ||
-              !!user.ticketCount) && <Price amount={usdcToAmd(user.balance)} />}
-            {wallet && (
-              <small title={wallet.address}>
-                {wallet.address.slice(0, 4)}…{wallet.address.slice(-4)}
-              </small>
-            )}
-          </div>
-        </div>
+      {user && wallet && !wallet.embedded && (
+        <Link
+          className="user-balance"
+          to="/profile#top-up"
+          aria-label={`Փորձնական մնացորդ՝ ${usdcToAmd(user.balance)} դրամ։ Համալրել հաշիվը`}
+        >
+          <Price amount={usdcToAmd(user.balance)} />
+          <span>Փորձնական հաշիվ</span>
+        </Link>
       )}
       <UserMenu />
     </header>

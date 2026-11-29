@@ -2,10 +2,10 @@
 import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
-import { confirmPayment } from "@/auth/wallet";
+import PaymentDialog from "@/components/payment/PaymentDialog";
 import type { Event, Hold, Listing, User } from "@/store/types";
 import { moneyVisibility } from "@/domain";
-import { amd, errorText } from "@/components/resale/presentation";
+import { errorText } from "@/components/resale/presentation";
 import {
   Button,
   Dialog,
@@ -32,10 +32,11 @@ export default function ResaleCheckout({
 }) {
   const pending = useRef(false),
     releaseTimer = useRef<ReturnType<typeof setTimeout>>();
-  const [stage, setStage] = useState<
-    "review" | "signing" | "pending" | "success" | "fail"
-  >("review");
+  const [stage, setStage] = useState<"review" | "pending" | "success" | "fail">(
+    "review",
+  );
   const [error, setError] = useState("");
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
   const toast = useToast(),
     notified = useRef("");
@@ -90,127 +91,117 @@ export default function ResaleCheckout({
       });
     }
   }, [stage, toast]);
-  async function pay() {
-    if (stage !== "review" || !quote.data || pending.current) return;
-    pending.current = true;
-    setStage("signing");
-    try {
-      const signature = await confirmPayment(
-        user,
-        `Տոմս · ${amd(quote.data.final)} · ${hold.id}`,
-      );
-      const session = await store.getSession();
-      if (session?.id !== user.id)
-        throw new Error("Հաշիվը փոխվել է։ Կրկին մուտք գործեք։");
-      await store.payListing(hold.id, { walletSignature: signature });
-      setStage("pending");
-      current.refresh();
-    } catch (e) {
-      pending.current = false;
-      setError(errorText(e));
-      setStage("fail");
-      await store.releaseHold(hold.id).catch(() => {});
-    }
-  }
-  const locked = stage === "pending" || stage === "signing";
+  const locked = stage === "pending";
   function dismiss() {
-    if (!locked) close();
+    if (!locked && !paymentOpen) close();
   }
   return (
-    <Dialog open title="Տոմսի վճարում" onClose={dismiss}>
-      <div className="resale-checkout">
-        <p>{event.title}</p>
-        {stage !== "success" && stage !== "fail" && (
-          <>
-            <p role="timer" aria-label="Ամրագրման մնացած ժամանակը">
-              Մնացել է {Math.floor(remaining / 60)}:
-              {String(remaining % 60).padStart(2, "0")}
-            </p>
-            <ProgressBar
-              value={remaining}
-              max={600}
-              warning={remaining <= 60}
-              label={`Ամրագրում՝ ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`}
-            />
-            {quote.loading && <Skeleton height={44} />}
-            {stage === "review" && (
-              <StickyActionBar>
-                {moneyVisibility("participant").finalPrice && (
-                  <Price amount={listing.price} />
-                )}
-                <Button
-                  variant="primary"
-                  disabled={
-                    !quote.data ||
-                    !!quote.error ||
-                    !!current.error ||
-                    remaining === 0
-                  }
-                  onClick={() => void pay()}
+    <>
+      <Dialog open title="Տոմսի վճարում" onClose={dismiss}>
+        <div className="resale-checkout">
+          <p>{event.title}</p>
+          {stage !== "success" && stage !== "fail" && (
+            <>
+              <p role="timer" aria-label="Ամրագրման մնացած ժամանակը">
+                Մնացել է {Math.floor(remaining / 60)}:
+                {String(remaining % 60).padStart(2, "0")}
+              </p>
+              <ProgressBar
+                value={remaining}
+                max={600}
+                warning={remaining <= 60}
+                label={`Ամրագրում՝ ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`}
+              />
+              {quote.loading && <Skeleton height={44} />}
+              {stage === "review" && (
+                <StickyActionBar>
+                  {moneyVisibility("participant").finalPrice && (
+                    <Price amount={listing.price} />
+                  )}
+                  <Button
+                    variant="primary"
+                    disabled={
+                      !quote.data ||
+                      !!quote.error ||
+                      !!current.error ||
+                      remaining === 0
+                    }
+                    onClick={() => setPaymentOpen(true)}
+                  >
+                    Հաստատել և վճարել
+                  </Button>
+                </StickyActionBar>
+              )}
+              {locked && (
+                <div
+                  className="resale-outcome ui-crossfade"
+                  key={stage}
+                  role="status"
                 >
-                  Հաստատել և վճարել
-                </Button>
-              </StickyActionBar>
-            )}
-            {locked && (
-              <div
-                className="resale-outcome ui-crossfade"
-                key={stage}
-                role="status"
-              >
-                <Skeleton width={64} height={8} />
-                <strong>
-                  {stage === "signing"
-                    ? "Հաստատեք դրամապանակում"
-                    : "Վճարումն ընթացքում է"}
-                </strong>
-              </div>
-            )}
-          </>
-        )}
-        {(stage === "success" || stage === "fail") && (
-          <div
-            className="resale-outcome ui-crossfade"
-            role={stage === "fail" ? "alert" : "status"}
-          >
-            <ResultMark success={stage === "success"} />
-            <strong>
-              {stage === "success"
-                ? "Տոմսը հաստատված է"
-                : "Վճարումը չի կատարվել"}
-            </strong>
-            {stage === "success" ? (
-              <>
-                <Link to={`/tickets/${listing.ticketId}`}>Բացել տոմսը</Link>
-                <Link to="/inbox">Նամակներ</Link>
-              </>
-            ) : (
-              <>
-                <p>{error}</p>
-                <Button onClick={dismiss}>Վերադառնալ շուկա</Button>
-                <Link to="/profile">Լիցքավորել հաշվեկշիռը</Link>
-              </>
-            )}
-          </div>
-        )}
-        {quote.error && stage === "review" && (
-          <p role="alert">
-            {errorText(quote.error)}{" "}
-            <Button onClick={quote.refresh}>Կրկին փորձել</Button>
-          </p>
-        )}
-        {current.error && (
-          <p role="alert">
-            {errorText(current.error)}{" "}
-            <Button onClick={current.refresh}>Կրկին փորձել</Button>
-          </p>
-        )}
-        {stage === "review" && (
-          <Button variant="ghost" onClick={dismiss}>
-            Չեղարկել ամրագրումը
-          </Button>
-        )}
-      </div>
-    </Dialog>
+                  <Skeleton width={64} height={8} />
+                  <strong>Վճարումն ընթացքում է</strong>
+                </div>
+              )}
+            </>
+          )}
+          {(stage === "success" || stage === "fail") && (
+            <div
+              className="resale-outcome ui-crossfade"
+              role={stage === "fail" ? "alert" : "status"}
+            >
+              <ResultMark success={stage === "success"} />
+              <strong>
+                {stage === "success"
+                  ? "Տոմսը հաստատված է"
+                  : "Վճարումը չի կատարվել"}
+              </strong>
+              {stage === "success" ? (
+                <>
+                  <Link to={`/tickets/${listing.ticketId}`}>Բացել տոմսը</Link>
+                  <Link to="/inbox">Նամակներ</Link>
+                </>
+              ) : (
+                <>
+                  <p>{error}</p>
+                  <Button onClick={dismiss}>Վերադառնալ շուկա</Button>
+                  <Link to="/profile">Լիցքավորել հաշվեկշիռը</Link>
+                </>
+              )}
+            </div>
+          )}
+          {quote.error && stage === "review" && (
+            <p role="alert">
+              {errorText(quote.error)}{" "}
+              <Button onClick={quote.refresh}>Կրկին փորձել</Button>
+            </p>
+          )}
+          {current.error && (
+            <p role="alert">
+              {errorText(current.error)}{" "}
+              <Button onClick={current.refresh}>Կրկին փորձել</Button>
+            </p>
+          )}
+          {stage === "review" && (
+            <Button variant="ghost" onClick={dismiss}>
+              Չեղարկել ամրագրումը
+            </Button>
+          )}
+        </div>
+      </Dialog>
+      {paymentOpen && quote.data && stage === "review" && remaining > 0 && (
+        <PaymentDialog
+          quote={quote.data}
+          userId={user.id}
+          resale
+          onClose={() => setPaymentOpen(false)}
+          onPaid={() => {
+            pending.current = true;
+            setStage("pending");
+            setPaymentOpen(false);
+            current.refresh();
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -17,7 +17,6 @@ import {
   Input,
   Price,
   Skeleton,
-  StickyActionBar,
   useToast,
 } from "@/components/ui";
 import { amd, errorText } from "./presentation";
@@ -199,12 +198,12 @@ export default function ListTicketPanel({ ticketId }: ListTicketPanelProps) {
                 միջոցառման ավարտից հետո։
               </p>
             )}
-            <StickyActionBar>
+            <div className="resale-sell-actions">
               <Price amount={valid ? Number(price) : 0} />
               <Button type="submit" variant="primary">
                 Դնել վաճառքի
               </Button>
-            </StickyActionBar>
+            </div>
           </form>
         ))}
       {error && data?.ticket.status === "Listed" && <p role="alert">{error}</p>}

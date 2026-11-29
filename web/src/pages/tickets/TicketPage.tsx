@@ -30,6 +30,7 @@ export default function TicketPage() {
     now = useNow(),
     toast = useToast();
   const [actions, setActions] = useState(false),
+    [resaleOpen, setResaleOpen] = useState(false),
     [fallback, setFallback] = useState(false);
   const query = useQuery(async () => {
     return store.getTicketView(id);
@@ -58,6 +59,7 @@ export default function TicketPage() {
       !ticket.refunded &&
       !event.cancelled &&
       now < event.endsAt;
+  const resaleAvailable = available && now < event.startsAt && !pass?.active;
   const url = new URL("/t/" + ticket.emailToken, window.location.origin).href;
   async function copy() {
     try {
@@ -94,6 +96,11 @@ export default function TicketPage() {
         </Card>
         <div className="r04-stack">
           <TicketDetails ticket={ticket} event={event} />
+          {available && pass?.active && now < event.startsAt && (
+            <p className="r04-meta">
+              Վերավաճառքի համար նախ հետ կանչեք օֆլայն անցաթուղթը։
+            </p>
+          )}
           {ticket.status === "Listed" &&
             !event.cancelled &&
             now < event.startsAt && (
@@ -123,13 +130,29 @@ export default function TicketPage() {
           )}
           {(available || ticket.status === "Listed") && (
             <StickyActionBar>
-              <Button variant="secondary" onClick={() => setActions(true)}>
-                Տոմսի գործողությունները
+              {resaleAvailable && (
+                <Button variant="primary" onClick={() => setResaleOpen(true)}>
+                  Դնել վաճառքի
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                aria-label="Տոմսի գործողությունները"
+                onClick={() => setActions(true)}
+              >
+                {resaleAvailable ? "Ավելին" : "Տոմսի գործողությունները"}
               </Button>
             </StickyActionBar>
           )}
         </div>
       </div>
+      <Dialog
+        open={resaleOpen && resaleAvailable}
+        onClose={() => setResaleOpen(false)}
+        title="Տոմսի վերավաճառք"
+      >
+        {resaleOpen && resaleAvailable && <ListTicketPanel ticketId={id} />}
+      </Dialog>
       <Dialog
         open={actions}
         onClose={() => setActions(false)}
@@ -156,14 +179,7 @@ export default function TicketPage() {
               event={event}
               now={now}
             />
-          )}{" "}
-          {!ticket.refunded &&
-            !event.cancelled &&
-            now < event.startsAt &&
-            !pass?.active &&
-            ticket.status !== "Burned" && (
-              <ListTicketPanel ticketId={id} />
-            )}{" "}
+          )}
           {!available && ticket.status !== "Listed" && <p>{label}</p>}
         </div>
       </Dialog>

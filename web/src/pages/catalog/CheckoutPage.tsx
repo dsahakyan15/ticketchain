@@ -14,10 +14,9 @@ import {
   StickyActionBar,
   useToast,
 } from "@/components/ui";
-import { confirmPayment } from "@/auth/wallet";
+import PaymentDialog from "@/components/payment/PaymentDialog";
 import {
   PageLoading,
-  money,
   place,
   PriceLines,
   QueryError,
@@ -37,10 +36,9 @@ function CheckoutContent({ holdId }: { holdId: string }) {
   const [promo, setPromo] = useState("");
   const [applied, setApplied] = useState("");
   const [perk, setPerk] = useState(true);
-  const [signing, setSigning] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const [tx, setTx] = useState<Tx>();
   const [error, setError] = useState<Error>();
-  const busy = useRef(false);
   const lastNotified = useRef("");
   useEffect(() => {
     if (!tx || tx.status === "Pending" || lastNotified.current === tx.id)
@@ -152,36 +150,6 @@ function CheckoutContent({ holdId }: { holdId: string }) {
     );
     return () => clearTimeout(timer);
   }, [expired, data?.event.id, navigate]);
-  async function pay() {
-    if (!user || !data || busy.current) return;
-    busy.current = true;
-    setSigning(true);
-    setError(undefined);
-    try {
-      const fresh = await store.quote(holdId, applied || undefined, souvenirId);
-      if (!quote.data || fresh.final !== quote.data.final)
-        throw new Error("Գինը փոխվել է։ Կրկին ընտրեք տեղերը։");
-      const walletSignature = await confirmPayment(
-        user,
-        `TicketChain · Ամրագրում ${holdId} · ${money(fresh.final)} · ${fresh.usdc.toFixed(6)} USDC`,
-      );
-      setTx(
-        await store.pay(holdId, {
-          promoCode: applied || undefined,
-          souvenirId,
-          walletSignature,
-        }),
-      );
-    } catch (err) {
-      setError(err as Error);
-      toast({ message: (err as Error).message, tone: "negative" });
-      await store.releaseHold(holdId).catch(() => {});
-      query.refresh();
-    } finally {
-      busy.current = false;
-      setSigning(false);
-    }
-  }
   if (!data)
     return query.error ? (
       <QueryError error={query.error} retry={query.refresh} />
@@ -295,7 +263,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
                 <input
                   type="checkbox"
                   checked={perk && !applied}
-                  disabled={signing}
+                  disabled={paymentOpen}
                   onChange={(e) => {
                     setPerk(e.target.checked);
                     setApplied("");
@@ -316,10 +284,10 @@ function CheckoutContent({ holdId }: { holdId: string }) {
                 aria-label="Պրոմոկոդ"
                 placeholder="Պրոմոկոդ"
                 value={promo}
-                disabled={signing}
+                disabled={paymentOpen}
                 onChange={(e) => setPromo(e.target.value)}
               />
-              <Button type="submit" disabled={signing || !promo.trim()}>
+              <Button type="submit" disabled={paymentOpen || !promo.trim()}>
                 Կիրառել
               </Button>
             </form>
@@ -327,7 +295,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
               <p>
                 Պրոմոկոդ՝ {applied}{" "}
                 <Button
-                  disabled={signing}
+                  disabled={paymentOpen}
                   onClick={() => {
                     setApplied("");
                     setPromo("");
@@ -363,7 +331,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
               </div>
               <Button
                 variant="primary"
-                loading={signing}
+                loading={paymentOpen}
                 disabled={
                   !quote.data ||
                   !quoteReady ||
@@ -371,7 +339,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
                   !!query.error ||
                   closed
                 }
-                onClick={pay}
+                onClick={() => setPaymentOpen(true)}
               >
                 Վճարել
               </Button>
@@ -379,6 +347,20 @@ function CheckoutContent({ holdId }: { holdId: string }) {
           </>
         )}
       </section>
+      {paymentOpen && user && quote.data && !closed && !tx && (
+        <PaymentDialog
+          userId={user.id}
+          quote={quote.data}
+          promoCode={applied || undefined}
+          souvenirId={souvenirId}
+          onClose={() => setPaymentOpen(false)}
+          onPaid={(transaction) => {
+            setTx(transaction);
+            setPaymentOpen(false);
+            setError(undefined);
+          }}
+        />
+      )}
     </div>
   );
 }

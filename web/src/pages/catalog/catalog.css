@@ -139,13 +139,59 @@
   min-width: 0;
 }
 .r03-checkout .state-box {
-  padding: var(--space-5) 0;
+  padding: var(--space-5);
   display: grid;
   gap: var(--space-4);
   justify-items: start;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.r03-checkout .state-box > p {
+  margin: 0;
+}
+.r03-query-error {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  margin-block: var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--pill-negative-bg);
+  color: var(--pill-negative-ink);
+  overflow-wrap: anywhere;
+  justify-items: start;
+}
+.r03-query-error p {
+  margin: 0;
+}
+.r03-sale-status {
+  margin-bottom: var(--space-5);
+  padding: var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--raised);
+  display: grid;
+  gap: var(--space-2);
+}
+.r03-sale-status strong {
+  font-size: var(--fs-kpi);
+  line-height: 1.4;
+}
+.r03-sale-status p {
+  margin: 0;
+  color: var(--muted);
+}
+.r03-sale-status a {
+  justify-self: start;
+  text-underline-offset: 4px;
 }
 .r03-checkout .price-lines {
+  width: 100%;
   margin: var(--space-5) 0;
+}
+.r03-checkout .price-lines > div {
+  gap: var(--space-4);
+}
+.r03-checkout .state-box .price-lines {
+  margin: 0;
 }
 .r03-checkout .perk {
   min-height: 44px;

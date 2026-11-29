@@ -124,7 +124,7 @@ export function beginPay(
   options: PaymentOptions = {},
   listing = false,
 ) {
-  requireProfile(c);
+  const user = requireProfile(c);
   const h = ownHold(c, key);
   check(!!h.listingId === listing, "HOLD_KIND");
   check(
@@ -132,6 +132,11 @@ export function beginPay(
     "PAYMENT_PENDING",
   );
   const q = makeQuote(c, h, options);
+  check(
+    user.balance + 1e-9 >= q.usdc,
+    "BALANCE",
+    "Բավարար միջոցներ չկան․ համալրեք հաշիվը և կրկին փորձեք",
+  );
   const tx = journal(
     c,
     listing ? "Resale" : "Mint",

@@ -34,7 +34,8 @@ function UserRow({
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [revoke, setRevoke] = useState<Role>();
+    [revoke, setRevoke] = useState<Role>(),
+    [grantAdmin, setGrantAdmin] = useState(false);
   const toast = useToast();
   const env = (import.meta.env.VITE_ADMIN_EMAILS || "")
     .split(",")
@@ -110,17 +111,29 @@ function UserRow({
               onChange={() =>
                 u.roles.includes(role)
                   ? setRevoke(role)
-                  : void toggle(role, true).catch(() => {})
+                  : role === "admin"
+                    ? setGrantAdmin(true)
+                    : void toggle(role, true).catch(() => {})
               }
             />
           );
         })}
-        {error && !revoke && (
+        {error && !revoke && !grantAdmin && (
           <p role="alert" className="r08-error">
             {error}
           </p>
         )}
       </div>
+      <ConfirmDialog
+        open={grantAdmin}
+        onClose={() => setGrantAdmin(false)}
+        title="Նշանակե՞լ ադմինիստրատոր"
+        consequences={`${u.name} (${u.email || u.wallets[0]?.address}) օգտատերը կստանա օգտատերերի դերերի, KYC հայտերի և հարթակի եկամուտների կառավարման հասանելիություն։`}
+        confirmLabel="Դարձնել ադմինիստրատոր"
+        confirmDelay={5}
+        danger={false}
+        onConfirm={() => toggle("admin", true)}
+      />
       <ConfirmDialog
         open={!!revoke}
         onClose={() => setRevoke(undefined)}

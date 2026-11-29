@@ -102,6 +102,35 @@ describe("auth adapters", () => {
     expect(await confirmPayment(user, "pay")).toBe("AQID");
     expect(signer).toHaveBeenCalledOnce();
   });
+  it("reconnects a saved external wallet before requesting its signature", async () => {
+    registry.get.mockReturnValue([{ ...provider, accounts: [] }]);
+    const user = {
+      wallets: [{ address: account.address, name: "Phantom", embedded: false }],
+      activeWallet: account.address,
+    } as User;
+    expect(await confirmPayment(user, "pay after reload")).toBe("AQID");
+    expect(
+      provider.features["standard:connect"].connect,
+    ).toHaveBeenCalledOnce();
+    expect(signer).toHaveBeenCalledWith({
+      account,
+      message: new TextEncoder().encode("pay after reload"),
+    });
+  });
+  it("does not sign with a different account returned by reconnection", async () => {
+    registry.get.mockReturnValue([{ ...provider, accounts: [] }]);
+    provider.features["standard:connect"].connect.mockResolvedValueOnce({
+      accounts: [{ ...account, address: "OtherSolanaAddress" }],
+    });
+    const user = {
+      wallets: [{ address: account.address, name: "Phantom", embedded: false }],
+    } as User;
+    await expect(confirmPayment(user, "pay")).rejects.toThrow();
+    expect(
+      provider.features["standard:connect"].connect,
+    ).toHaveBeenCalledOnce();
+    expect(signer).not.toHaveBeenCalled();
+  });
 });
 
 it("honors the active wallet before external fallback and never silently switches", async () => {

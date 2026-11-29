@@ -44,6 +44,34 @@ export function saleLabel(e: Event, now: number, soldOut = false) {
       ? "Սպառված"
       : status;
 }
+export function saleNotice(e: Event, now: number, soldOut = false) {
+  if (e.cancelled)
+    return {
+      title: "Միջոցառումը չեղարկված է",
+      description: "Տոմսերի վաճառքը փակված է։",
+    };
+  if (now >= e.endsAt)
+    return {
+      title: "Միջոցառումն ավարտվել է",
+      description: "Տոմսերի վաճառքը փակված է։ Ընտրեք առաջիկա միջոցառում։",
+    };
+  if (now >= e.startsAt)
+    return {
+      title: "Միջոցառումն արդեն սկսվել է",
+      description: "Տոմսերի վաճառքը փակված է։ Նոր տեղեր ընտրել հնարավոր չէ։",
+    };
+  if (now < e.salesStart)
+    return {
+      title: "Վաճառքը դեռ չի սկսվել",
+      description: `Տոմսերը հասանելի կլինեն ${date(e.salesStart)}։`,
+    };
+  if (soldOut)
+    return {
+      title: "Բոլոր տոմսերը սպառված են",
+      description: "Ազատ տեղեր չկան։ Կարող եք ստուգել երկրորդային շուկան։",
+    };
+  return null;
+}
 export function selectionPrice(e: Event, seats: Seat[]) {
   return seats.reduce(
     (sum, s) => {
@@ -90,7 +118,7 @@ export function QueryError({
   retry?: () => unknown;
 }) {
   return (
-    <div role="alert">
+    <div role="alert" className="r03-query-error">
       <p>{error.message}</p>
       {retry && <Button onClick={retry}>Կրկին փորձել</Button>}
     </div>

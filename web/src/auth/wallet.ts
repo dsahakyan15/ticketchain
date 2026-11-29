@@ -51,24 +51,39 @@ export async function disconnect(address?: string): Promise<void> {
     if (address && !wallet.accounts.some((a) => a.address === address))
       continue;
     const feature = wallet.features["standard:disconnect"] as
-      { disconnect(): Promise<void> } | undefined;
+      | { disconnect(): Promise<void> }
+      | undefined;
     await feature?.disconnect();
   }
 }
 export async function signMessage(
   address: string,
   text: string,
+  walletName?: string,
 ): Promise<string> {
-  const wallet = wallets().find((w) =>
-    w.accounts.some((a) => a.address === address),
-  );
+  const available = wallets();
+  const wallet =
+    available.find((w) =>
+      w.accounts.some((a) => a.address === address && isSolana(a)),
+    ) || available.find((w) => w.name === walletName);
   if (!wallet)
     throw new Error("Միացրեք վճարման դրամապանակը պրոֆիլում և կրկին փորձեք");
-  const account = wallet.accounts.find(
+  let account = wallet.accounts.find(
     (a) => a.address === address && isSolana(a),
   );
+  if (!account) {
+    const result = await (
+      wallet.features["standard:connect"] as ConnectFeature
+    ).connect();
+    account = result.accounts.find((a) => a.address === address && isSolana(a));
+    if (!account)
+      throw new Error(
+        "Դրամապանակում ընտրեք պրոֆիլին կապված Solana հաշիվը և կրկին փորձեք",
+      );
+  }
   const feature = wallet.features["solana:signMessage"] as
-    SignFeature | undefined;
+    | SignFeature
+    | undefined;
   if (!account || !feature || !account.features.includes("solana:signMessage"))
     throw new Error(
       "Դրամապանակը չի աջակցում Solana հաղորդագրության ստորագրումը",
@@ -91,5 +106,5 @@ export async function confirmPayment(
   if (!wallet) throw new Error("Դրամապանակը բացակայում է");
   return user.demo || wallet.embedded
     ? "demo:" + btoa(String.fromCharCode(...new TextEncoder().encode(text)))
-    : signMessage(wallet.address, text);
+    : signMessage(wallet.address, text, wallet.name);
 }

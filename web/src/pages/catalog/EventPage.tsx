@@ -6,7 +6,6 @@ import type { Seat } from "@/store/types";
 import { remainingLimit } from "@/domain/money";
 import { salesOpen } from "@/domain/lifecycle";
 import {
-  Badge,
   Button,
   PageHeader,
   Price,
@@ -21,7 +20,7 @@ import {
   place,
   PriceLines,
   QueryError,
-  saleLabel,
+  saleNotice,
   seatKey,
   selectionPrice,
   useNow,
@@ -86,11 +85,13 @@ function EventContent({ id }: { id: string }) {
   const group = e.groups.find((g) => g.id === groupId) ?? e.groups[0];
   const capacity = available.filter((s) => s.groupId === group.id).length;
   const quantity = Math.min(qty, capacity, limit);
-  const chosen =
-    e.kind === "seated"
+  const open = salesOpen(e, now);
+  const chosen = !open
+    ? []
+    : e.kind === "seated"
       ? validSelection
       : available.filter((s) => s.groupId === group.id).slice(0, quantity);
-  const open = salesOpen(e, now);
+  const notice = saleNotice(e, now, !available.length);
   async function buy() {
     if (!user) {
       navigate("/login", { state: { from: { pathname: `/events/${id}` } } });
@@ -143,19 +144,27 @@ function EventContent({ id }: { id: string }) {
         description={`${date(e.startsAt)} · ${e.venue}, ${e.city}`}
       />
       <p className="muted r03-organizer">Կազմակերպիչ՝ {organizer}</p>
-      {(!open || !available.length) && (
-        <p role="status">
-          <Badge>{saleLabel(e, now, !available.length)}</Badge>
-        </p>
+      {notice && (
+        <section className="r03-sale-status" role="status" aria-live="polite">
+          <strong>{notice.title}</strong>
+          <p>{notice.description}</p>
+          {open && !available.length ? (
+            <Link to="/market">Ստուգել երկրորդային շուկան →</Link>
+          ) : (
+            <Link to="/">Դիտել միջոցառումները →</Link>
+          )}
+        </section>
       )}
       {query.error && <QueryError error={query.error} retry={query.refresh} />}
       <div className="event-layout">
         <section className="panel">
           <header>
             <h2>
-              {e.kind === "seated"
-                ? "Ընտրեք տեղերը սխեմայից"
-                : "Ընտրեք կատեգորիան"}
+              {!open
+                ? "Տոմսերի վաճառքը փակ է"
+                : e.kind === "seated"
+                  ? "Ընտրեք տեղերը սխեմայից"
+                  : "Ընտրեք կատեգորիան"}
             </h2>
             <span className="meta">{available.length} ազատ</span>
           </header>
@@ -232,7 +241,9 @@ function EventContent({ id }: { id: string }) {
             {chosen.length ? (
               <PriceLines value={selectionPrice(e, chosen)} />
             ) : (
-              <p className="muted">Ընտրեք ազատ տեղը։</p>
+              <p className="muted">
+                {notice ? notice.title : "Ընտրեք ազատ տեղը։"}
+              </p>
             )}
             <p className="faint">
               Տոմսերի լիմիտ՝ {e.limit} · Կարող եք ընտրել ևս {limit}

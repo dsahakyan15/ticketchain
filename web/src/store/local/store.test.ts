@@ -333,17 +333,16 @@ describe("local Store lifecycle", () => {
     await store.signInAsDemo("yl");
     expect((await store.listPromos("khach123"))[0].used).toBe(1);
   });
-  it("logs failed payment and releases its hold when funds are insufficient", async () => {
+  it("keeps an underfunded reservation available for a top-up", async () => {
     await store.signInWithGoogle({
       email: "new@example.com",
       name: "Նոր մասնակից",
     });
     const h = await store.createHold({ eventId: "khach123", seats: [place] });
-    expect((await settle(await store.pay(h.id))).status).toBe("Fail");
-    await store.signInAsDemo("aram");
-    await expect(
-      store.createHold({ eventId: "khach123", seats: [place] }),
-    ).resolves.toBeDefined();
+    await expect(store.pay(h.id)).rejects.toMatchObject({ code: "BALANCE" });
+    expect((await store.getHold(h.id)).status).toBe("Active");
+    await store.topUp((await store.quote(h.id)).usdc);
+    expect((await settle(await store.pay(h.id))).status).toBe("Success");
   });
   it("rejects expired holds and declined external signatures at settlement", async () => {
     await store.signInAsDemo("lilit");

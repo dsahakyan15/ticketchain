@@ -45,6 +45,28 @@
 .auth-error {
   color: var(--negative);
 }
+.auth-organizer-footer {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+.auth-organizer-footer summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  color: var(--muted);
+}
+.auth-organizer-footer section {
+  padding-block: var(--space-4);
+  justify-items: start;
+}
+.auth-organizer-footer h2,
+.auth-organizer-footer p {
+  margin: 0;
+}
+#top-up {
+  scroll-margin-top: 90px;
+}
 .auth-actions {
   display: flex;
   flex-wrap: wrap;

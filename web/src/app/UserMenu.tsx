@@ -42,6 +42,10 @@ export default function UserMenu() {
         Մուտք
       </Link>
     );
+  const wallet =
+    user.wallets.find((w) => w.address === user.activeWallet) ??
+    user.wallets.find((w) => !w.embedded) ??
+    user.wallets[0];
   return (
     <div className="user-menu" ref={root}>
       <Button
@@ -51,7 +55,12 @@ export default function UserMenu() {
         aria-controls="user-menu"
         onClick={() => setOpen(!open)}
       >
-        <span className="user-name">{user.name || "Հաշիվ"}</span>
+        <span className="user-name">
+          {user.name ||
+            (wallet
+              ? `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}`
+              : "Հաշիվ")}
+        </span>
         <span aria-hidden="true">▾</span>
       </Button>
       {open && (

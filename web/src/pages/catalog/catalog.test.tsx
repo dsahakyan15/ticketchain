@@ -1,10 +1,28 @@
 ﻿import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { PriceLines } from "./shared";
+import { PriceLines, saleNotice } from "./shared";
 import SeatMap from "@/components/SeatMap";
 import type { Event, SeatAvailability } from "@/store/types";
 
 describe("participant purchase presentation", () => {
+  it("explains sale closure at the exact event boundaries before considering sold-out seats", () => {
+    const event = {
+      salesStart: 10,
+      startsAt: 100,
+      endsAt: 200,
+      cancelled: false,
+    } as Event;
+    expect(saleNotice(event, 9)?.title).toBe("Վաճառքը դեռ չի սկսվել");
+    expect(saleNotice(event, 10)).toBeNull();
+    expect(saleNotice(event, 99, true)?.title).toBe("Բոլոր տոմսերը սպառված են");
+    expect(saleNotice(event, 100, true)?.title).toBe(
+      "Միջոցառումն արդեն սկսվել է",
+    );
+    expect(saleNotice(event, 200, true)?.title).toBe("Միջոցառումն ավարտվել է");
+    expect(saleNotice({ ...event, cancelled: true }, 200)?.title).toBe(
+      "Միջոցառումը չեղարկված է",
+    );
+  });
   it("shows the final price and applied discount without exposing internal money", () => {
     const html = renderToStaticMarkup(
       <PriceLines

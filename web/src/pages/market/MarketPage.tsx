@@ -4,7 +4,7 @@ import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Event, Hold, Listing, User } from "@/store/types";
 import { moneyVisibility, salesOpen } from "@/domain";
-import { amd, errorText, seatLabel } from "@/components/resale/presentation";
+import { amd, errorText } from "@/components/resale/presentation";
 import {
   Badge,
   Button,
@@ -20,6 +20,7 @@ import {
   StickyActionBar,
 } from "@/components/ui";
 import ResaleCheckout from "./ResaleCheckout";
+import ListingMenu from "./ListingMenu";
 import "./market.css";
 
 export default function MarketPage() {
@@ -188,6 +189,17 @@ export default function MarketPage() {
           return (
             <ListRow
               key={listing.id}
+              onClick={(event) => {
+                if (
+                  (event.target as Element).closest(
+                    "button, a, dialog, [popover]",
+                  )
+                )
+                  return;
+                event.currentTarget
+                  .querySelector<HTMLButtonElement>(".resale-ticket-trigger")
+                  ?.click();
+              }}
               className={
                 selected === listing.id
                   ? "resale-row is-selected"
@@ -233,28 +245,27 @@ export default function MarketPage() {
                 </div>
               }
             >
-              <div className="resale-identity">
-                <Link to={`/events/${event.id}`}>
-                  <strong>{event.title}</strong>
-                </Link>
-                <span>
-                  {seatLabel(
-                    listing.place,
-                    group?.name ?? listing.place.groupId,
-                  )}
-                </span>
-                <span className="resale-meta">
-                  {new Date(event.startsAt).toLocaleString("hy-AM", {
-                    timeZone: "Asia/Yerevan",
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}{" "}
-                  · {event.venue}
-                </span>
-                {own && <Badge>Ձեր հայտարարությունը</Badge>}
-              </div>
+              <ListingMenu
+                listing={listing}
+                event={event}
+                own={own}
+                onSelect={
+                  !own &&
+                  !listing.held &&
+                  session.data &&
+                  !session.data.needsOnboarding &&
+                  !blocked(event) &&
+                  !busy &&
+                  !checkout &&
+                  !tickets.loading &&
+                  !tickets.error
+                    ? () => {
+                        setSelected(listing.id);
+                        setError("");
+                      }
+                    : undefined
+                }
+              />
             </ListRow>
           );
         })}

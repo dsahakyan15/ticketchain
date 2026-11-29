@@ -71,7 +71,8 @@
   aspect-ratio: 1;
 }
 .r04-qr-stage .ui-ring > span {
-  width: 66%;
+  width: 82%;
+  min-width: 0;
   display: block;
 }
 .r04-qr-stage {
@@ -150,6 +151,10 @@
   width: 100%;
   aspect-ratio: 1;
   position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  min-width: 0;
 }
 .r04-code img {
   grid-area: 1/1;

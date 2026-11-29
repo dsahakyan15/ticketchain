@@ -214,9 +214,8 @@ export function ListRow({
     </li>
   );
 }
-export interface TabsProps<
-  T extends string = string,
-> extends SegmentedControlProps<T> {
+export interface TabsProps<T extends string = string>
+  extends SegmentedControlProps<T> {
   children: (value: T) => ReactNode;
 }
 export function Tabs<T extends string>({
@@ -307,9 +306,8 @@ export function Dialog({
     if (!el) return;
     if (open && !el.open) {
       el.showModal();
-      el.querySelector<HTMLElement>('[data-autofocus]')?.focus();
-    }
-    else if (!open && el.open) el.close();
+      el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    } else if (!open && el.open) el.close();
   }, [open]);
   return (
     <dialog
@@ -348,19 +346,37 @@ export interface ConfirmDialogProps extends Omit<DialogProps, "children"> {
   confirmLabel: string;
   onConfirm: () => void | Promise<void>;
   danger?: boolean;
+  confirmDelay?: number;
 }
 export function ConfirmDialog({
   consequences,
   confirmLabel,
   onConfirm,
   danger = true,
+  confirmDelay = 0,
   ...props
 }: ConfirmDialogProps) {
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [remaining, setRemaining] = useState(confirmDelay);
+  const confirmAfter = useRef(Infinity);
   useEffect(() => {
-    if (props.open) setError("");
-  }, [props.open]);
+    if (!props.open) {
+      confirmAfter.current = Infinity;
+      setRemaining(confirmDelay);
+      return;
+    }
+    setError("");
+    confirmAfter.current = Date.now() + confirmDelay * 1000;
+    setRemaining(confirmDelay);
+    if (!confirmDelay) return;
+    const timer = window.setInterval(() => {
+      setRemaining(
+        Math.max(0, Math.ceil((confirmAfter.current - Date.now()) / 1000)),
+      );
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [props.open, confirmDelay]);
   return (
     <Dialog
       {...props}
@@ -369,32 +385,49 @@ export function ConfirmDialog({
       }}
     >
       <p>{consequences}</p>
+      {remaining > 0 && (
+        <div className="ui-confirm-countdown" role="status" aria-live="polite">
+          <p>Հաստատումը հասանելի կլինի {remaining} վայրկյանից։</p>
+          <ProgressBar
+            value={confirmDelay - remaining}
+            max={confirmDelay}
+            label="Հաստատման սպասում"
+          />
+        </div>
+      )}
       {error && (
         <p className="ui-error" role="alert">
           {error}
         </p>
       )}
       <footer>
-          <Button data-autofocus disabled={busy} onClick={props.onClose}>
+        <Button data-autofocus disabled={busy} onClick={props.onClose}>
           Չեղարկել
         </Button>
         <Button
           variant={danger ? "danger" : "primary"}
           loading={busy}
+          disabled={remaining > 0}
           onClick={async () => {
+            if (busy || Date.now() < confirmAfter.current) return;
             setBusy(true);
             setError("");
             try {
               await onConfirm();
               props.onClose();
-            } catch {
-              setError("Գործողությունը չհաջողվեց։ Փորձեք կրկին։");
+            } catch (error) {
+              setError(
+                error instanceof Error
+                  ? error.message
+                  : "Գործողությունը չհաջողվեց։ Փորձեք կրկին։",
+              );
             } finally {
               setBusy(false);
             }
           }}
         >
           {confirmLabel}
+          {remaining > 0 ? ` (${remaining} վ)` : ""}
         </Button>
       </footer>
     </Dialog>
@@ -541,6 +574,7 @@ export function ProgressBar({
 export interface ProgressRingProps extends ProgressProps {
   size?: number;
   children?: ReactNode;
+  shape?: "circle" | "rounded-square";
 }
 export function ProgressRing({
   value,
@@ -549,11 +583,16 @@ export function ProgressRing({
   warning,
   size = 80,
   children,
+  shape = "circle",
 }: ProgressRingProps) {
   const ratio = fraction(value, max);
   return (
     <div
-      className={cx("ui-ring", warning && "ui-progress--warning")}
+      className={cx(
+        "ui-ring",
+        shape === "rounded-square" && "ui-ring--square",
+        warning && "ui-progress--warning",
+      )}
       style={{ width: size, height: size }}
       role="progressbar"
       aria-label={label}
@@ -562,15 +601,29 @@ export function ProgressRing({
       aria-valuenow={ratio * (max > 0 ? max : 100)}
     >
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="46" />
-        <circle
-          cx="50"
-          cy="50"
-          r="46"
-          pathLength="100"
-          strokeDasharray="100"
-          strokeDashoffset={100 * (1 - ratio)}
-        />
+        {shape === "rounded-square" ? (
+          <>
+            <rect x="4" y="4" width="92" height="92" rx="8" />
+            <path
+              d="M50 4H88A8 8 0 0 1 96 12V88A8 8 0 0 1 88 96H12A8 8 0 0 1 4 88V12A8 8 0 0 1 12 4H50Z"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeDashoffset={100 * (1 - ratio)}
+            />
+          </>
+        ) : (
+          <>
+            <circle cx="50" cy="50" r="46" />
+            <circle
+              cx="50"
+              cy="50"
+              r="46"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeDashoffset={100 * (1 - ratio)}
+            />
+          </>
+        )}
       </svg>
       <span>{children}</span>
     </div>

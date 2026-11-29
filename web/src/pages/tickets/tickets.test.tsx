@@ -7,7 +7,9 @@ import { ticketState, ticketCode } from "./shared";
 import type { Ticket, Event, OfflinePass } from "@/store/types";
 describe("ticket entry presentation", () => {
   it("shows only a short uppercase ticket code", () => {
-    expect(ticketCode("TC-5e35e6fe-a97d-4321-abcd-123456789abc")).toBe("TC-5E35E6");
+    expect(ticketCode("TC-5e35e6fe-a97d-4321-abcd-123456789abc")).toBe(
+      "TC-5E35E6",
+    );
   });
   const ticket = { status: "Active" } as Ticket,
     event = { endsAt: 20000, cancelled: false } as Event;
@@ -67,7 +69,7 @@ describe("ticket entry presentation", () => {
       const value = signQr(prefix, payload),
         qr = QRCode.create(value, { errorCorrectionLevel: "M" }),
         size = qr.modules.size;
-      for (const width of [190, 214, 320, 640]) {
+      for (const width of [190, 214, 260, 320, 640]) {
         const pixels = new Uint8ClampedArray(width * width * 4);
         for (let y = 0; y < width; y++)
           for (let x = 0; x < width; x++) {

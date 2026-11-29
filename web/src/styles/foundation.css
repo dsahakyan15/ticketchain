@@ -2,7 +2,12 @@
 @import "./ui.css";
 .user-menu {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
+.user-balance { display: grid; gap: 2px; text-align: right; color: var(--text); text-decoration: none; white-space: nowrap; }
+.user-balance > span:last-child { color: var(--muted); font-size: var(--fs-small); }
 .user-dropdown {
   position: absolute;
   top: calc(100% + 8px);

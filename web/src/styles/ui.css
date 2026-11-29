@@ -340,14 +340,20 @@
   height: 100%;
   transform: rotate(-90deg);
 }
-.ui-ring circle {
+.ui-ring circle,
+.ui-ring rect,
+.ui-ring--square path {
   fill: none;
   stroke: var(--raised);
   stroke-width: 5px;
 }
-.ui-ring circle + circle {
+.ui-ring circle + circle,
+.ui-ring rect + path {
   stroke: var(--chart-1);
   transition: stroke-dashoffset var(--t-ui) linear;
+}
+.ui-ring--square > svg {
+  transform: none;
 }
 .ui-ring > span {
   font-variant-numeric: tabular-nums;

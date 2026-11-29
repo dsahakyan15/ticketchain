@@ -20,7 +20,6 @@ import {
   Select,
   Skeleton,
   StatusPill,
-  StickyActionBar,
   useToast,
 } from "@/components/ui";
 import "./auth.css";
@@ -81,7 +80,10 @@ export default function ProfilePage() {
       <div className="auth-grid">
         <div className="auth-column">
           <section aria-labelledby="balance-title">
-            <h2 id="balance-title">Մնացորդ</h2>
+            <h2 id="balance-title">TicketChain հաշիվ</h2>
+            <p className="auth-meta">
+              Փորձնական մնացորդ։ Իրական գումար չի գանձվում։
+            </p>
             {money.finalPrice && (
               <Price className="auth-metric" amount={usdcToAmd(user.balance)} />
             )}
@@ -94,6 +96,7 @@ export default function ProfilePage() {
                   !Number.isSafeInteger(Number(amount)) ||
                   Number(amount) <= 0
                 ) {
+                  setErrorScope("balance");
                   setError("Մուտքագրեք դրական ամբողջ գումար։");
                   return;
                 }
@@ -129,6 +132,9 @@ export default function ProfilePage() {
                   onChange={(e) => setAmount(e.target.value)}
                 />
               </Field>
+              <Button variant="primary" type="submit" loading={busy}>
+                Համալրել հաշիվը
+              </Button>
               {error && errorScope === "balance" && (
                 <p className="auth-error" role="alert">
                   {error}
@@ -263,8 +269,19 @@ export default function ProfilePage() {
               Կապել դրամապանակ
             </Button>
           </section>
+        </div>
+      </div>
+      <footer className="auth-organizer-footer">
+        <details>
+          <summary>
+            Միջոցառումների կազմակերպում{pending ? " · Հայտը դիտարկվում է" : ""}
+          </summary>
           <section>
-            <h2>KYC հայտ</h2>
+            <h2>Դառնալ Կազմակերպիչ</h2>
+            <p className="auth-meta">
+              Ձեր միջոցառումները հրապարակելու և տոմսեր վաճառելու համար
+              ներկայացրեք KYC հայտ։
+            </p>
             {applications.loading ? (
               <div role="status" aria-label="Բեռնվում է">
                 <Skeleton height={80} />
@@ -302,13 +319,15 @@ export default function ProfilePage() {
                     )}
                     {!pending && (
                       <Button
-                        variant="secondary"
+                        variant="ghost"
                         onClick={() => {
                           setKycActionError("");
                           setKyc(true);
                         }}
                       >
-                        {latest ? "Նոր KYC հայտ" : "Դառնալ Կազմակերպիչ"}
+                        {latest
+                          ? "Ներկայացնել նոր KYC հայտ"
+                          : "Ներկայացնել KYC հայտ"}
                       </Button>
                     )}
                   </>
@@ -316,13 +335,8 @@ export default function ProfilePage() {
               </>
             )}
           </section>
-        </div>
-      </div>
-      <StickyActionBar>
-        <Button variant="primary" type="submit" form="top-up" loading={busy}>
-          Համալրել
-        </Button>
-      </StickyActionBar>
+        </details>
+      </footer>
       {picker && (
         <WalletPicker
           close={() => setPicker(false)}

@@ -10,6 +10,7 @@ export default function LiveQr({ value }: { value: string }) {
           value={left}
           max={15}
           size={420}
+          shape="rounded-square"
           label="Մինչև QR-ի թարմացումը"
         >
           <QrImage value={value} size={320} />
