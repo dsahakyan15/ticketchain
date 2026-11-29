@@ -1,5 +1,4 @@
 import { NavLink } from "react-router-dom";
-import { store } from "@/store";
 import { useSession } from "@/store/react";
 const icons: Record<string, string> = {
   "/": "M3 4h10M3 8h10M3 12h6",
@@ -32,9 +31,9 @@ const groups = [
   { role: "controller", label: "Հսկիչ", links: [["/gate", "Սկաներ"]] },
   {
     role: "admin",
-    label: "Platform Admin",
+    label: "??????????",
     links: [
-      ["/admin", "CRM"],
+      ["/admin", "???????"],
       ["/admin/kyc", "KYC հայտեր"],
       ["/admin/users", "Մասնակիցներ"],
     ],
@@ -49,7 +48,11 @@ export default function Sidebar({
 }) {
   const { data: user } = useSession();
   return (
-    <aside className={"sidebar" + (open ? " open" : "")} aria-label="Նավիգացիա">
+    <aside
+      id="shell-navigation"
+      className={"sidebar" + (open ? " open" : "")}
+      aria-label="Նավիգացիա"
+    >
       <NavLink className="brand" to="/" onClick={close}>
         <svg className="mark" viewBox="0 0 28 28" aria-hidden="true">
           <path
@@ -76,25 +79,27 @@ export default function Sidebar({
           .map((g) => (
             <div key={g.role}>
               <div className="group-label">{g.label}</div>
-              {g.links.map(([to, label]) => (
-                <NavLink
-                  className="nav-item"
-                  end
-                  to={to}
-                  key={to}
-                  onClick={close}
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    aria-hidden="true"
+              {g.links
+                .filter(([to]) => user || to === "/" || to === "/market")
+                .map(([to, label]) => (
+                  <NavLink
+                    className="nav-item"
+                    end
+                    to={to}
+                    key={to}
+                    onClick={close}
                   >
-                    <path d={icons[to] || icons["/"]} />
-                  </svg>
-                  <span>{label}</span>
-                </NavLink>
-              ))}
+                    <svg
+                      viewBox="0 0 16 16"
+                      fill="none"
+                      stroke="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d={icons[to] || icons["/"]} />
+                    </svg>
+                    <span>{label}</span>
+                  </NavLink>
+                ))}
             </div>
           ))}
       </nav>
@@ -112,12 +117,6 @@ export default function Sidebar({
             }}
           />
         </label>
-        <button
-          className="nav-item reset"
-          onClick={() => void store.resetDemo()}
-        >
-          Վերականգնել դեմո տվյալները
-        </button>
       </div>
     </aside>
   );
