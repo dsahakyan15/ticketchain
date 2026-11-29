@@ -126,6 +126,7 @@ export default function CatalogPage() {
             </div>
             <div>
               <div className="ev-title">{e.title}</div>
+              <div className="ev-meta">{organizer}</div>
               <div className="ev-meta">
                 {e.venue} · {e.city} · {date(e.startsAt)}
               </div>
