@@ -1,18 +1,55 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
-import type { Event, ScanResult } from "@/store/types";
+import type { Event, ScanCode, ScanResult } from "@/store/types";
 import { scanningOpen, scanDayEnd } from "@/domain";
+import {
+  BottomSheet,
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  List,
+  ListRow,
+  PageHeader,
+  ResultFlash,
+  ResultMark,
+  Select,
+  Skeleton,
+  StatusPill,
+  StickyActionBar,
+  useToast,
+} from "@/components/ui";
 import QrScanner from "@/components/scanner/QrScanner";
+import { scanFeedback } from "@/components/scanner/feedback";
+import "./gate.css";
 
+const reasons: Record<ScanCode, string> = {
+  GRANTED: "Մուտքը թույլատրված է",
+  PIN_REQUIRED: "Հյուրի PIN-ը",
+  FORMAT: "QR-ը սխալ է",
+  SIGNATURE: "Ստորագրությունն անվավեր է",
+  WINDOW: "QR-ը հնացած է",
+  EVENT: "Այլ միջոցառման տոմս",
+  FORBIDDEN: "Միջոցառումը ձեզ կցված չէ",
+  CLOSED: "Մուտքը փակ է",
+  OTHER_DEVICE: "Մուտքը հաստատված չէ",
+  OWNER: "Սեփականատերը չի համընկնում",
+  LISTED: "Տոմսը վաճառքի է",
+  BURNED: "Տոմսն արդեն այրված է",
+  FROZEN: "Պահանջվում է անցաթուղթ",
+  PASS_REVOKED: "Անցաթուղթը հետ է կանչված",
+  PIN_INVALID: "PIN-ը սխալ է",
+  PASS_BLOCKED: "Անցաթուղթն արգելափակված է",
+};
 const date = (at: number) =>
-  new Date(at).toLocaleString("hy-AM", { timeZone: "Asia/Yerevan" });
-const message = (r: ScanResult) =>
-  r.code === "BURNED" ? "Տոմսն արդեն այրված է" : r.message;
-const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : "Ստուգումը չհաջողվեց։ Փորձեք կրկին։";
-function place(r: ScanResult) {
-  return [
+  new Date(at).toLocaleString("hy-AM", {
+    timeZone: "Asia/Yerevan",
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+const place = (r: ScanResult) =>
+  [
     r.category,
     r.place?.row !== undefined && `Շարք ${r.place.row}`,
     r.place?.seat !== undefined && `Տեղ ${r.place.seat}`,
@@ -20,20 +57,27 @@ function place(r: ScanResult) {
   ]
     .filter(Boolean)
     .join(" · ");
-}
+const err = (e: unknown) =>
+  e instanceof Error ? e.message : "Ստուգումը չհաջողվեց։ Փորձեք կրկին։";
 
 function EventGate({ event }: { event: Event }) {
   const stats = useQuery(() => store.gateStats(event.id), [event.id]);
   const log = useQuery(() => store.scanLog(event.id), [event.id]);
+  const toast = useToast();
   const [result, setResult] = useState<ScanResult>();
   const [pinScan, setPinScan] = useState<string>();
   const [pin, setPin] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [cameraVersion, setCameraVersion] = useState(0);
+  const [full, setFull] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const locked = useRef(false);
-  const live = useRef(true);
+  const locked = useRef(false),
+    live = useRef(true),
+    submitting = useRef(false);
   const resultFocus = useRef<HTMLDivElement>(null);
+  const workspace = useRef<HTMLElement>(null);
+  const open = scanningOpen(event, now);
   useEffect(() => {
     live.current = true;
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -43,274 +87,370 @@ function EventGate({ event }: { event: Event }) {
     };
   }, []);
   useEffect(() => {
-    if (result || error) resultFocus.current?.focus();
-  }, [result, error]);
-  const open = scanningOpen(event, now);
+    if ((result && !pinScan) || error) resultFocus.current?.focus();
+  }, [result, pinScan, error]);
+  useEffect(() => {
+    if (!full) return;
+    const previous = document.body.style.overflow;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = "hidden";
+    workspace.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const keydown = (event: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
+      if (event.key === "Escape") {
+        setFull(false);
+        setCameraVersion((v) => v + 1);
+        next();
+      }
+      if (event.key !== "Tab") return;
+      const controls = [
+        ...(workspace.current?.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), input:not(:disabled), [tabindex='0']",
+        ) ?? []),
+      ];
+      const first = controls[0],
+        last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener("keydown", keydown);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", keydown);
+      previousFocus?.focus();
+    };
+  }, [full]);
+  function next() {
+    setResult(undefined);
+    setPinScan(undefined);
+    setPin("");
+    setError("");
+    locked.current = false;
+  }
+  function receive(r: ScanResult) {
+    setResult(r);
+    if (r.code !== "PIN_REQUIRED") scanFeedback(r.code === "GRANTED");
+    if (r.code === "GRANTED")
+      toast({
+        message: "Տոմսն այրված է · Հուշանվերը տրված է",
+        tone: "positive",
+      });
+  }
   async function scan(text: string) {
-    if (locked.current) return;
+    if (locked.current || !open) return;
     locked.current = true;
     setBusy(true);
     setError("");
     try {
       const r = await store.verifyScan(event.id, text);
       if (!live.current) return;
-      setResult(r);
+      receive(r);
       setPinScan(r.code === "PIN_REQUIRED" ? r.id : undefined);
     } catch (e) {
-      if (live.current) setError(errorMessage(e));
+      if (live.current) setError(err(e));
     } finally {
       if (live.current) setBusy(false);
     }
   }
   async function submitPin() {
-    if (busy || !pinScan || !/^\d{4}$/.test(pin)) return;
+    if (submitting.current || !pinScan || !/^\d{4}$/.test(pin) || !open) return;
+    submitting.current = true;
     setBusy(true);
     setError("");
     try {
       const r = await store.submitPassPin(pinScan, pin);
       if (!live.current) return;
-      setResult(r);
+      receive(r);
       setPin("");
       if (r.code !== "PIN_INVALID") setPinScan(undefined);
     } catch (e) {
-      if (live.current) setError(errorMessage(e));
+      if (live.current) setError(err(e));
     } finally {
+      submitting.current = false;
       if (live.current) setBusy(false);
     }
   }
+  const counter = (
+    <div className="gate-count" aria-live="polite">
+      <span>Ներսում</span>
+      {stats.data ? (
+        <strong>
+          {stats.data.inside} <span>/ {stats.data.sold}</span>
+        </strong>
+      ) : stats.error ? (
+        <Button variant="ghost" onClick={stats.refresh}>
+          Կրկին փորձել
+        </Button>
+      ) : (
+        <Skeleton width={100} height={32} />
+      )}
+    </div>
+  );
   return (
     <>
-      <p className="sub">
-        {event.venue} · {date(event.startsAt)}
-      </p>
-      <p className="gate-event">
-        <span className={`pill ${open ? "pos" : "neg"}`}>
-          {open ? "Մուտքը բաց է" : "Մուտքը փակ է"}
-        </span>{" "}
-        {date(event.startsAt - 3 * 3600000)} —{" "}
-        {date(Math.min(event.endsAt, scanDayEnd(event)))}
-      </p>
-      <div className="scan-layout">
-        <section aria-label="QR ստուգում">
+      <div className="gate-context">
+        <div>
+          <StatusPill tone={open ? "positive" : "neutral"}>
+            {open
+              ? "Մուտքը բաց է"
+              : event.cancelled
+                ? "Չեղարկված"
+                : now < event.startsAt - 10800000
+                  ? "Մուտքը դեռ փակ է"
+                  : "Մուտքը փակ է"}
+          </StatusPill>
+          <p>
+            {event.venue} · {date(event.startsAt)}
+          </p>
+        </div>
+        {!full && counter}
+      </div>
+      {!open && (
+        <p className="gate-window">
+          {now < event.startsAt - 10800000
+            ? `Կբացվի՝ ${date(event.startsAt - 10800000)}`
+            : `Փակվել է՝ ${date(Math.min(event.endsAt, scanDayEnd(event)))}`}
+        </p>
+      )}
+      <div className="gate-columns">
+        <section
+          ref={workspace}
+          role={full ? "dialog" : undefined}
+          aria-modal={full ? true : undefined}
+          className={`gate-workspace${full ? " gate-workspace--full" : ""}`}
+          aria-label="Մուտքի ստուգում"
+        >
+          {full && (
+            <header className="gate-scan-header">
+              <span>{event.title}</span>
+              {counter}
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setFull(false);
+                  setCameraVersion((v) => v + 1);
+                  next();
+                }}
+              >
+                Փակել
+              </Button>
+            </header>
+          )}
           <QrScanner
-            paused={busy || !!result || !!error}
+            key={cameraVersion}
+            paused={!open || busy || !!result || !!error}
             onScan={(text) => void scan(text)}
+            onStart={() => {
+              if (window.matchMedia("(max-width: 860px)").matches)
+                setFull(true);
+            }}
           />
           {(busy || result || error) && (
-            <div className="gate-result" ref={resultFocus} tabIndex={-1}>
-              <div
-                className={`verdict ${result?.code === "GRANTED" ? "granted" : result && !["PIN_REQUIRED", "OTHER_DEVICE"].includes(result.code) ? "denied" : "verifying"}`}
-                role="status"
-                aria-live="polite"
-              >
-                <h2>
-                  {busy
-                    ? "Ստուգվում է…"
-                    : result
-                      ? result.code === "OTHER_DEVICE"
-                        ? "Այլ սարքի տոմս"
-                        : message(result)
-                      : "Ստուգումը չհաջողվեց"}
-                </h2>
-                {result?.code === "OTHER_DEVICE" && <p>{result.message}</p>}
-                {result?.guestName && <p className="who">{result.guestName}</p>}
-                {result && <p>{place(result)}</p>}
-                {result?.code === "GRANTED" && (
-                  <p>Տոմսն այրված է։ Հուշանվեր NFT-ն տրվել է սեփականատիրոջը։</p>
-                )}
-                {result?.code === "WINDOW" && (
-                  <p>Էկրանի նկարը հնացած է։ Խնդրեք բացել ընթացիկ QR կոդը։</p>
-                )}
-                {result?.code === "OTHER_DEVICE" && (
-                  <p>
-                    Այլ սարք․ մուտքը հաստատված չէ։ Անհրաժեշտ է սերվերի ստուգում։
-                  </p>
-                )}
-                {result?.code === "PASS_BLOCKED" && (
-                  <p>Մնացել է 0 փորձ։ Անցաթուղթն արգելափակված է։</p>
-                )}
-                {error && <p role="alert">{error}</p>}
-                {pinScan && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void submitPin();
-                    }}
-                  >
-                    <label htmlFor="gate-pin">Հյուրի PIN-ը՝ 4 թվանշան</label>
-                    <input
-                      id="gate-pin"
-                      className="input"
-                      type="password"
-                      inputMode="numeric"
-                      pattern="[0-9]{4}"
-                      maxLength={4}
-                      autoComplete="off"
-                      value={pin}
-                      onChange={(e) =>
-                        setPin(e.target.value.replace(/\D/g, "").slice(0, 4))
-                      }
-                      disabled={busy}
-                      required
-                      aria-describedby="gate-attempts"
-                    />
-                    <p id="gate-attempts">
-                      Մնացել է {result?.attemptsRemaining ?? "—"} փորձ
-                    </p>
-                    <button
-                      className="btn primary"
-                      disabled={busy || pin.length !== 4}
-                    >
-                      Հաստատել PIN-ը
-                    </button>
-                  </form>
-                )}
-              </div>
-              <div className="scan-acts">
-                <button
-                  className="btn"
-                  disabled={busy}
-                  onClick={() => {
-                    setResult(undefined);
-                    setPinScan(undefined);
-                    setPin("");
-                    setError("");
-                    locked.current = false;
-                  }}
-                >
-                  Հաջորդը
-                </button>
-              </div>
+            <div
+              className={`gate-verdict ui-crossfade ${result?.code === "GRANTED" ? "gate-verdict--yes" : ""}`}
+              ref={resultFocus}
+              tabIndex={-1}
+              role="status"
+              aria-live="polite"
+            >
+              {result && !pinScan && (
+                <ResultMark success={result.code === "GRANTED"} />
+              )}
+              <h2>
+                {busy
+                  ? "Ստուգվում է…"
+                  : error
+                    ? "Ստուգումը չհաջողվեց"
+                    : result && reasons[result.code]}
+              </h2>
+              {result?.guestName && <strong>{result.guestName}</strong>}
+              {result && <p>{place(result)}</p>}
+              {result?.code === "OTHER_DEVICE" && (
+                <p>Այլ սարք · Պահանջվում է սերվերի ստուգում</p>
+              )}
+              {result?.code === "WINDOW" && <p>Խնդրեք բացել ընթացիկ QR-ը</p>}
+              {result?.code === "PASS_BLOCKED" && (
+                <p>Մնացել է 0 փորձ · Վերաթողարկեք անցաթուղթը</p>
+              )}
+              {error && <p role="alert">{error}</p>}
+              {!pinScan && (
+                <StickyActionBar>
+                  <Button loading={busy} onClick={next}>
+                    Հաջորդը
+                  </Button>
+                </StickyActionBar>
+              )}
             </div>
           )}
+          {result && !pinScan && result.code !== "PIN_REQUIRED" && (
+            <ResultFlash
+              key={result.id}
+              result={result.code === "GRANTED" ? "success" : "error"}
+              message={reasons[result.code]}
+            />
+          )}
         </section>
-        <div className="panel-stack">
-          <section className="panel doors">
-            <header>
-              <h2>Դահլիճում</h2>
-            </header>
-            {stats.error ? (
-              <p role="alert">
-                {stats.error.message}
-                <button className="btn" onClick={stats.refresh}>
+        <section className="gate-history" aria-label="Սկանավորումների մատյան">
+          <h2>Վերջին սկանավորումները</h2>
+          {log.error ? (
+            <EmptyState
+              title={log.error.message}
+              action={
+                <Button variant="secondary" onClick={log.refresh}>
                   Կրկին փորձել
-                </button>
-              </p>
-            ) : stats.data ? (
-              <>
-                <p>
-                  ներսում է{" "}
-                  <b>
-                    {stats.data.inside} / {stats.data.sold}
-                  </b>
-                </p>
-                <div className="fill">
-                  <i
-                    style={{
-                      width: `${stats.data.sold ? Math.min(100, (stats.data.inside / stats.data.sold) * 100) : 0}%`,
-                    }}
-                  />
-                </div>
-                <p className="faint">
-                  {Math.max(0, stats.data.sold - stats.data.inside)} հոգի դեռ չի
-                  եկել
-                </p>
-              </>
-            ) : (
-              <p>Բեռնվում է…</p>
-            )}
-          </section>
-          <section className="panel">
-            <header>
-              <h2>Սկանավորումների մատյան</h2>
-            </header>
-            {log.error ? (
-              <p role="alert">
-                {log.error.message}
-                <button className="btn" onClick={log.refresh}>
-                  Կրկին փորձել
-                </button>
-              </p>
-            ) : !log.data ? (
-              <p>Բեռնվում է…</p>
-            ) : !log.data.length ? (
-              <p className="muted">Դեռ սկանավորումներ չկան։</p>
-            ) : (
-              <div className="rows gate-log">
-                {[...log.data].reverse().map((r) => (
-                  <div className="row" key={r.id}>
-                    <time
-                      className="mono-id"
-                      dateTime={new Date(r.at).toISOString()}
-                    >
+                </Button>
+              }
+            />
+          ) : !log.data ? (
+            <Skeleton height={120} />
+          ) : !log.data.length ? (
+            <EmptyState title="Դեռ սկանավորումներ չկան" />
+          ) : (
+            <List>
+              {[...log.data].reverse().map((r) => (
+                <ListRow
+                  key={r.id}
+                  trailing={
+                    <time dateTime={new Date(r.at).toISOString()}>
                       {new Date(r.at).toLocaleTimeString("hy-AM", {
-                        timeZone: "Asia/Yerevan",
+                        hour: "2-digit",
+                        minute: "2-digit",
                       })}
                     </time>
-                    <span className="gate-log-message">
-                      {message(r)}
-                      <span className="sub faint">
-                        {[r.guestName, r.ticketId, place(r)]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                    </span>
-                    <span
-                      className={`pill ${r.code === "GRANTED" ? "pos" : ["PIN_REQUIRED", "OTHER_DEVICE"].includes(r.code) ? "" : "neg"}`}
-                    >
-                      {r.code === "GRANTED"
-                        ? "Թույլատրված"
-                        : r.code === "PIN_REQUIRED"
-                          ? "PIN"
-                          : r.code === "OTHER_DEVICE"
-                            ? "Ստուգում"
-                            : "Մերժված"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+                  }
+                >
+                  <span className={r.code === "GRANTED" ? "gate-positive" : ""}>
+                    {reasons[r.code]}
+                  </span>
+                  <small>
+                    {[r.guestName, place(r)].filter(Boolean).join(" · ")}
+                  </small>
+                </ListRow>
+              ))}
+            </List>
+          )}
+        </section>
       </div>
+      <BottomSheet
+        open={!!pinScan}
+        onClose={() => {
+          if (!busy) next();
+        }}
+        title="Հյուրի PIN-ը"
+        className="gate-pin-sheet"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitPin();
+          }}
+        >
+          {result?.code === "PIN_INVALID" && (
+            <ResultFlash
+              key={result.id}
+              result="error"
+              message={reasons.PIN_INVALID}
+            />
+          )}
+          <strong>{result?.guestName}</strong>
+          <p>{result && place(result)}</p>
+          <Field
+            id="gate-pin"
+            label="PIN · 4 թվանշան"
+            hint={`Մնացել է ${result?.attemptsRemaining ?? 3} փորձ`}
+            error={
+              error ||
+              (result?.code === "PIN_INVALID" ? reasons.PIN_INVALID : undefined)
+            }
+          >
+            <Input
+              autoFocus
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              value={pin}
+              maxLength={4}
+              onChange={(e) =>
+                setPin(e.target.value.replace(/\D/g, "").slice(0, 4))
+              }
+              disabled={busy}
+            />
+          </Field>
+          <div className="gate-keypad">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+              <Button
+                key={n}
+                variant="secondary"
+                disabled={busy || pin.length === 4}
+                onClick={() => setPin((p) => (p + n).slice(0, 4))}
+              >
+                {n}
+              </Button>
+            ))}
+            <Button variant="ghost" disabled={busy} onClick={() => setPin("")}>
+              Մաքրել
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy || pin.length === 4}
+              onClick={() => setPin((p) => (p + "0").slice(0, 4))}
+            >
+              0
+            </Button>
+            <Button
+              variant="ghost"
+              aria-label="Ջնջել վերջին թվանշանը"
+              disabled={busy}
+              onClick={() => setPin((p) => p.slice(0, -1))}
+            >
+              ⌫
+            </Button>
+          </div>
+          <Button
+            type="submit"
+            loading={busy}
+            disabled={pin.length !== 4 || !open}
+          >
+            Հաստատել PIN-ը
+          </Button>
+        </form>
+      </BottomSheet>
     </>
   );
 }
-
 export default function GatePage() {
   const session = useSession();
   const events = useQuery(() => store.myGateEvents());
   const [selected, setSelected] = useState("");
   const event = events.data?.find((e) => e.id === selected) ?? events.data?.[0];
   return (
-    <>
-      <div className="title-row">
-        <div>
-          <h1>Մուտքի ստուգում</h1>
-          <p className="sub">Հսկիչ՝ {session.data?.name}</p>
-        </div>
-      </div>
+    <div className="gate-page">
+      <PageHeader title="Մուտքի ստուգում" />
       {events.error ? (
-        <p role="alert">
-          {events.error.message}
-          <button className="btn" onClick={events.refresh}>
-            Կրկին փորձել
-          </button>
-        </p>
+        <EmptyState
+          title={events.error.message}
+          action={
+            <Button variant="secondary" onClick={events.refresh}>
+              Կրկին փորձել
+            </Button>
+          }
+        />
       ) : events.loading ? (
-        <p>Բեռնվում է…</p>
+        <div role="status" aria-label="Բեռնվում է">
+          <Skeleton height={44} />
+          <Skeleton height={320} />
+        </div>
       ) : !event ? (
-        <section className="panel">
-          <h2>Կցված միջոցառումներ չկան</h2>
-          <p>Դիմեք Կազմակերպչին՝ միջոցառմանը կցվելու համար։</p>
-        </section>
+        <EmptyState title="Կցված միջոցառումներ չկան · Դիմեք կազմակերպչին" />
       ) : (
         <>
-          <div className="field gate-event">
-            <label htmlFor="gate-event">Միջոցառում</label>
-            <select
-              id="gate-event"
-              className="input"
+          <Field id="gate-event" label="Միջոցառում">
+            <Select
               value={event.id}
               onChange={(e) => setSelected(e.target.value)}
             >
@@ -319,11 +459,11 @@ export default function GatePage() {
                   {e.title}
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
+          </Field>
           <EventGate key={`${session.data?.id}:${event.id}`} event={event} />
         </>
       )}
-    </>
+    </div>
   );
 }
