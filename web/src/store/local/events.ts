@@ -121,6 +121,16 @@ export function events(c: Context) {
       Object.assign(e, patch);
       return e;
     },
+    eventRefundSummary: (key: string) => {
+      ownedEvent(c, key);
+      const tickets = c.s.tickets.filter(
+        (t) => t.eventId === key && !t.refunded,
+      );
+      return {
+        count: tickets.length,
+        amount: tickets.reduce((sum, t) => sum + t.paid, 0),
+      };
+    },
     cancelEvent: (key: string) => {
       const e = ownedEvent(c, key);
       check(!e.cancelled && c.now() < e.startsAt, "CANCEL_CLOSED");
@@ -132,6 +142,15 @@ export function events(c: Context) {
         t.refunded = true;
         if (t.status === "Listed") t.status = "Active";
         journal(c, "Refund", t.ownerId, t.paid, key);
+        c.s.mails.push({
+          id: id(),
+          userId: t.ownerId,
+          ticketId: t.id,
+          token: "",
+          read: false,
+          subject: `${e.title} · Չեղարկված է։ Վերադարձված է ${t.paid.toLocaleString("hy-AM")} ֏։`,
+          createdAt: c.now(),
+        });
       }
       c.s.listings
         .filter((l) => l.eventId === key)

@@ -302,6 +302,7 @@ export interface Store {
   createEvent(draft: EventDraft): Promise<Event>;
   updateEvent(id: string, patch: Partial<EventDraft>): Promise<Event>;
   cancelEvent(id: string): Promise<Event>;
+  eventRefundSummary(id: string): Promise<{ count: number; amount: number }>;
   assignController(eventId: string, email: string): Promise<Event>;
   unassignController(eventId: string, email: string): Promise<Event>;
   listEventControllers(eventId: string): Promise<Profile[]>;
