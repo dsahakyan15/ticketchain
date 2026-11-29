@@ -6,6 +6,7 @@ import {
   type SolanaWallet,
 } from "./wallet";
 import AuthDialog from "./AuthDialog";
+import { Button, EmptyState, Skeleton } from "@/components/ui";
 export default function WalletPicker({
   close,
   onConnect,
@@ -13,15 +14,19 @@ export default function WalletPicker({
   close: () => void;
   onConnect: (address: string, name: string) => Promise<unknown>;
 }) {
-  const [wallets, setWallets] = useState<SolanaWallet[]>();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [wallets, setWallets] = useState<SolanaWallet[]>(),
+    [error, setError] = useState(""),
+    [busy, setBusy] = useState(false),
+    [retry, setRetry] = useState(0);
   useEffect(() => {
     let live = true;
     const refresh = () => {
       void listSolanaWallets()
         .then((w) => {
-          if (live) setWallets(w);
+          if (live) {
+            setWallets(w);
+            setError("");
+          }
         })
         .catch(() => {
           if (live) setError("Դրամապանակների ցանկը չի բեռնվել");
@@ -33,48 +38,58 @@ export default function WalletPicker({
       live = false;
       off();
     };
-  }, []);
+  }, [retry]);
   return (
-    <AuthDialog title="Միացնել դրամապանակ" close={close}>
-      <p className="sub">Ընտրեք Solana դրամապանակը։</p>
-      {!wallets && <p role="status">Բեռնվում է…</p>}
-      {wallets?.length === 0 && (
-        <p>
-          Solana դրամապանակ չի գտնվել։ Տեղադրեք{" "}
-          <a
-            href="https://phantom.com/download"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Phantom
-          </a>{" "}
-          կամ{" "}
-          <a
-            href="https://metamask.io/download"
-            target="_blank"
-            rel="noreferrer"
-          >
-            MetaMask
-          </a>
-          , միացրեք Solana հաշիվը և թարմացրեք էջը։
-        </p>
-      )}
-      <div className="rows">
+    <AuthDialog
+      title="Միացնել դրամապանակ"
+      close={() => {
+        if (!busy) close();
+      }}
+    >
+      <div className="auth-form">
+        {!wallets && !error && (
+          <div role="status" aria-label="Բեռնվում է">
+            <Skeleton height={100} />
+          </div>
+        )}
+        {wallets?.length === 0 && (
+          <>
+            <EmptyState title="Solana դրամապանակ չի գտնվել" />
+            <div className="auth-actions">
+              <a
+                href="https://phantom.com/download"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Տեղադրել Phantom
+              </a>
+              <a
+                href="https://metamask.io/download"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Տեղադրել MetaMask
+              </a>
+            </div>
+          </>
+        )}
         {wallets?.map((w) => (
-          <button
-            className="btn"
-            disabled={busy}
+          <Button
+            variant="secondary"
+            loading={busy}
             key={w.name}
             onClick={async () => {
               setBusy(true);
               setError("");
               try {
-                const result = await connect(w.name);
-                await onConnect(result.address, result.walletName);
+                const r = await connect(w.name);
+                await onConnect(r.address, r.walletName);
                 close();
-              } catch {
+              } catch (e) {
                 setError(
-                  "Դրամապանակը չմիացվեց։ Հաստատեք հարցումը և ստուգեք՝ հաշիվն արդեն կապված չէ այլ պրոֆիլի հետ։",
+                  e instanceof Error
+                    ? e.message
+                    : "Դրամապանակը չմիացվեց․ փորձեք կրկին։",
                 );
               } finally {
                 setBusy(false);
@@ -82,11 +97,22 @@ export default function WalletPicker({
             }}
           >
             {w.name}
-          </button>
+          </Button>
         ))}
+        {busy && <span role="status">Հաստատեք դրամապանակում…</span>}
+        {error && (
+          <p role="alert" className="auth-error">
+            {error}
+          </p>
+        )}
+        <Button
+          variant="ghost"
+          disabled={busy}
+          onClick={() => setRetry((n) => n + 1)}
+        >
+          Թարմացնել ցանկը
+        </Button>
       </div>
-      {busy && <p role="status">Հաստատեք դրամապանակում…</p>}
-      {error && <p role="alert">{error}</p>}
     </AuthDialog>
   );
 }
