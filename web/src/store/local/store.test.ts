@@ -155,6 +155,18 @@ describe("local Store lifecycle", () => {
       expect.objectContaining({ status: "rejected", note: "Revise" }),
     ]);
   });
+  it("lets participants track only their own explicitly filtered transactions", async () => {
+    await store.signInAsDemo("aram");
+    const hold = await store.createHold({ eventId: "khach123", seats: [place] });
+    const tx = await store.pay(hold.id);
+    await expect(store.txLog()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(store.txLog({ userId: "lilit" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    now += 1600;
+    expect((await store.txLog({ userId: "aram" })).find(t => t.id === tx.id)).toMatchObject({ status: "Success", ticketIds: [expect.any(String)] });
+    await store.signInAsDemo("lilit");
+    expect(await store.txLog({ userId: "lilit" })).toEqual([]);
+    await expect(store.txLog({ userId: "aram" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
   it("runs Aram → Lilit, invalidates email and pays 18,600 only after event end", async () => {
     const t = await buy();
     expect(t.paid).toBe(17000);
