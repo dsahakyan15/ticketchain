@@ -42,6 +42,16 @@ const defaults = (): EventDraft => ({
   souvenirDiscount: 0.15,
   groups: [newGroup()],
 });
+const swatches = [
+  "#c6f24e",
+  "#b8336a",
+  "#247b50",
+  "#287ca3",
+  "#db8a32",
+  "#d05e66",
+  "#7b6b96",
+  "#587c74",
+];
 const stages = ["Հիմնական", "Տեղեր", "Վաճառք", "Նախադիտում"];
 export default function EventForm({
   event,
@@ -231,9 +241,48 @@ export default function EventForm({
               <h2>Հիմնական տվյալներ</h2>
               <div className="org-fields">
                 {field("title", "Անվանում")}
-                {field("description", "Նկարագրություն")}
-                {field("tone", "Գունային տոն", "color")}
-                <div />
+                <div className="org-wide org-description">
+                  <label htmlFor="event-description">Նկարագրություն</label>
+                  <textarea
+                    id="event-description"
+                    rows={4}
+                    value={draft.description}
+                    onChange={(e) => set("description", e.target.value)}
+                  />
+                </div>
+                <fieldset className="org-wide">
+                  <legend>Գունային տոն</legend>
+                  <div className="org-swatches">
+                    {(swatches.includes(draft.tone)
+                      ? swatches
+                      : [...swatches.slice(0, 7), draft.tone]
+                    ).map((tone) => (
+                      <Button
+                        key={tone}
+                        aria-label={"Գույն՝ " + tone}
+                        aria-pressed={draft.tone === tone}
+                        onClick={() => set("tone", tone)}
+                        style={{ "--swatch": tone } as React.CSSProperties}
+                      >
+                        {draft.tone === tone ? (
+                          <svg
+                            aria-hidden="true"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              d="m5 12 4 4L19 6"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            />
+                          </svg>
+                        ) : null}
+                      </Button>
+                    ))}
+                  </div>
+                </fieldset>
               </div>
               <fieldset
                 disabled={locked}
@@ -427,7 +476,7 @@ export default function EventForm({
         </p>
       )}
       {!inactive && (
-        <StickyActionBar>
+        <StickyActionBar className="org-form-actions">
           {!event && step > 0 ? (
             <Button
               disabled={busy}
@@ -440,15 +489,18 @@ export default function EventForm({
               Հետ
             </Button>
           ) : (
-            <span>{event ? "Փոփոխությունները՝ անմիջապես" : "Սևագիր"}</span>
+            <span>{event ? "Փոփոխությունները՝ անմիջապես" : ""}</span>
           )}
-          <Button type="submit" variant="primary" loading={busy}>
-            {event
-              ? "Պահել փոփոխությունները"
-              : step === 3
-                ? "Հրապարակել"
-                : "Շարունակել"}
-          </Button>
+          <div className="org-submit-group">
+            {!event && <span className="muted">Սևագիր</span>}
+            <Button type="submit" variant="primary" loading={busy}>
+              {event
+                ? "Պահել փոփոխությունները"
+                : step === 3
+                  ? "Հրապարակել"
+                  : "Շարունակել"}
+            </Button>
+          </div>
         </StickyActionBar>
       )}
     </form>

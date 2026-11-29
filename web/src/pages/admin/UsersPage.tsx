@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+﻿import { RoleSwitch } from "@/components/ui/RoleSwitch";
+import { useState } from "react";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Role, User } from "@/store/types";
@@ -99,32 +100,19 @@ function UserRow({
         {editable.map((role) => {
           const locked = reason(role);
           return (
-            <div key={role}>
-              <Button
-                className="r08-role"
-                variant="ghost"
-                role="switch"
-                aria-checked={u.roles.includes(role)}
-                aria-label={u.name + " · " + roleNames[role]}
-                aria-describedby={
-                  locked ? u.id + "-" + role + "-lock" : undefined
-                }
-                disabled={busy || !!locked}
-                onClick={() =>
-                  u.roles.includes(role)
-                    ? setRevoke(role)
-                    : void toggle(role, true).catch(() => {})
-                }
-              >
-                <span>{roleNames[role]}</span>
-                <span aria-hidden="true">
-                  {u.roles.includes(role) ? "Միացված" : "Ավելացնել"}
-                </span>
-              </Button>
-              {locked && (
-                <small id={u.id + "-" + role + "-lock"}>{locked}</small>
-              )}
-            </div>
+            <RoleSwitch
+              key={role}
+              label={roleNames[role]}
+              name={u.name + " · " + roleNames[role]}
+              checked={u.roles.includes(role)}
+              disabled={busy}
+              reason={locked}
+              onChange={() =>
+                u.roles.includes(role)
+                  ? setRevoke(role)
+                  : void toggle(role, true).catch(() => {})
+              }
+            />
           );
         })}
         {error && !revoke && (

@@ -19,7 +19,6 @@ import {
   ListRow,
   PageHeader,
   Skeleton,
-  StickyActionBar,
   EmptyState,
   useToast,
 } from "@/components/ui";
@@ -80,23 +79,60 @@ export default function LoginPage() {
     <div className="auth-page auth-narrow">
       <PageHeader title="Մուտք" description="Ձեր տոմսերը՝ մեկ տեղում։" />
       {user ? (
-        <StickyActionBar>
+        <div className="auth-form">
           <Button variant="primary" onClick={() => done(user)}>
             Շարունակել
           </Button>
-        </StickyActionBar>
-      ) : (
-        <>
           <Button
             variant="secondary"
             disabled={busy}
-            onClick={() => {
+            onClick={async () => {
+              setBusy(true);
               setError("");
-              setModal("wallet");
+              try {
+                await store.signOut();
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "Մուտքը չհաջողվեց");
+              } finally {
+                setBusy(false);
+              }
             }}
           >
-            Միացնել դրամապանակ
+            Մուտք այլ հաշվով
           </Button>
+        </div>
+      ) : (
+        <>
+          <div className="auth-form">
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                setError("");
+                setModal("google");
+              }}
+            >
+              Մուտք Google-ով
+            </Button>
+            <Button
+              variant="secondary"
+              disabled={busy}
+              onClick={() => {
+                setError("");
+                setModal("wallet");
+              }}
+            >
+              Միացնել դրամապանակ
+            </Button>
+          </div>
+          <hr // taste-skill-ignore: ticket explicitly requires a divider between providers and demo
+            style={{
+              width: "100%",
+              border: 0,
+              borderTop: "1px solid var(--border)",
+              margin: 0,
+            }}
+          />
           <section>
             <Button
               variant="ghost"
@@ -146,18 +182,6 @@ export default function LoginPage() {
               </div>
             )}
           </section>
-          <StickyActionBar>
-            <Button
-              variant="primary"
-              disabled={busy}
-              onClick={() => {
-                setError("");
-                setModal("google");
-              }}
-            >
-              Մուտք Google-ով
-            </Button>
-          </StickyActionBar>
         </>
       )}
       {error && !modal && (
