@@ -1,0 +1,200 @@
+import { useEffect, useRef, useState } from "react";
+import jsQR from "jsqr";
+import "./scanner.css";
+
+export default function QrScanner({
+  paused,
+  onScan,
+}: {
+  paused: boolean;
+  onScan: (text: string) => void;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const callback = useRef(onScan);
+  callback.current = onScan;
+  const [camera, setCamera] = useState(false);
+  const [error, setError] = useState("");
+  const [reading, setReading] = useState(false);
+  const [text, setText] = useState("");
+  const version = useRef(0);
+  useEffect(
+    () => () => {
+      version.current++;
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!camera || paused) return;
+    let live = true,
+      frame = 0;
+    let stream: MediaStream | undefined;
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const stop = () => stream?.getTracks().forEach((track) => track.stop());
+    const tick = () => {
+      if (!live) return;
+      const v = video.current;
+      if (context && v && v.readyState >= 2 && v.videoWidth) {
+        const scale = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+        canvas.width = Math.round(v.videoWidth * scale);
+        canvas.height = Math.round(v.videoHeight * scale);
+        context.drawImage(v, 0, 0, canvas.width, canvas.height);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+        const qr = jsQR(pixels.data, pixels.width, pixels.height, {
+          inversionAttempts: "attemptBoth",
+        });
+        if (qr) {
+          stop();
+          setCamera(false);
+          callback.current(qr.data);
+          return;
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    void (async () => {
+      try {
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia)
+          throw new Error();
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false,
+        });
+        if (!live) {
+          stop();
+          return;
+        }
+        if (video.current) {
+          video.current.srcObject = stream;
+          await video.current.play();
+          if (live) tick();
+        }
+      } catch {
+        if (live) {
+          setCamera(false);
+          setError(
+            "Տեսախցիկը հասանելի չէ։ Թույլատրեք տեսախցիկի օգտագործումը և բացեք կայքը HTTPS-ով կամ localhost-ով։ Կարող եք վերբեռնել նկար։",
+          );
+        }
+        stop();
+      }
+    })();
+    return () => {
+      live = false;
+      cancelAnimationFrame(frame);
+      stop();
+    };
+  }, [camera, paused]);
+
+  async function upload(file: File) {
+    const current = ++version.current;
+    setReading(true);
+    setCamera(false);
+    setError("");
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(
+        1,
+        2400 / Math.max(img.naturalWidth, img.naturalHeight),
+      );
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error();
+      context.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+      const qr = jsQR(pixels.data, pixels.width, pixels.height, {
+        inversionAttempts: "attemptBoth",
+      });
+      if (!qr) throw new Error();
+      if (current === version.current) callback.current(qr.data);
+    } catch {
+      if (current === version.current)
+        setError(
+          "Նկարում QR չի գտնվել։ Ընտրեք հստակ QR պատկեր կամ մուտքագրեք կոդը ձեռքով։",
+        );
+    } finally {
+      URL.revokeObjectURL(url);
+      if (current === version.current) setReading(false);
+    }
+  }
+  if (paused) return null;
+  return (
+    <>
+      <div className="viewfinder gate-viewfinder" hidden={paused}>
+        <video ref={video} muted playsInline aria-label="QR տեսախցիկ" />
+        <div className="frame" aria-hidden="true" />
+        <p className="hint">
+          {paused
+            ? "Սկանավորումը դադարեցված է"
+            : camera
+              ? "Պահեք QR կոդը շրջանակի մեջ"
+              : "Միացրեք տեսախցիկը կամ վերբեռնեք QR նկար"}
+        </p>
+      </div>
+      <div className="scan-acts">
+        <button
+          className="btn primary"
+          disabled={paused || reading}
+          onClick={() => {
+            setError("");
+            setCamera(!camera);
+          }}
+        >
+          {camera ? "Անջատել տեսախցիկը" : "Միացնել տեսախցիկը"}
+        </button>
+        <label className="btn gate-upload">
+          {reading ? "Ընթերցվում է…" : "Վերբեռնել QR նկար"}
+          <input
+            type="file"
+            accept="image/*"
+            aria-label="Վերբեռնել QR նկար"
+            disabled={paused || reading}
+            onChange={(e) => {
+              const file = e.currentTarget.files?.[0];
+              e.currentTarget.value = "";
+              if (file) void upload(file);
+            }}
+          />
+        </label>
+      </div>
+      {error && (
+        <p className="gate-error" role="alert">
+          {error}
+        </p>
+      )}
+      <details className="gate-manual">
+        <summary>Մուտքագրել QR կոդը ձեռքով</summary>
+        <form
+          className="field"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (text.trim() && !paused && !reading) {
+              setError("");
+              setCamera(false);
+              onScan(text.trim());
+              setText("");
+            }
+          }}
+        >
+          <label htmlFor="gate-qr-text">QR կոդի տեքստը</label>
+          <textarea
+            id="gate-qr-text"
+            className="input"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            disabled={paused || reading}
+            required
+          />
+          <button className="btn" disabled={paused || reading || !text.trim()}>
+            Ստուգել QR կոդը
+          </button>
+        </form>
+      </details>
+    </>
+  );
+}
