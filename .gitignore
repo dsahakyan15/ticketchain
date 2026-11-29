@@ -1,0 +1,16 @@
+# coursework documents (not part of the product repo)
+*.pdf
+*.docx
+Ughgvac/
+
+# secrets and local deploy config
+.env*
+!.env.example
+.vercel/
+
+# build output
+node_modules/
+dist/
+coverage/
+*.log
+.scratch/

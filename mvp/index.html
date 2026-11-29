@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="hy" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TicketChain · NFT տոմսեր</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // тема до первой отрисовки: ?theme= для скриншотов, иначе выбор пользователя
+    (() => {
+      const q = new URLSearchParams(location.search).get('theme');
+      const t = q || localStorage.getItem('tc-theme') || 'dark';
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    })();
+  </script>
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar" aria-label="Նավիգացիա">
+      <a class="brand" href="#/catalog" aria-label="TicketChain, կատալոգ">
+        <svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 7h22v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6z" fill="var(--mark)"/><path d="M11 7v14" stroke="var(--ground)" stroke-width="1.6" stroke-dasharray="2 2"/></svg>
+        <span>TicketChain</span>
+      </a>
+      <nav id="nav"></nav>
+      <div class="bottom">
+        <label class="theme-row">
+          <span>Մուգ թեմա</span>
+          <input type="checkbox" class="switch" id="themeSwitch" aria-label="Մուգ թեմա">
+        </label>
+        <button class="nav-item reset" id="resetDemo" type="button">Վերականգնել դեմո տվյալները</button>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="canvas" id="view" tabindex="-1"></main>
+    </div>
+  </div>
+  <div id="overlay"></div>
+  <script src="charts.js"></script>
+  <script src="data.js"></script>
+  <script src="qr.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
