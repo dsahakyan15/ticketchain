@@ -85,13 +85,9 @@ export async function confirmPayment(
   text: string,
 ): Promise<string> {
   const wallet =
-    user.wallets.find(
-      (w) =>
-        !w.embedded &&
-        wallets().some((provider) =>
-          provider.accounts.some((a) => a.address === w.address),
-        ),
-    ) || user.wallets[0];
+    user.wallets.find((w) => w.address === user.activeWallet) ||
+    user.wallets.find((w) => !w.embedded) ||
+    user.wallets[0];
   if (!wallet) throw new Error("Դրամապանակը բացակայում է");
   return user.demo || wallet.embedded
     ? "demo:" + btoa(String.fromCharCode(...new TextEncoder().encode(text)))

@@ -14,6 +14,12 @@ export interface User {
   email: string;
   roles: Role[];
   wallets: Wallet[];
+  activeWallet?: string;
+  needsOnboarding?: boolean;
+  /** Roles whose removal is forbidden for the current viewer. */
+  lockedRoles?: Role[];
+  /** Inventory owner with authentication disabled. */
+  service?: boolean;
   balance: number;
   pendingPayout: number;
   pendingPayouts?: { eventId: string; eventTitle: string; usdc: number }[];
@@ -50,12 +56,16 @@ export interface Event {
   controllerIds: string[];
   cancelled: boolean;
   firstSale: boolean;
+  hidden?: boolean;
 }
 export type EventDraft = Omit<
   Event,
   "id" | "organizerId" | "controllerIds" | "cancelled" | "firstSale"
 >;
 export interface EventFilter {
+  status?: "upcoming" | "ongoing" | "past";
+  /** Calendar periods in Asia/Yerevan; weeks start on Monday. */
+  period?: "today" | "week" | "month" | "all";
   q?: string;
   city?: string;
   type?: string;
@@ -188,6 +198,7 @@ export interface Tx {
   settlesAt: number;
   ticketIds: string[];
   error?: string;
+  walletAddress?: string;
   options?: PaymentOptions;
   quote?: Quote;
 }
@@ -269,6 +280,8 @@ export interface Store {
   signInWithWallet(address: string, walletName: string): Promise<User>;
   linkWallet(address: string, walletName: string): Promise<User>;
   unlinkWallet(address: string): Promise<User>;
+  setActiveWallet(address: string): Promise<User>;
+  completeProfile(profile: Profile): Promise<User>;
   signOut(): Promise<void>;
   listDemoAccounts(): Promise<User[]>;
   signInAsDemo(userId: string): Promise<User>;
