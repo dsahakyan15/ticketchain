@@ -37,6 +37,79 @@ beforeEach(() => {
   store = createLocalStore({ storage, now: () => now });
 });
 describe("local Store lifecycle", () => {
+  it("notifies KYC approval, publishes role changes and requires a rejection reason", async () => {
+    await store.signInAsDemo("aram");
+    const application = await store.submitKyc({
+      organization: "Արամ ՍՊԸ",
+      taxId: "12345678",
+      documents: ["գրանցում.pdf"],
+    });
+    await store.signInAsDemo("admin");
+    let notifications = 0;
+    const off = store.subscribe(() => notifications++);
+    await expect(
+      store.reviewKyc(application.id, false, " "),
+    ).rejects.toMatchObject({ code: "KYC_REASON" });
+    expect(
+      (await store.listKycApplications()).find((k) => k.id === application.id)
+        ?.status,
+    ).toBe("pending");
+    await store.reviewKyc(application.id, true);
+    expect(notifications).toBeGreaterThan(0);
+    off();
+    await store.setRole("aram", "controller", true);
+    await store.signInAsDemo("aram");
+    expect((await store.getSession())?.roles).toEqual(
+      expect.arrayContaining(["organizer", "controller"]),
+    );
+    expect(await store.inbox()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          subject: expect.stringContaining("KYC"),
+          ticketId: "",
+          token: "",
+        }),
+      ]),
+    );
+    await store.signInAsDemo("admin");
+    await expect(store.reviewKyc(application.id, true)).rejects.toMatchObject({
+      code: "KYC_REVIEWED",
+    });
+    await store.setRole("aram", "controller", false);
+    expect(
+      (await store.listUsers()).find((u) => u.id === "aram")?.roles,
+    ).not.toContain("controller");
+    await store.signInAsDemo("lilit");
+    const rejected = await store.submitKyc({
+      organization: "Լիլիթ ՍՊԸ",
+      taxId: "87654321",
+    });
+    await store.signInAsDemo("admin");
+    expect(
+      await store.reviewKyc(rejected.id, false, "Փաստաթուղթը բացակայում է"),
+    ).toMatchObject({ status: "rejected", note: "Փաստաթուղթը բացակայում է" });
+  });
+  it("reports current ticket counts through the admin query after resale", async () => {
+    const t = await buy();
+    await store.signInAsDemo("admin");
+    const before = await store.listUsers();
+    const aram = before.find((u) => u.id === "aram")!.ticketCount!;
+    const lilit = before.find((u) => u.id === "lilit")!.ticketCount!;
+    await store.signInAsDemo("aram");
+    const listing = await store.listTicket(t.id, 20000);
+    await store.signInAsDemo("lilit");
+    const hold = await store.holdListing(listing.id);
+    await settle(
+      await store.payListing(hold.id, { walletSignature: "signed" }),
+    );
+    const after = await store.listUsers();
+    expect(after.find((u) => u.id === "aram")!.ticketCount).toBe(aram - 1);
+    expect(after.find((u) => u.id === "lilit")!.ticketCount).toBe(lilit + 1);
+    await store.signInAsDemo("aram");
+    await expect(store.listUsers()).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
   it("runs Aram → Lilit, invalidates email and pays 18,600 only after event end", async () => {
     const t = await buy();
     expect(t.paid).toBe(17000);

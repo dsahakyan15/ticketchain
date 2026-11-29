@@ -17,6 +17,8 @@ export interface User {
   balance: number;
   pendingPayout: number;
   demo?: boolean;
+  /** Current non-refunded tickets, populated by the admin listUsers query. */
+  ticketCount?: number;
 }
 export interface Zone {
   id: string;
