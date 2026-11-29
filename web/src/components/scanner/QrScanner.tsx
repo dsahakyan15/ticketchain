@@ -91,11 +91,19 @@ export default function QrScanner({
     setReading(true);
     setCamera(false);
     setError("");
-    const url = URL.createObjectURL(file);
     try {
+      const url = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
       const img = new Image();
-      img.src = url;
-      await img.decode();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("Image load failed"));
+        img.src = url;
+      });
       const canvas = document.createElement("canvas");
       const scale = Math.min(
         1,
@@ -118,7 +126,6 @@ export default function QrScanner({
           "Նկարում QR չի գտնվել։ Ընտրեք հստակ QR պատկեր կամ մուտքագրեք կոդը ձեռքով։",
         );
     } finally {
-      URL.revokeObjectURL(url);
       if (current === version.current) setReading(false);
     }
   }
