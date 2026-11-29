@@ -282,6 +282,7 @@ export interface Store {
   cancelEvent(id: string): Promise<Event>;
   assignController(eventId: string, email: string): Promise<Event>;
   unassignController(eventId: string, email: string): Promise<Event>;
+  listEventControllers(eventId: string): Promise<Profile[]>;
   createPromo(
     eventId: string,
     input: Pick<Promo, "code" | "pct" | "limit">,

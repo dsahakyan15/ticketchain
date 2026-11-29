@@ -11,6 +11,7 @@ import {
   sameSeat,
   type Context,
 } from "./core";
+import { breakdown } from "@/domain";
 export function validateDraft(d: EventDraft) {
   check(
     d.title.trim() &&
@@ -18,7 +19,7 @@ export function validateDraft(d: EventDraft) {
       Number.isFinite(d.startsAt) &&
       Number.isFinite(d.endsAt) &&
       Number.isFinite(d.salesStart) &&
-      d.salesStart < d.startsAt &&
+      d.salesStart <= d.startsAt &&
       d.startsAt < d.endsAt,
     "EVENT_DATES",
   );
@@ -163,6 +164,12 @@ export function events(c: Context) {
       e.controllerIds = e.controllerIds.filter((x) => x !== u.id);
       return e;
     },
+    listEventControllers: (key: string) => {
+      const e = ownedEvent(c, key);
+      return c.s.users
+        .filter((u) => e.controllerIds.includes(u.id))
+        .map(({ name, email }) => ({ name, email }));
+    },
     createPromo: (
       key: string,
       input: Pick<Promo, "code" | "pct" | "limit">,
@@ -200,12 +207,28 @@ export function events(c: Context) {
     organizerStats: (key?: string) => {
       const u = me(c, "organizer");
       if (key) ownedEvent(c, key);
-      return stats(
-        c,
-        c.s.events.filter(
-          (e) => e.organizerId === u.id && (!key || e.id === key),
-        ),
+      const mine = c.s.events.filter(
+        (e) => e.organizerId === u.id && (!key || e.id === key),
       );
+      const ids = mine.filter((e) => !e.cancelled).map((e) => e.id);
+      const mints = c.s.txs.filter(
+        (t) =>
+          t.kind === "Mint" &&
+          t.status === "Success" &&
+          ids.includes(t.eventId || ""),
+      );
+      const minted = new Set(mints.flatMap((t) => t.ticketIds));
+      // Historical seed tickets predate the transaction journal. Resales never
+      // change the organizer's primary-sale proceeds.
+      const historical = c.s.tickets.filter(
+        (t) => ids.includes(t.eventId) && !t.refunded && !minted.has(t.id),
+      );
+      return {
+        ...stats(c, mine),
+        revenue:
+          mints.reduce((n, t) => n + (t.quote?.face || 0), 0) +
+          historical.reduce((n, t) => n + breakdown(t.originalPrice).face, 0),
+      };
     },
   };
 }
