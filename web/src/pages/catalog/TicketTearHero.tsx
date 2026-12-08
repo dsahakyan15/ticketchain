@@ -8,6 +8,9 @@ const width = 1178,
   height = 402,
   seam = 888;
 const tearComplete = 0.68;
+const tearDuration = 1300;
+// Keep the one-shot intro across route and filter changes during the same visit.
+let introStarted = false;
 const initialScrollHold = (height: number) => Math.min(168, Math.max(96, height * 0.15));
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const ease = (n: number) => {
@@ -59,18 +62,37 @@ export default function TicketTearHero() {
     const image = new Image();
     let sheets: HTMLCanvasElement[] | undefined;
     let request = 0,
-      disposed = false;
-    function draw() {
+      disposed = false,
+      startedAt: number | undefined;
+    function draw(time: number) {
       request = 0;
       if (!sheets || !ctx) return;
       const box = scene.getBoundingClientRect();
       const vw = surface.clientWidth,
         vh = surface.clientHeight;
-      const threshold = initialScrollHold(vh);
-      const travel = -box.top - threshold;
-      const p = reduced.matches ? 0 : clamp(travel / Math.max(1, box.height - vh - threshold));
+      if (!introStarted && !reduced.matches && -box.top >= initialScrollHold(vh)) {
+        introStarted = true;
+        startedAt = time;
+      }
+      const p = reduced.matches
+        ? 0
+        : startedAt === undefined
+          ? Number(introStarted)
+          : clamp((time - startedAt) / tearDuration);
       scene.dataset.progress = p.toFixed(3);
-      scene.dataset.ticketPhase = p === 0 ? "intact" : p < tearComplete ? "tearing" : "detached";
+      scene.dataset.ticketPhase =
+        p === 0 ? (startedAt === undefined ? "intact" : "tearing")
+          : p < tearComplete ? "tearing" : "detached";
+      if (startedAt !== undefined) {
+        if (p < 1) {
+          schedule();
+        } else {
+          startedAt = undefined;
+          const about = document.getElementById("platform");
+          const top = about?.getBoundingClientRect().top ?? 0;
+          if (top > 2) window.scrollTo({ top: window.scrollY + top, behavior: "smooth" });
+        }
+      }
       if (box.bottom < 0 || box.top > vh) return;
       const dpr = Math.min(devicePixelRatio || 1, 2);
       if (
@@ -154,6 +176,7 @@ export default function TicketTearHero() {
     observer.observe(surface);
     window.addEventListener("scroll", schedule, { passive: true });
     function updateMotionPreference() {
+      if (reduced.matches) startedAt = undefined;
       setEffectsEnabled(!reduced.matches);
       schedule();
     }
@@ -187,13 +210,13 @@ export default function TicketTearHero() {
           {effectsEnabled && (
             <Suspense fallback={null}>
               <MagicRings
-                color="#386750"
-                colorTwo="#78a993"
+                color="#783cff"
+                colorTwo="#da79ff"
                 theme="light"
                 ringCount={3}
                 speed={0.48}
                 lineThickness={2.8}
-                glow={0.35}
+                glow={0.9}
                 baseRadius={0.27}
                 radiusStep={0.12}
                 expansion={0.08}

@@ -26,7 +26,7 @@ export default function CinemaCollection() {
             <span className="cinema-film-art">
               <img
                 src={film.poster}
-                alt={`${film.title} — նկարազարդում`}
+                alt={film.coverSubject ?? `${film.title} — նկարազարդում`}
                 width="400"
                 height="600"
                 loading="lazy"
@@ -54,7 +54,7 @@ export default function CinemaCollection() {
           <div className="cinema-dialog-content">
             <img
               src={selected.poster}
-              alt={`${selected.title} — նկարազարդում`}
+              alt={selected.coverSubject ?? `${selected.title} — նկարազարդում`}
               width="400"
               height="600"
             />

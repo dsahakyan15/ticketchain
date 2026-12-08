@@ -9,6 +9,8 @@ const images = {
   hamlet: "/images/studio/hamlet.jpg",
   dune: "/images/studio/dune.jpg",
   dunePoster: "/images/cinema/dune-poster.jpg",
+  duneThree: "/images/cinema/dune-three-poster.jpg",
+  doom: "/images/cinema/doom-poster.jpg",
   oppenheimer: "/images/cinema/oppenheimer-poster.jpg",
   batman: "/images/cinema/batman-poster.jpg",
   cherryOrchard: "/images/studio/cherry-orchard.jpg",
@@ -28,6 +30,8 @@ export function eventImage(
     return variant === "poster"
       ? images.interstellarPoster
       : images.interstellar;
+  if (event.id === "dune-part-three") return images.duneThree;
+  if (event.id === "avengers-doomsday") return images.doom;
   if (event.id === "dune-part-two")
     return variant === "poster" ? images.dunePoster : images.dune;
   if (event.id === "oppenheimer") return images.oppenheimer;

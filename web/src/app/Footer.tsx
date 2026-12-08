@@ -34,12 +34,19 @@ export function PhotoCredits() {
     <details className="photo-credits">
       <summary>Լուսանկարներ</summary>
       <div>
-        <p>Աֆիշայի կինո, թատրոն և փառատոնային պատկերները TicketChain-ի նկարազարդումներն են։ Միջոցառումների օրինակային ամսաթվերը ցուցադրվում են դեմոյի համար։</p>
+        <p>Աֆիշայում օգտագործված են TicketChain-ի նկարազարդումներ (այդ թվում՝ Dune: Part Three, Swan Lake և Hans Zimmer Live) և այստեղ նշված լուսանկարները։ Միջոցառումների օրինակային ամսաթվերը ցուցադրվում են դեմոյի համար։</p>
         {cinemaFilms.map((film) => (
           <a href={film.source} key={film.id} target="_blank" rel="noreferrer">
             {film.title} · Ֆիլմի պաշտոնական էջը
           </a>
         ))}
+        <a
+          href="https://commons.wikimedia.org/wiki/File:Cosplay_of_Doctor_Doom_at_GalaxyCon_Richmond_2020_(49667269166).jpg"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Doctor Doom · Super Festivals · CC BY 2.0 · կադրավորված լուսանկար
+        </a>
         <a
           href="https://commons.wikimedia.org/wiki/File:Great_Amber_Concert_Hall,_Liep%C4%81ja_Symphony_Orchestra,_Matthias_Manasi.jpg"
           target="_blank"

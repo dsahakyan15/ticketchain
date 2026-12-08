@@ -25,7 +25,7 @@ const filterParameters = ["q", "city", "type", "period", "status"];
 
 function AboutPlatform() {
   return (
-    <section className="studio-about" aria-labelledby="platform-title">
+    <section className="studio-about" id="platform" aria-labelledby="platform-title">
       <div className="studio-about-copy studio-width">
         <div>
           <h1 id="platform-title">
@@ -208,7 +208,7 @@ export default function CatalogPage() {
     sold: !!event.soldOut,
   }));
   const lead = !active && items.find((row) => row.event.id === "interstellar");
-  const ranked = ["dune-part-two", "hamlet-studio", "hans-zimmer-live", "swan-lake"];
+  const ranked = ["dune-part-three", "hamlet-studio", "hans-zimmer-live", "swan-lake", "avengers-doomsday"];
   const rest = items
     .filter((row) => !lead || row.event.id !== lead.event.id)
     .sort((a, b) => {

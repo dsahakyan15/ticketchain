@@ -5,21 +5,22 @@ export interface CinemaFilm {
   genre: string;
   director: string;
   poster: string;
+  coverSubject?: string;
   description: string;
   source: string;
 }
 
 export const cinemaFilms: CinemaFilm[] = [
   {
-    id: "dune-part-two",
-    title: "Dune: Part Two",
-    year: 2024,
+    id: "dune-part-three",
+    title: "Dune: Part Three",
+    year: 2026,
     genre: "Ֆանտաստիկա · Արկածային",
     director: "Denis Villeneuve",
-    poster: "/images/cinema/dune-poster.jpg",
+    poster: "/images/cinema/dune-three-poster.jpg",
     description:
-      "Փոլ Ատրեյդեսի ճանապարհը շարունակվում է Արրակիսի ավազների մեջ՝ Չանիի և ֆրեմենների կողքին։",
-    source: "https://www.warnerbros.com/movies/dune-part-two",
+      "Դենիս Վիլնյովի եռագրության եզրափակիչ մասը՝ Փոլ Ատրեյդեսի ընտրությունների հետևանքների մասին։",
+    source: "https://www.dunemovie.com/",
   },
   {
     id: "interstellar",
@@ -44,14 +45,15 @@ export const cinemaFilms: CinemaFilm[] = [
     source: "https://www.universalpicturesathome.com/movies/oppenheimer",
   },
   {
-    id: "the-batman",
-    title: "The Batman",
-    year: 2022,
-    genre: "Դետեկտիվ · Էքշն",
-    director: "Matt Reeves",
-    poster: "/images/cinema/batman-poster.jpg",
+    id: "avengers-doomsday",
+    title: "Avengers: Doomsday",
+    year: 2026,
+    genre: "Ֆանտաստիկա · Էքշն",
+    director: "Anthony Russo, Joe Russo",
+    poster: "/images/cinema/doom-poster.jpg",
+    coverSubject: "Doctor Doom — կոսփլեյ լուսանկար",
     description:
-      "Գոթեմի մութ փողոցներում Բեթմենը հետևում է առեղծվածային հանցագործի թողած հուշումներին։",
-    source: "https://www.warnerbros.com/movies/the-batman",
+      "Տարբեր տիեզերքների հերոսները միավորվում են, երբ Doctor Doom-ը վտանգի տակ է դնում նրանց աշխարհները։",
+    source: "https://movies.disney.com/avengers-doomsday",
   },
 ];
