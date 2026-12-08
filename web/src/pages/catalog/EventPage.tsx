@@ -4,18 +4,17 @@ import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Seat } from "@/store/types";
 import { MAX_TICKETS_PER_ORDER } from "@/entities/ticket/orderLimit";
-import { ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, MapPin, Minus, Plus } from "lucide-react";
 import { salesOpen } from "@/domain/lifecycle";
 import {
   Button,
   PageHeader,
   Price,
-
   useToast,
-} from "@/components/ui";
+} from "@/shared/ui";
 import { StoreError } from "@/store/types";
 import SeatMap from "@/components/SeatMap";
-import EventArtwork from "@/components/EventArtwork";
+import { EventArtwork } from "@/entities/event";
 import "./studio-booking.css";
 import {
   PageLoading,
@@ -249,8 +248,10 @@ function EventContent({ id }: { id: string }) {
             <Link className="studio-back" to="/#all-events"><ArrowLeft aria-hidden="true" size={17} /> Միջոցառումներ</Link>
             <PageHeader title={e.title} />
             <div className="studio-event-meta">
-              <time dateTime={new Date(e.startsAt).toISOString()}>{date(e.startsAt)}</time>
-              <span>{e.venue} · {e.city}</span>
+              <time dateTime={new Date(e.startsAt).toISOString()}>
+                <CalendarDays size={20} aria-hidden="true" />{date(e.startsAt)}
+              </time>
+              <span><MapPin size={20} aria-hidden="true" />{e.venue} · {e.city}</span>
             </div>
             {notice && (
               <section className="r03-sale-status" role="status" aria-live="polite">

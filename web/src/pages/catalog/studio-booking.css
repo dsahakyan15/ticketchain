@@ -78,6 +78,15 @@
   border-top: 1px solid var(--studio-border);
   padding-top: 18px;
 }
+.studio-event-copy .studio-event-meta > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.studio-event-copy .studio-event-meta svg {
+  flex-shrink: 0;
+  color: var(--studio-green);
+}
 .studio-event-about p {
   margin-top: 10px;
   max-width: 68ch;
@@ -96,7 +105,10 @@
   align-items: center;
   gap: 18px;
   min-height: 46px;
-  border-bottom: 1px solid var(--studio-border);
+  border: 1px solid var(--studio-border);
+  border-radius: var(--radius-control);
+  padding: 8px 14px;
+  margin-top: 8px;
 }
 .studio-event :is(.ui-button, .btn),
 .studio-checkout :is(.ui-button, .btn) {
