@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { store } from "@/store";
@@ -87,7 +88,9 @@ export default function ProfilePage() {
           <strong>{user.name}</strong>
           <span>{user.email}</span>
         </div>
-        <Link className="account-button" to="/tickets">Իմ տոմսերը →</Link>
+        <Link className="account-button" to="/tickets">
+          Իմ տոմսերը <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
       <div className="auth-grid">
         <div className="auth-column">
