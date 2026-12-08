@@ -54,6 +54,7 @@
 }
 .studio-back,
 .studio-event .studio-back {
+  gap: 6px;
   width: fit-content;
   min-height: 44px;
   display: inline-flex;
@@ -63,6 +64,8 @@
   text-align: left;
   text-underline-offset: 4px;
 }
+.studio-order-seats summary { color: var(--accent); cursor: pointer; padding-block: 8px; }
+.studio-order-seats[open] ul { max-height: 15rem; overflow-y: auto; }
 .studio-event-meta {
   display: grid;
   gap: 3px;

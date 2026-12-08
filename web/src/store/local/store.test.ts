@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { createLocalStore, STORAGE_KEY } from "./index";
 import { hashPin, signQr, windowIndex } from "@/domain";
 import type { EventDraft, Store, Tx } from "../types";
+import type { State } from "../state";
 let now: number,
   store: Store,
   storage: {
@@ -321,18 +322,18 @@ describe("local Store lifecycle", () => {
       (await other.createHold({ eventId: "khach123", seats: [place] })).id,
     ).not.toBe(h.id);
   });
-  it("enforces one hold, owned-ticket limits and non-stacking discounts", async () => {
+  it("enforces one hold, a 40-ticket order limit and non-stacking discounts", async () => {
     await buy();
     const seats = (await store.getSeatMap("khach123"))
       .filter((s) => s.status === "free")
-      .slice(0, 4)
+      .slice(0, 41)
       .map(({ groupId, row, seat }) => ({ groupId, row, seat }));
     await expect(
       store.createHold({ eventId: "khach123", seats }),
     ).rejects.toMatchObject({ code: "LIMIT" });
     const h = await store.createHold({
       eventId: "khach123",
-      seats: [seats[0]],
+      seats: seats.slice(0, 40),
     });
     await expect(
       store.createHold({ eventId: "khach123", seats: [seats[1]] }),
@@ -340,6 +341,16 @@ describe("local Store lifecycle", () => {
     await expect(store.quote(h.id, "PROMO", "souvenir")).rejects.toMatchObject({
       code: "DISCOUNT_STACK",
     });
+  });
+  it("refuses to confirm a restored reservation that exceeds 40 seats", async () => {
+    await store.signInAsDemo("aram");
+    const h = await store.createHold({ eventId: "khach123", seats: [place] });
+    const saved: State = JSON.parse(storage.getItem(STORAGE_KEY)!);
+    saved.holds.find(hold => hold.id === h.id)!.seats = Array(41).fill(place);
+    storage.setItem(STORAGE_KEY, JSON.stringify(saved));
+    await expect(store.pay(h.id)).rejects.toMatchObject({ code: "LIMIT" });
+    expect((await store.getHold(h.id)).status).toBe("Active");
+    expect(await store.myTickets()).toHaveLength(0);
   });
   it("preserves platform fee on discounted primary sales and consumes promo uses", async () => {
     await store.signInAsDemo("yl");

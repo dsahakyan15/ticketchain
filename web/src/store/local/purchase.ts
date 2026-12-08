@@ -1,4 +1,5 @@
 import type { Hold, HoldInput, PaymentOptions, Quote, Seat, Tx } from "../types";
+import { MAX_TICKETS_PER_ORDER } from "@/entities/ticket/orderLimit";
 import { amdToUsdc, applyDiscount, resale, salesOpen } from "@/domain";
 import {
   address,
@@ -21,12 +22,12 @@ export function ownHold(c: Context, key: string) {
   check(h.userId === me(c).id, "FORBIDDEN");
   return h;
 }
+/** Email transfers retain the organizer's recipient allowance. Purchases use the per-order limit. */
 export function assertLimit(
   c: Context,
   userId: string,
   eventId: string,
   qty: number,
-  exclude?: string,
 ) {
   const e = find(c.s.events, eventId);
   const owned = c.s.tickets.filter(
@@ -37,11 +38,17 @@ export function assertLimit(
       (h) =>
         h.userId === userId &&
         h.eventId === eventId &&
-        h.status === "Active" &&
-        h.id !== exclude,
+        h.status === "Active",
     )
     .reduce((n, h) => n + h.seats.length, 0);
   check(owned + held + qty <= e.limit, "LIMIT", "Տոմսերի լիմիտը գերազանցված է");
+}
+function checkOrderSize(quantity: number) {
+  check(
+    Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= MAX_TICKETS_PER_ORDER,
+    "LIMIT",
+    `Մեկ պատվերով կարող եք գնել առավելագույնը ${MAX_TICKETS_PER_ORDER} տոմս։`,
+  );
 }
 function parsePaymentOptions(input: PaymentOptions): PaymentOptions {
   check(recordInput(input), "PAYMENT_INPUT");
@@ -65,6 +72,7 @@ export function makeQuote(
   h: Hold,
   options: PaymentOptions = {},
 ): Quote {
+  checkOrderSize(h.seats.length);
   options = parsePaymentOptions(options);
   const e = find(c.s.events, h.eventId);
   check(
@@ -193,7 +201,6 @@ export function settle(c: Context, tx: Tx) {
       "Դրամապանակը փոխվել է․ կրկնեք վճարումը",
     );
     const q = makeQuote(c, h, tx.options);
-    assertLimit(c, u.id, e.id, h.seats.length, h.id);
     check(u.balance + 1e-9 >= q.usdc, "BALANCE", "Բավարար միջոցներ չկան");
     check(
       wallet.embedded || !!tx.options?.walletSignature,
@@ -329,13 +336,14 @@ export function purchase(c: Context) {
             Number.isSafeInteger(quantity.qty) && quantity.qty > 0,
           "QUANTITY",
         );
+        checkOrderSize(quantity.qty);
         seats = available.filter(
           (seat) => seat.groupId === quantity.groupId && !occupied.has(seatIdentity(seat)),
         ).slice(0, quantity.qty);
         check(seats.length === quantity.qty, "CAPACITY");
       } else {
         check(event.kind === "seated" && Array.isArray(requested) && requested.length > 0, "SELECTION");
-        check(requested.length <= event.limit, "LIMIT");
+        checkOrderSize(requested.length);
         const places = new Map(available.map((place) => [seatIdentity(place), place]));
         seats = requested.map((seat) => {
           check(
@@ -353,7 +361,6 @@ export function purchase(c: Context) {
         });
       }
 
-      assertLimit(c, user.id, event.id, seats.length);
       const hold: Hold = {
         id: id(),
         userId: user.id,

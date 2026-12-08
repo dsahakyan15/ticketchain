@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Clock, TicketMinus } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
@@ -11,10 +12,9 @@ import {
   ProgressBar,
   ResultMark,
   Skeleton,
-
   useToast,
-} from "@/components/ui";
-import EventArtwork from "@/components/EventArtwork";
+} from "@/shared/ui";
+import { EventArtwork } from "@/entities/event";
 import PaymentDialog from "@/components/payment/PaymentDialog";
 import "./studio-booking.css";
 import {
@@ -164,17 +164,26 @@ function CheckoutContent({ holdId }: { holdId: string }) {
   const seconds = Math.max(0, Math.ceil((hold.expiresAt - now) / 1000));
   const closed = expired || hold.status === "Released";
   const active = !tx && !closed && hold.status !== "Paid";
+  const seats = hold.seats.map((s, i) => (
+    <li key={seatKey(s)}>
+      {place(event, s)}
+      {event.kind === "ga" ? ` · Տոմս ${i + 1}` : ""}
+    </li>
+  ));
   const eventMeta = (
-    <ul className="studio-booking-meta">
-      {hold.seats.map((s, i) => (
-        <li key={seatKey(s)}>
-          {place(event, s)}
-          {event.kind === "ga" ? ` · Տոմս ${i + 1}` : ""}
-        </li>
-      ))}
-      <li>{event.venue}</li>
-      <li><time dateTime={new Date(event.startsAt).toISOString()}>{date(event.startsAt)}</time></li>
-    </ul>
+    <>
+      {seats.length > 4 && (
+        <details className="studio-order-seats">
+          <summary>{seats.length} տոմս · Տեսնել բոլոր տեղերը</summary>
+          <ul className="studio-booking-meta">{seats}</ul>
+        </details>
+      )}
+      <ul className="studio-booking-meta">
+        {seats.length <= 4 && seats}
+        <li>{event.venue}</li>
+        <li><time dateTime={new Date(event.startsAt).toISOString()}>{date(event.startsAt)}</time></li>
+      </ul>
+    </>
   );
   const timeLeft = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   const visibleQuote = quoteReady && !quote.error ? quote.data : undefined;
@@ -198,7 +207,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
       {active ? (
         <div className="studio-checkout-layout">
           <section>
-            <Link className="studio-back" to={retryEvent}>← Վերադառնալ միջոցառմանը</Link>
+            <Link className="studio-back" to={retryEvent}><ArrowLeft size={17} aria-hidden="true" /> Վերադառնալ միջոցառմանը</Link>
             <PageHeader title="Վճարում" />
             <div className="studio-checkout-timer">
               <ProgressBar
@@ -300,13 +309,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
             </>
           ) : closed ? (
             <>
-              <svg className="studio-hold-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-                {expired ? (
-                  <><circle cx="24" cy="24" r="19" /><path d="M24 12v13l8 5" /></>
-                ) : (
-                  <path d="M29 39H6V29a6 6 0 0 0 0-12V7h36v10a6 6 0 0 0-4 10M25 35h17m-6-6 6 6-6 6" />
-                )}
-              </svg>
+              {expired ? <Clock className="studio-hold-mark" aria-hidden="true" /> : <TicketMinus className="studio-hold-mark" aria-hidden="true" />}
               <h1>{expired ? "Ամրագրման ժամկետը լրացել է" : "Ամրագրումն ազատված է"}</h1>
               <p>Վերադարձեք միջոցառմանը՝ նոր տեղ ընտրելու համար։</p>
             </>
@@ -345,6 +348,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
       )}
       {paymentOpen && user && quote.data && !closed && !tx && (
         <PaymentDialog
+          quantity={hold.seats.length}
           userId={user.id}
           quote={quote.data}
           promoCode={applied || undefined}

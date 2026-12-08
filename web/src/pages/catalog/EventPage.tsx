@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Seat } from "@/store/types";
-import { remainingLimit } from "@/domain/money";
+import { MAX_TICKETS_PER_ORDER } from "@/entities/ticket/orderLimit";
+import { ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
 import { salesOpen } from "@/domain/lifecycle";
 import {
   Button,
@@ -38,17 +39,14 @@ function EventContent({ id }: { id: string }) {
   const { data: user } = useSession();
   const now = useNow();
   const query = useQuery(async () => {
-    const [event, seats, current] = await Promise.all([
+    const [event, seats] = await Promise.all([
       store.getEvent(id),
       store.getSeatMap(id),
-      store.getSession(),
     ]);
-    const tickets = current ? await store.myTickets() : [];
     return {
       event,
       seats,
       organizer: await store.getOrganizerName(event.organizerId),
-      tickets,
     };
   }, [id, user?.id, Math.floor(now / 5_000)]);
   const [choosingSeats, setChoosingSeats] = useState(Boolean(location.state?.holdExpired));
@@ -80,13 +78,9 @@ function EventContent({ id }: { id: string }) {
     ) : (
       <PageLoading />
     );
-  const { event: e, seats, organizer, tickets } = query.data;
+  const { event: e, seats, organizer } = query.data;
   const held = seats.filter((s) => s.status === "heldByMe").length;
-  const limit = remainingLimit(
-    e.limit,
-    tickets.filter((t) => t.eventId === id && !t.refunded).length,
-    held,
-  );
+  const limit = MAX_TICKETS_PER_ORDER;
   const available = seats.filter((s) => s.status === "free");
   const validSelection = selected
     .filter((s) => available.some((a) => seatKey(a) === seatKey(s)))
@@ -169,7 +163,7 @@ function EventContent({ id }: { id: string }) {
               disabled={!open || quantity <= 1 || busy}
               onClick={() => setQty(Math.max(1, quantity - 1))}
             >
-              −
+              <Minus aria-hidden="true" size={18} />
             </Button>
             <span>{quantity}</span>
             <Button
@@ -178,7 +172,7 @@ function EventContent({ id }: { id: string }) {
               disabled={!open || quantity >= Math.min(limit, capacity) || busy}
               onClick={() => setQty(quantity + 1)}
             >
-              +
+              <Plus aria-hidden="true" size={18} />
             </Button>
           </div>
         </div>
@@ -222,7 +216,7 @@ function EventContent({ id }: { id: string }) {
         <div className="studio-seat-layout">
           <section>
             <Button variant="ghost" className="studio-back" onClick={() => setChoosingSeats(false)}>
-              ← Միջոցառման մասին
+              <ArrowLeft aria-hidden="true" size={17} /> Միջոցառման մասին
             </Button>
             <h1 ref={selectionHeading} tabIndex={-1}>Ընտրեք տեղերը սխեմայից</h1>
             <p className="studio-event-meta">
@@ -252,7 +246,7 @@ function EventContent({ id }: { id: string }) {
             <EventArtwork event={e} eager variant="poster" />
           </div>
           <div className="studio-event-copy">
-            <Link className="studio-back" to="/">← Միջոցառումներ</Link>
+            <Link className="studio-back" to="/#all-events"><ArrowLeft aria-hidden="true" size={17} /> Միջոցառումներ</Link>
             <PageHeader title={e.title} />
             <div className="studio-event-meta">
               <time dateTime={new Date(e.startsAt).toISOString()}>{date(e.startsAt)}</time>
@@ -267,7 +261,7 @@ function EventContent({ id }: { id: string }) {
                     Ստուգել երկրորդային շուկան
                   </Link>
                 ) : (
-                  <Link to="/">Դիտել միջոցառումները →</Link>
+                  <Link to="/#all-events">Դիտել միջոցառումները <ArrowRight aria-hidden="true" size={17} /></Link>
                 )}
               </section>
             )}
@@ -306,6 +300,7 @@ function EventContent({ id }: { id: string }) {
               </>
             )}
             <p className="studio-event-organizer muted">Կազմակերպիչ՝ {organizer}</p>
+            {import.meta.env.MODE === "demo" && <p className="muted">Ուսումնական ցուցադրություն․ գնումը փորձնական է։</p>}
           </div>
         </div>
       )}

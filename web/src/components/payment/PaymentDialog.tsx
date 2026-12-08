@@ -10,6 +10,7 @@ import "./payment.css";
 export default function PaymentDialog({
   quote,
   userId,
+  quantity = 1,
   promoCode,
   souvenirId,
   resale = false,
@@ -18,6 +19,7 @@ export default function PaymentDialog({
 }: {
   quote: Quote;
   userId: string;
+  quantity?: number;
   promoCode?: string;
   souvenirId?: string;
   resale?: boolean;
@@ -90,6 +92,7 @@ export default function PaymentDialog({
           Փորձնական վճարում։ Իրական գումար չի գանձվում։
         </p>
         <dl className="payment-summary">
+          {quantity > 1 && <div><dt>Տոմսերի քանակ</dt><dd>{quantity}</dd></div>}
           <div>
             <dt>Վճարման գումար</dt>
             <dd>

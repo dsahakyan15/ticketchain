@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Event, Seat, SeatAvailability } from "@/store/types";
+import { Minus, Plus } from "lucide-react";
 import { Button, Price, Select } from "@/components/ui";
 import { eventSeatRow } from "./eventSeatRow";
 import "./SeatMap.css";
@@ -78,7 +79,7 @@ export default function SeatMap({
             disabled={zoom <= 1}
             onClick={() => setZoom((z) => Math.max(1, z - 0.5))}
           >
-            −
+            <Minus size={18} aria-hidden="true" />
           </Button>
           <span>{Math.round(zoom * 100)}%</span>
           <Button
@@ -86,7 +87,7 @@ export default function SeatMap({
             disabled={zoom >= 4}
             onClick={() => setZoom((z) => Math.min(4, z + 0.5))}
           >
-            +
+            <Plus size={18} aria-hidden="true" />
           </Button>
         </div>
       </div>
