@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from "react";
+﻿import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import type { Event, EventDraft, Zone } from "@/store/types";
 import { breakdown, moneyVisibility } from "@/domain";
@@ -93,6 +93,14 @@ export default function EventForm({
   const [cover, setCover] = useState<{ id: string; image: Blob }>();
   const [coverLoading, setCoverLoading] = useState(false);
   const [coverError, setCoverError] = useState("");
+  const activeHeading = useRef<HTMLHeadingElement>(null);
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (step === previousStep.current) return;
+    previousStep.current = step;
+    activeHeading.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [step]);
   const interstellar = draft.title.trim().toLowerCase() === "interstellar";
   const locked = !!event?.firstSale,
     inactive = !!event?.cancelled;
@@ -277,7 +285,9 @@ export default function EventForm({
         <div key={event ? "edit" : step} className="org-stack ui-crossfade">
           {visible(0) && (
             <section>
-              <h2>Հիմնական տվյալներ</h2>
+              <h2 ref={activeHeading} tabIndex={-1}>
+                Հիմնական տվյալներ
+              </h2>
               <div className="org-fields">
                 {field("title", "Անվանում")}
                 <div className="org-wide org-description">
@@ -340,7 +350,9 @@ export default function EventForm({
           )}
           {visible(1) && (
             <section>
-              <h2>Տեղեր և գներ</h2>
+              <h2 ref={activeHeading} tabIndex={-1}>
+                Տեղեր և գներ
+              </h2>
               <fieldset
                 disabled={locked}
                 aria-describedby={locked ? "edit-lock" : undefined}
@@ -445,7 +457,9 @@ export default function EventForm({
           )}
           {visible(2) && (
             <section>
-              <h2>Վաճառքի կարգավորումներ</h2>
+              <h2 ref={activeHeading} tabIndex={-1}>
+                Վաճառքի կարգավորումներ
+              </h2>
               <fieldset
                 disabled={locked}
                 aria-describedby={locked ? "edit-lock" : undefined}
@@ -489,7 +503,9 @@ export default function EventForm({
           )}
           {!event && step === 3 && (
             <section className="org-preview">
-              <h2>Մասնակցի նախադիտում</h2>
+              <h2 ref={activeHeading} tabIndex={-1}>
+                Մասնակցի նախադիտում
+              </h2>
               <Card className="org-event">
                 {(draft.coverId || interstellar) && (
                   <EventArtwork
