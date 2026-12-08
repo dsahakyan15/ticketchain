@@ -238,8 +238,11 @@ html {
   pointer-events: none;
   overflow: hidden;
   mix-blend-mode: multiply;
-  opacity: 0.6;
-  mask-image: radial-gradient(ellipse at 68% 52%, #000 16%, transparent 69%);
+  opacity: 0.65;
+  mask-image: radial-gradient(ellipse at 69% 53%, #000 20%, transparent 70%);
+}
+.ticket-ring-layer .magic-rings {
+  transform: translateX(19%);
 }
 .ticket-fallback {
   width: min(77vw, 1320px);

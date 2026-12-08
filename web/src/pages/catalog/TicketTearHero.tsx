@@ -192,14 +192,15 @@ export default function TicketTearHero() {
                 theme="light"
                 ringCount={3}
                 speed={0.48}
-                lineThickness={1.65}
-                glow={0.1}
+                lineThickness={2.8}
+                glow={0.35}
                 baseRadius={0.27}
                 radiusStep={0.12}
                 expansion={0.08}
                 tilt={23}
-                opacity={0.78}
+                opacity={0.94}
                 clickBurst={false}
+                intro={false}
                 maxDevicePixelRatio={1.25}
               />
             </Suspense>
