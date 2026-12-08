@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Check, ChevronDown } from "lucide-react";
 import { Button } from "./index";
 import "./r09-controls.css";
 
@@ -42,7 +43,7 @@ export function FilterPopover({
           });
         }}
       >
-        {value || label} <span aria-hidden="true">⌄</span>
+        {value || label} <ChevronDown size={16} aria-hidden="true" />
       </Button>
       <div
         id={id}
@@ -64,19 +65,7 @@ export function FilterPopover({
             {option || "Բոլորը"}
             <span aria-hidden="true">
               {value === option ? (
-                <svg
-                  aria-hidden="true"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    d="m5 12 4 4L19 6"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-                </svg>
+                <Check size={16} aria-hidden="true" />
               ) : null}
             </span>
           </Button>

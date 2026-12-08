@@ -1,3 +1,4 @@
+import { X } from "lucide-react";
 import {
   cloneElement,
   createContext,
@@ -334,7 +335,7 @@ export function Dialog({
       <header>
         <h2 id={id}>{title}</h2>
         <IconButton aria-label="Փակել" variant="ghost" onClick={onClose}>
-          ×
+          <X size={18} aria-hidden="true" />
         </IconButton>
       </header>
       {children}
@@ -453,15 +454,16 @@ export interface ToastMessage {
   tone?: "positive" | "negative" | "neutral";
   duration?: number;
 }
-type ToastEntry = ToastMessage & { id: number };
+type ToastEntry = ToastMessage & { id: number; count: number };
 const ToastContext = createContext<((message: ToastMessage) => void) | null>(
   null,
 );
-function Toast({ item, dismiss }: { item: ToastEntry; dismiss: () => void }) {
+const ToastListContext = createContext<{ items: ToastEntry[]; dismiss: (id: number) => void } | null>(null);
+function Toast({ item, dismiss }: { item: ToastEntry; dismiss: (id: number) => void }) {
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     if (paused || item.duration === 0) return;
-    const timer = setTimeout(dismiss, item.duration ?? 5000);
+    const timer = setTimeout(() => dismiss(item.id), item.duration ?? 5000);
     return () => clearTimeout(timer);
   }, [item, paused, dismiss]);
   return (
@@ -474,9 +476,11 @@ function Toast({ item, dismiss }: { item: ToastEntry; dismiss: () => void }) {
         if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
       }}
     >
-      <p role={item.tone === "negative" ? "alert" : "status"}>{item.message}</p>
-      <IconButton variant="ghost" aria-label="Փակել" onClick={dismiss}>
-        ×
+      <p role={item.tone === "negative" ? "alert" : "status"}>{item.message}
+        {item.count > 1 && <span className="ui-toast-count" aria-label={`${item.count} անգամ`}> ×{item.count}</span>}
+      </p>
+      <IconButton variant="ghost" aria-label="Փակել ծանուցումը" onClick={() => dismiss(item.id)}>
+        <X size={17} aria-hidden="true" />
       </IconButton>
     </div>
   );
@@ -484,26 +488,31 @@ function Toast({ item, dismiss }: { item: ToastEntry; dismiss: () => void }) {
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastEntry[]>([]),
     next = useRef(0);
-  const push = useCallback(
-    (item: ToastMessage) =>
-      setItems((old) => [...old.slice(-3), { ...item, id: next.current++ }]),
-    [],
-  );
+  const push = useCallback((item: ToastMessage) => {
+    const entry = { ...item, tone: item.tone ?? "neutral", id: next.current++, count: 1 };
+    setItems((old) => {
+      const duplicate = old.find((t) => t.message === entry.message && t.tone === entry.tone);
+      return duplicate
+        ? old.map((t) => t === duplicate ? { ...t, count: t.count + 1 } : t)
+        : [...old, entry];
+    });
+  }, []);
+  const dismiss = useCallback((id: number) => {
+    setItems(old => old.filter(item => item.id !== id));
+  }, []);
   return (
     <ToastContext.Provider value={push}>
-      {children}
-      <div className="ui-toasts" aria-label="Ծանուցումներ">
-        {items.map((item) => (
-          <Toast
-            key={item.id}
-            item={item}
-            dismiss={() =>
-              setItems((old) => old.filter((t) => t.id !== item.id))
-            }
-          />
-        ))}
-      </div>
+      <ToastListContext.Provider value={{ items, dismiss }}>{children}</ToastListContext.Provider>
     </ToastContext.Provider>
+  );
+}
+export function ToastViewport() {
+  const notices = useContext(ToastListContext);
+  if (!notices?.items.length) return null;
+  return (
+    <section className="ui-toasts" aria-label="Ծանուցումներ">
+      {notices.items.slice(0, 3).map(item => <Toast key={item.id} item={item} dismiss={notices.dismiss} />)}
+    </section>
   );
 }
 export function useToast() {

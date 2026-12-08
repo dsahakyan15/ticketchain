@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Topbar from "./Topbar";
 import Footer from "./Footer";
+import { ToastViewport } from "@/shared/ui";
 
 export default function Layout() {
   const { pathname, search, hash } = useLocation();
@@ -43,8 +44,10 @@ export default function Layout() {
           className={`studio-mast${intro && !pastIntro ? " studio-mast-hidden" : ""}`}
         >
           <Topbar />
+          <ToastViewport />
         </div>
       )}
+      {bare && <ToastViewport />}
       <main
         className={pathname === "/" ? "studio-catalog-canvas" : "studio-page"}
         id="view"
