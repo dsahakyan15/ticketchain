@@ -42,7 +42,7 @@ function studioApi(mode: string): Plugin {
   };
 }
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), studioApi(mode)],
+  plugins: mode === "demo" ? [react()] : [react(), studioApi(mode)],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   build: { copyPublicDir: !process.argv.includes("--ssr") },
   test: { environment: "node" },

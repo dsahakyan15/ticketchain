@@ -9,13 +9,16 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "preview": "vite preview --host 127.0.0.1",
-    "start": "node --env-file-if-exists=.env.local server/start.mjs"
+    "start": "node --env-file-if-exists=.env.local server/start.mjs",
+    "demo": "vite --mode demo --host 127.0.0.1 --port 4191 --strictPort",
+    "build:demo": "tsc -b && vite build --mode demo --outDir dist-demo"
   },
   "dependencies": {
     "@noble/ed25519": "^3.0.0",
     "@noble/hashes": "^2.0.0",
     "@wallet-standard/app": "^1.1.0",
     "jsqr": "^1.4.0",
+    "lucide-react": "^1.89.0",
     "nodemailer": "^10.6.5",
     "qrcode": "^1.5.4",
     "react": "^18.3.1",

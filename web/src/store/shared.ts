@@ -19,6 +19,7 @@ async function network(path: string, init?: RequestInit) {
   }
 }
 async function detect() {
+  if (import.meta.env.MODE === "demo") return null;
   const response = await network("/status");
   if (
     response.status === 404 ||
