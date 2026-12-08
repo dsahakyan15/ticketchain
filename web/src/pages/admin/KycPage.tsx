@@ -1,4 +1,5 @@
-﻿import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import {
@@ -75,7 +76,8 @@ export default function KycPage() {
         (k ? (
           <section className="r08-detail" aria-labelledby="application-title">
             <Button variant="ghost" disabled={busy} onClick={close}>
-              ← Հայտերի ցանկ
+              <ArrowLeft size={16} aria-hidden="true" />
+              Հայտերի ցանկ
             </Button>
             <div className="r08-section-heading">
               <h2 id="application-title">{k.organization}</h2>

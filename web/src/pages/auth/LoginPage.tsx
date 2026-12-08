@@ -1,3 +1,4 @@
+import { ChevronDown, LogIn, Wallet } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { store } from "@/store";
@@ -134,9 +135,7 @@ export default function LoginPage() {
                 setModal("google");
               }}
             >
-              <span className="auth-provider-mark" aria-hidden="true">
-                G
-              </span>
+              <LogIn size={21} aria-hidden="true" />
               Մուտք Google-ով
             </Button>
             <Button
@@ -147,10 +146,7 @@ export default function LoginPage() {
                 setModal("wallet");
               }}
             >
-              <span
-                className="auth-provider-mark auth-wallet-mark"
-                aria-hidden="true"
-              />
+              <Wallet size={21} aria-hidden="true" />
               Միացնել դրամապանակ
             </Button>
           </div>
@@ -161,7 +157,7 @@ export default function LoginPage() {
               onClick={() => setDemo(!demo)}
             >
               Դեմո մուտք{" "}
-              <span className="auth-demo-chevron" aria-hidden="true" />
+              <ChevronDown className="auth-demo-chevron" size={18} aria-hidden="true" />
             </Button>
             {demo && (
               <div className="ui-crossfade">

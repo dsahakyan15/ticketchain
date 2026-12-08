@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
+import { useEffect, useState } from "react";
 import "../pages/workspaces.css";
 import "./ui-showcase.css";
 import {
@@ -70,7 +71,7 @@ export default function UiShowcase() {
             aria-label="Ավելացնել"
             onClick={() => toast({ message: "Ավելացված է։" })}
           >
-            +
+            <Plus size={20} aria-hidden="true" />
           </IconButton>
         </div>
       </section>

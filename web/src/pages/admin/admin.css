@@ -65,6 +65,7 @@
   border-block: 1px solid var(--border);
 }
 .r08-context a {
+  gap: 6px;
   color: var(--text);
   min-height: 44px;
   display: flex;

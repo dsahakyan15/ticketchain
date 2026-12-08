@@ -1,4 +1,5 @@
-﻿import { useEffect, useId, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
@@ -213,11 +214,14 @@ export default function DashboardPage() {
             </div>
           </section>
           <div className="r08-context">
-            <Link to="/admin/kyc">Սպասող հայտեր՝ {queue.length} →</Link>
+            <Link to="/admin/kyc">
+              Սպասող հայտեր՝ {queue.length}{" "}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
             <Link to="/admin/users">
               {data.users.length} օգտատեր ·{" "}
               {data.users.filter((u) => u.roles.includes("organizer")).length}{" "}
-              կազմակերպիչ →
+              կազմակերպիչ <ArrowRight size={16} aria-hidden="true" />
             </Link>
             <span>{data.events.length} միջոցառում</span>
           </div>
