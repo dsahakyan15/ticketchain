@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
-import { PageHeader, List, ListRow, EmptyState } from "@/components/ui";
+import { PageHeader, List, ListRow, EmptyState } from "@/shared/ui";
 import { date, LoadingTicket, ReadError } from "./shared";
-import EventArtwork from "@/components/EventArtwork";
+import { EventArtwork } from "@/entities/event";
 import "./studio-tickets.css";
 export default function SouvenirsPage() {
   const query = useQuery(async () => {
@@ -29,7 +30,7 @@ export default function SouvenirsPage() {
         title="Իմ հուշանվերները"
         back={
           <Link className="r04-link" to="/tickets">
-            ← Իմ տոմսերը
+            <ArrowLeft size={18} aria-hidden="true" /> Իմ տոմսերը
           </Link>
         }
       />
@@ -42,7 +43,7 @@ export default function SouvenirsPage() {
           title="Հուշանվերը կստանաք միջոցառման մուտքի մոտ"
           action={
             <Link className="r04-link" to="/">
-              Դիտել միջոցառումները →
+              Դիտել միջոցառումները <ArrowRight size={17} aria-hidden="true" />
             </Link>
           }
         />
@@ -69,7 +70,7 @@ export default function SouvenirsPage() {
                         key={e.id}
                         trailing={
                           <Link className="r04-link" to={"/events/" + e.id}>
-                            Դիտել →
+                            Դիտել <ArrowRight size={17} aria-hidden="true" />
                           </Link>
                         }
                       >

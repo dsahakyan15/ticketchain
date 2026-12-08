@@ -199,6 +199,26 @@ it("keeps held resale authoritative and exposes only the sale record to the prev
   expect(await other.getSoldTicket("ticket-1")).toBeNull();
 });
 
+it("buys an exact resale offer even if the buyer already owns the event's transfer allowance", async () => {
+  const { sender, recipient, lilit, event, mutate, advance } = fixture(1);
+  mutate((state) => {
+    state.tickets[1].ownerId = lilit.id;
+    state.tickets[1].ownerAddress = lilit.wallets[0].address;
+  });
+  await Promise.all([sender.signInAsDemo("aram"), recipient.signInAsDemo("lilit")]);
+  const price = event.groups[0].price - 100;
+  const listing = await sender.listTicket("ticket-1", price);
+  const hold = await recipient.holdListing(listing.id);
+  const transaction = await recipient.payListing(hold.id, { walletSignature: "confirmed" });
+  advance(transaction.settlesAt);
+  expect(await recipient.getTicket("ticket-1")).toMatchObject({
+    ownerId: lilit.id,
+    paid: price,
+    status: "Active",
+  });
+  expect((await recipient.myTickets()).map((ticket) => ticket.id)).toEqual(["ticket-1", "ticket-2"]);
+});
+
 it("expires invites on a cancelled event or a consumed ticket and migrates legacy data", async () => {
   const { sender, recipient, newSession, lilit, event, mutate } = fixture();
   mutate((state) => { Reflect.deleteProperty(state, "transfers"); });

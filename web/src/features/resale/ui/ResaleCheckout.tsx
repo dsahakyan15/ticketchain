@@ -5,8 +5,8 @@ import { useQuery } from "@/store/react";
 import PaymentDialog from "@/components/payment/PaymentDialog";
 import type { Event, Hold, Listing, Seat, User } from "@/store/types";
 import { moneyVisibility } from "@/domain";
-import { errorText, seatLabel } from "@/components/resale/presentation";
-import { date } from "@/pages/catalog/shared";
+import { errorText } from "../model/presentation";
+import { date, place } from "@/entities/ticket";
 import {
   Button,
   Dialog,
@@ -16,7 +16,7 @@ import {
   Skeleton,
   StickyActionBar,
   useToast,
-} from "@/components/ui";
+} from "@/shared/ui";
 
 export default function ResaleCheckout({
   hold,
@@ -124,7 +124,7 @@ export default function ResaleCheckout({
             <strong>{event.title}</strong>
             <p>{event.venue}</p>
             <p>{date(event.startsAt)}</p>
-            <p>{seatLabel(listing.place, event.groups.find((group) => group.id === listing.place.groupId)?.name ?? listing.place.groupId, event.id)}</p>
+            <p>{place(listing, event)}</p>
           </div>
           {stage !== "success" && stage !== "fail" && (
             <>

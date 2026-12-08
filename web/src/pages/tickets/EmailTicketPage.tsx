@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
+import { ArrowRight, QrCode, Unlink } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
 import { windowIndex } from "@/domain";
 import { useNow } from "@/components/Countdown";
-import { Button, Dialog, PageHeader, Price } from "@/components/ui";
-import EventArtwork from "@/components/EventArtwork";
+import { Button, Dialog, PageHeader, Price } from "@/shared/ui";
+import { EventArtwork } from "@/entities/event";
 import LiveQr from "./LiveQr";
 import {
   date,
@@ -45,9 +46,7 @@ export default function EmailTicketPage() {
       <div className="studio-public-main">
         {query.error ? (
           <section className="studio-public-error">
-            <svg viewBox="0 0 40 40" aria-hidden="true" fill="none">
-              <path d="m12 27 5-5m6-5 5-5M15 31l-3 3a6 6 0 0 1-9-9l6-6a6 6 0 0 1 8 0m6 2a6 6 0 0 0 8 0l6-6a6 6 0 0 0-9-9l-3 3M8 8l5 5m14 14 5 5" />
-            </svg>
+            <Unlink size={40} aria-hidden="true" />
             <h1>Տոմսը հնարավոր չէ բացել</h1>
             <p>{invalid ? "Հղումն այլևս վավեր չէ։" : "Տվյալները հասանելի չեն։"}</p>
             <div>
@@ -81,7 +80,7 @@ export default function EmailTicketPage() {
                       <p>Տոմսի համար <strong>{ticketCode(data.ticket.id)}</strong></p>
                       {showQr && (
                         <Button variant="secondary" onClick={() => setQrOpen(true)}>
-                          Բացել մուտքի կոդը
+                          <QrCode size={18} aria-hidden="true" /> Բացել մուտքի կոդը
                         </Button>
                       )}
                     </footer>
@@ -91,10 +90,10 @@ export default function EmailTicketPage() {
                 <div className="studio-public-actions">
                   <Link className="r04-link" to="/">Միջոցառումներ</Link>
                   {data.ticket.status === "Burned" && (
-                    <Link className="r04-link" to="/souvenirs">Դիտել հուշանվերը →</Link>
+                    <Link className="r04-link" to="/souvenirs">Դիտել հուշանվերը <ArrowRight size={17} aria-hidden="true" /></Link>
                   )}
                   {(data.ticket.status === "Listed" || data.pass?.active) && (
-                    <Link className="r04-link" to={"/tickets/" + data.ticket.id}>Տոմսի գործողությունները →</Link>
+                    <Link className="r04-link" to={"/tickets/" + data.ticket.id}>Տոմսի գործողությունները <ArrowRight size={17} aria-hidden="true" /></Link>
                   )}
                 </div>
                 {showQr && data.qr && (

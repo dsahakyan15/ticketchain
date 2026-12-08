@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { StatusPill } from "@/components/ui";
+import { StatusPill } from "@/shared/ui";
 import { store, type TransferStatus } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import { date, ReadError } from "./shared";

@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Button, Dialog, Field, Input, PageHeader, Price } from "@/components/ui";
+import { Button, Dialog, Field, Input, PageHeader, Price } from "@/shared/ui";
 import { useNow } from "@/components/Countdown";
 import { normalizeTransferEmail, transferEmailError } from "@/domain/transfer";
 import { store } from "@/store";
@@ -56,7 +57,7 @@ export default function TransferInvitePage() {
     <div className="account-screen account-invite">
       <PageHeader
         title="Փոխանցել տոմսը"
-        back={<Link className="r04-link" to={ticketPath}>← Վերադառնալ տոմսին</Link>}
+        back={<Link className="r04-link account-icon-link" to={ticketPath}><ArrowLeft size={18} aria-hidden="true" /> Վերադառնալ տոմսին</Link>}
       />
       <div className="account-columns">
         {available ? (

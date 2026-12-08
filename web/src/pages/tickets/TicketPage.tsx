@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Armchair, ArrowLeft, ArrowRight, CalendarDays, Info, QrCode } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { store, StoreError, type SoldTicket } from "@/store";
 import { useQuery } from "@/store/react";
@@ -6,11 +7,11 @@ import { useNow } from "@/components/Countdown";
 import { salesOpen, windowIndex } from "@/domain";
 import {
   Button, ConfirmDialog, Dialog, Input, PageHeader, Price, StatusPill, useToast,
-} from "@/components/ui";
-import ListTicketPanel, { ResaleBreakdown } from "@/components/resale/ListTicketPanel";
+} from "@/shared/ui";
+import { ListTicketPanel, ResaleBreakdown } from "@/features/resale";
 import LiveQr from "./LiveQr";
 import OfflinePassPanel from "./OfflinePassPanel";
-import EventArtwork from "@/components/EventArtwork";
+import { EventArtwork } from "@/entities/event";
 import {
   date, EntryState, LoadingTicket, place, ReadError,
   ticketCode, ticketState, TicketStateDetails,
@@ -40,7 +41,7 @@ export default function TicketPage() {
       return { sold };
     }
   }, [id, windowIndex(now)]);
-  const back = <Link className="r04-link" to="/tickets">← Իմ տոմսերը</Link>;
+  const back = <Link className="r04-link account-icon-link" to="/tickets"><ArrowLeft size={18} aria-hidden="true" /> Իմ տոմսերը</Link>;
 
   if (query.error) {
     return (
@@ -84,7 +85,7 @@ export default function TicketPage() {
       <div className="account-screen">
         <PageHeader
           title="Տոմսի վերավաճառք"
-          back={<Button onClick={() => setResaleOpen(false)}>← Վերադառնալ տոմսին</Button>}
+          back={<Button variant="ghost" onClick={() => setResaleOpen(false)}><ArrowLeft size={19} aria-hidden="true" /> Վերադառնալ տոմսին</Button>}
         />
         <div className="account-columns">
           <section className="account-panel"><ListTicketPanel ticketId={id} /></section>
@@ -108,8 +109,8 @@ export default function TicketPage() {
         <section className="account-panel account-ticket-summary">
           <h2>{event.title}</h2>
           <p>{event.venue}</p>
-          <p>{date(event.startsAt)}</p>
-          <p>{place(ticket, event)}</p>
+          <p className="account-ticket-meta"><CalendarDays size={18} aria-hidden="true" />{date(event.startsAt)}</p>
+          <p className="account-ticket-meta"><Armchair size={18} aria-hidden="true" />{place(ticket, event)}</p>
           <dl className="account-pairs account-ticket-lines">
             <dt>Վճարված է</dt>
             <dd><Price amount={ticket.paid} /></dd>
@@ -123,9 +124,14 @@ export default function TicketPage() {
           </div>
           <TicketStateDetails view={view} />
           {listing && <ResaleBreakdown price={listing.price} />}
+          {listed && (
+            <p className="account-ticket-meta">
+              <Info size={18} aria-hidden="true" />Տոմսը ժամանակավորապես չի գործում։
+            </p>
+          )}
           {transfer && (
-            <Link className="r04-link" to={"/transfer/" + encodeURIComponent(transfer.id)}>
-              Դիտել փոխանցման հրավերը →
+            <Link className="r04-link account-icon-link" to={"/transfer/" + encodeURIComponent(transfer.id)}>
+              Դիտել փոխանցման հրավերը <ArrowRight size={17} aria-hidden="true" />
             </Link>
           )}
           {available && pass?.active && (
@@ -140,12 +146,12 @@ export default function TicketPage() {
             </Button>
           )}
           {ticket.status === "Burned" && (
-            <Link className="account-button" to="/souvenirs">Դիտել հուշանվերը →</Link>
+            <Link className="account-button account-icon-link" to="/souvenirs">Դիտել հուշանվերը <ArrowRight size={17} aria-hidden="true" /></Link>
           )}
           <div className="account-ticket-actions">
             {canSell && <Button variant="primary" onClick={() => setResaleOpen(true)}>Դնել վաճառքի</Button>}
             {canTransfer && <Link className="account-button" to={ticketPath + "/transfer"}>Փոխանցել տոմսը</Link>}
-            {usable && <Button onClick={() => setQrOpen(true)}>Ցույց տալ մուտքի QR-ը</Button>}
+            {usable && <Button onClick={() => setQrOpen(true)}><QrCode size={18} aria-hidden="true" /> Ցույց տալ մուտքի QR-ը</Button>}
             {usable && <Button variant="ghost" onClick={() => setActions(true)}>Տոմսի գործողությունները</Button>}
           </div>
         </section>
@@ -196,7 +202,7 @@ function SoldTicketView({ sold }: { sold: SoldTicket }) {
   const { event, price } = sold;
   return (
     <div className="account-screen">
-      <PageHeader title="Տոմսը վաճառվել է" back={<Link className="r04-link" to="/tickets">← Իմ տոմսերը</Link>} />
+      <PageHeader title="Տոմսը վաճառվել է" back={<Link className="r04-link account-icon-link" to="/tickets"><ArrowLeft size={18} aria-hidden="true" /> Իմ տոմսերը</Link>} />
       <div className="account-ticket-detail">
         <EventArtwork event={event} className="account-detail-cover" eager />
         <section className="account-panel account-ticket-summary">

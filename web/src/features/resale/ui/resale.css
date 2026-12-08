@@ -1,4 +1,4 @@
-﻿.resale-market,
+.resale-market,
 .resale-stack,
 .resale-identity,
 .resale-price,
@@ -22,7 +22,6 @@
 }
 .resale-row {
   padding: var(--space-5) 0;
-  cursor: pointer;
 }
 .resale-row.is-selected {
   background: var(--active);
@@ -54,6 +53,41 @@
 .resale-ticket-heading svg {
   flex: none;
   align-self: center;
+}
+
+.resale-offer-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--muted);
+}
+
+.resale-offer-meta > span,
+.resale-ticket-menu > :is(button, a) > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resale-offer-meta svg,
+.resale-ticket-menu svg {
+  color: var(--accent);
+  flex: none;
+}
+
+.resale-manage-link {
+  display: inline-grid;
+  align-content: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
 }
 .resale-ticket-menu {
   position: fixed;
@@ -166,6 +200,26 @@
 }
 .resale-sell h2 {
   font-size: var(--fs-section);
+}
+
+.resale-breakdown dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  margin: 0;
+}
+
+.resale-breakdown dl > * {
+  border-top: 1px solid var(--rule);
+  margin: 0;
+  padding-block: 10px;
+}
+
+.resale-breakdown dd {
+  text-align: right;
+}
+
+.resale-breakdown p {
+  margin: 8px 0 0;
 }
 .resale-slider {
   padding: 0;

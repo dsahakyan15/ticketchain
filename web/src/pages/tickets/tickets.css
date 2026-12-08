@@ -126,6 +126,7 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--control-height);
+  gap: 8px;
   text-decoration: underline;
   text-underline-offset: 4px;
 }

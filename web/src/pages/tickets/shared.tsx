@@ -7,7 +7,7 @@ import {
   Skeleton,
   StatusPill,
   ResultMark,
-} from "@/components/ui";
+} from "@/shared/ui";
 import "./tickets.css";
 export const message = (e: unknown) =>
   e instanceof Error ? e.message : "Գործողությունը հնարավոր չէ կատարել";

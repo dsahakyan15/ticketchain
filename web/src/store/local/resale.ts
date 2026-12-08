@@ -10,7 +10,7 @@ import {
   ownedTicket,
   type Context,
 } from "./core";
-import { assertLimit, beginPay } from "./purchase";
+import { beginPay } from "./purchase";
 import { matches, validateEventFilter } from "./events";
 import { checkNotTransferring } from "./transfers";
 export function resale(c: Context) {
@@ -112,7 +112,6 @@ export function resale(c: Context) {
         !c.s.holds.some((h) => h.listingId === key && h.status === "Active"),
         "SEAT_TAKEN",
       );
-      assertLimit(c, u.id, e.id, 1);
       const h: Hold = {
         id: id(),
         userId: u.id,

@@ -18,17 +18,16 @@ import {
   Price,
   Skeleton,
   useToast,
-} from "@/components/ui";
-import { amd, errorText } from "./presentation";
-import "@/pages/market/market.css";
-import "@/pages/tickets/account.css";
+} from "@/shared/ui";
+import { money as amd } from "@/entities/ticket";
+import { errorText } from "../model/presentation";
 
 export function ResaleBreakdown({ price }: { price: number }) {
   const amounts = resale(price);
   const showProceeds = moneyVisibility("seller").sellerProceeds;
   return (
     <div className="resale-breakdown">
-      <dl className="account-pairs">
+      <dl>
         <dt>Վաճառքի գինը</dt>
         <dd><Price amount={price} /></dd>
         {showProceeds && (

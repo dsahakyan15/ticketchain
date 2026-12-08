@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import EventArtwork from "@/components/EventArtwork";
-import { Button, ConfirmDialog, Input, PageHeader, StatusPill, useToast } from "@/components/ui";
+import { EventArtwork } from "@/entities/event";
+import { Button, ConfirmDialog, Input, PageHeader, StatusPill, useToast } from "@/shared/ui";
 import { store, StoreError, type TicketTransfer } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import { date, LoadingTicket, message, ReadError, seatLabel } from "./shared";
@@ -94,7 +95,7 @@ export default function TransferPage() {
     <div className="account-screen">
       <PageHeader
         title={title}
-        back={<Link className="r04-link" to="/tickets">← Իմ տոմսերը</Link>}
+        back={<Link className="r04-link account-icon-link" to="/tickets"><ArrowLeft size={18} aria-hidden="true" /> Իմ տոմսերը</Link>}
       />
       <div className="account-columns">
         <section className="account-panel account-form">

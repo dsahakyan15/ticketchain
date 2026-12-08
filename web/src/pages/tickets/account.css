@@ -189,6 +189,29 @@
   object-fit: cover;
 }
 
+.account-tabs {
+  border-bottom: 1px solid var(--account-line);
+}
+
+.account-tabs .ui-segmented {
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--account-line);
+  border-radius: 8px;
+  background: transparent;
+}
+
+.account-tabs .ui-segmented span {
+  min-width: 110px;
+  justify-content: center;
+  border-radius: 7px;
+}
+
+.account-tabs .ui-segmented input:checked + span {
+  background: var(--account-accent);
+  color: var(--account-action-ink);
+}
+
 .account-ticket-group {
   display: grid;
   grid-template-columns: minmax(150px, 0.85fr) minmax(0, 1.7fr);
@@ -199,6 +222,8 @@
 
 .account-ticket-group > img {
   width: 100%;
+  height: auto;
+  align-self: center;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: 8px;
@@ -245,6 +270,7 @@
   font-size: var(--fs-small);
 }
 
+.account-icon-link,
 .account-ticket-secondary,
 .account-transfer-history .r04-link {
   width: fit-content;
@@ -376,9 +402,6 @@
   .account-invite .account-actions > *,
   .ui-dialog.account-dialog footer > * { width: 100%; }
   .ui-dialog.account-dialog footer { flex-direction: column-reverse; }
-  .ui-dialog.account-dialog .resale-breakdown .account-pairs {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  }
 
   .ui-dialog.account-dialog {
     position: fixed;
