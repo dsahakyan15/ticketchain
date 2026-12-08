@@ -34,10 +34,10 @@ export function PhotoCredits() {
     <details className="photo-credits">
       <summary>Լուսանկարներ</summary>
       <div>
-        <p>Մթնոլորտային լուսանկարներ՝ դեմո միջոցառումների համար։</p>
+        <p>Աֆիշայի կինո, թատրոն և փառատոնային պատկերները TicketChain-ի նկարազարդումներն են։ Միջոցառումների օրինակային ամսաթվերը ցուցադրվում են դեմոյի համար։</p>
         {cinemaFilms.map((film) => (
           <a href={film.source} key={film.id} target="_blank" rel="noreferrer">
-            {film.title} · {film.credit} · պաշտոնական աֆիշա
+            {film.title} · Ֆիլմի պաշտոնական էջը
           </a>
         ))}
         <a
@@ -74,6 +74,9 @@ export function PhotoCredits() {
           rel="noreferrer"
         >
           Hongkou Football Stadium · Windmemories · CC BY-SA 4.0
+        </a>
+        <a href="/licenses/react-bits.txt" target="_blank" rel="noreferrer">
+          React Bits · Magic Rings լիցենզիա
         </a>
         <p>
           Լիցենզիաներ՝{" "}

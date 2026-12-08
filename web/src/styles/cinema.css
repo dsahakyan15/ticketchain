@@ -154,3 +154,16 @@
     margin-inline: auto;
   }
 }
+
+.cinema-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cinema-dialog-actions .ui-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

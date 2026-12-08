@@ -1,13 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  CalendarDays,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+  Ticket,
+  X,
+} from "lucide-react";
+import { salesOpen } from "@/domain";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import type { Event, EventFilter } from "@/store/types";
-import { EmptyState, Price } from "@/components/ui";
+import { Price } from "@/components/ui";
 import EventArtwork from "@/components/EventArtwork";
 import { date, PageLoading, QueryError, saleLabel, useNow } from "./shared";
 import TicketTearHero from "./TicketTearHero";
 import CinemaCollection from "./CinemaCollection";
+import "./studio-program.css";
+
+const filterParameters = ["q", "city", "type", "period", "status"];
 
 function AboutPlatform() {
   return (
@@ -20,7 +34,7 @@ function AboutPlatform() {
             Մի ամբողջ երեկո։
           </h1>
           <a href="#all-events" className="ui-button ui-button--primary">
-            Բացահայտել միջոցառումները
+            Բացահայտել միջոցառումները <ArrowDownRight size={18} aria-hidden="true" />
           </a>
         </div>
         <dl>
@@ -72,7 +86,7 @@ function ProgramCard({
       </div>
       <div className="program-card-copy">
         <small>{event.type}</small>
-        <h3>{event.title}</h3>
+        <h3>{event.title} <ArrowUpRight size={17} aria-hidden="true" /></h3>
         <span>{event.venue}</span>
         <time>{date(event.startsAt)}</time>
         <div className="program-foot">
@@ -84,15 +98,53 @@ function ProgramCard({
   );
 }
 
+function ProgramRow({
+  event,
+  sold,
+  now,
+}: {
+  event: Event;
+  sold: boolean;
+  now: number;
+}) {
+  const href = "/events/" + event.id;
+  const buyable = salesOpen(event, now) && !sold;
+  return (
+    <article className="program-row">
+      <Link className="program-row-photo" to={href} aria-label={event.title}>
+        <EventArtwork event={event} />
+      </Link>
+      <div className="program-row-copy">
+        <h3>
+          <Link to={href}>{event.title}</Link>
+        </h3>
+        <p>
+          <MapPin size={17} aria-hidden="true" /> {event.venue} · {event.city}
+        </p>
+        <p>
+          <CalendarDays size={17} aria-hidden="true" />
+          <time dateTime={new Date(event.startsAt).toISOString()}>{date(event.startsAt)}</time>
+        </p>
+        <p>
+          <Ticket size={17} aria-hidden="true" />
+          Սկսած <Price amount={Math.min(...event.groups.map((group) => group.price))} />
+        </p>
+      </div>
+      <Link className={buyable ? "ui-button ui-button--primary" : "ui-button ui-button--secondary"} to={href}>
+        {buyable ? "Գնել տոմս" : saleLabel(event, now, sold)}
+        <ArrowUpRight size={16} aria-hidden="true" />
+      </Link>
+    </article>
+  );
+}
+
 export default function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const listRef = useRef<HTMLElement>(null);
   const now = useNow();
-  const key = params.toString();
-  const active = ["q", "city", "type", "period", "status"].some((k) =>
-    params.has(k),
-  );
+  const key = JSON.stringify(filterParameters.map((name) => params.get(name)));
+  const active = filterParameters.some((name) => params.has(name));
   const previous = useRef(key);
   useEffect(() => {
     if (previous.current !== key)
@@ -132,6 +184,14 @@ export default function CatalogPage() {
       { replace: true },
     );
   };
+  const clearFilters = () => {
+    setFiltersOpen(false);
+    setParams((previousParams) => {
+      const next = new URLSearchParams(previousParams);
+      for (const name of filterParameters) next.delete(name);
+      return next;
+    }, { replace: true });
+  };
   const categories = [
     ...new Set([
       "Կինո",
@@ -139,6 +199,7 @@ export default function CatalogPage() {
       "Համերգ",
       "Բալետ",
       "Սպորտ",
+      "Փառատոն",
       ...(catalog.data ?? []).map((e) => e.type),
     ]),
   ];
@@ -147,7 +208,7 @@ export default function CatalogPage() {
     sold: !!event.soldOut,
   }));
   const lead = !active && items.find((row) => row.event.id === "interstellar");
-  const ranked = ["hamlet", "hans-zimmer-live", "swan-lake", "khach123"];
+  const ranked = ["dune-part-two", "hamlet-studio", "hans-zimmer-live", "swan-lake"];
   const rest = items
     .filter((row) => !lead || row.event.id !== lead.event.id)
     .sort((a, b) => {
@@ -166,25 +227,30 @@ export default function CatalogPage() {
       <section
         id="all-events"
         ref={listRef}
-        className="studio-program studio-width"
+        className={active ? "studio-program studio-program--filtered studio-width" : "studio-program studio-width"}
       >
-        <h2>Միջոցառումներ</h2>
+        <div className="studio-program-heading">
+          <h2>Միջոցառումներ</h2>
+          <p>Ուսումնական ծրագիր։ Միջոցառումներն ու տոմսերի գնումը ցուցադրական են։</p>
+        </div>
         <div className="program-tools">
-          <div
-            className="program-tabs"
-            role="group"
-            aria-label="Միջոցառման տեսակ"
-          >
-            {["", ...categories].map((type) => (
-              <button
-                key={type}
-                aria-pressed={(filter.type || "") === type}
-                onClick={() => set("type", type)}
-              >
-                {type === "Համերգ" ? "Համերգներ" : type || "Բոլորը"}
-              </button>
-            ))}
-          </div>
+          {!active && (
+            <div
+              className="program-tabs"
+              role="group"
+              aria-label="Միջոցառման տեսակ"
+            >
+              {["", ...categories].map((type) => (
+                <button
+                  key={type}
+                  aria-pressed={(filter.type || "") === type}
+                  onClick={() => set("type", type)}
+                >
+                  {type === "Համերգ" ? "Համերգներ" : type || "Բոլորը"}
+                </button>
+              ))}
+            </div>
+          )}
           <form
             className="program-search"
             role="search"
@@ -199,36 +265,33 @@ export default function CatalogPage() {
             <input
               name="q"
               type="search"
+              maxLength={180}
               aria-label="Որոնել միջոցառում"
               key={filter.q}
               defaultValue={filter.q}
               placeholder="Որոնել միջոցառում"
             />
             <button aria-label="Որոնել">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-              >
-                <circle cx="10" cy="10" r="6" />
-                <path d="m15 15 5 5" />
-              </svg>
+              <Search size={19} aria-hidden="true" />
             </button>
           </form>
-          <button
-            className="studio-filter-toggle"
-            aria-expanded={filtersOpen}
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            Զտիչներ
-          </button>
+          {!active && (
+            <button
+              className="studio-filter-toggle"
+              aria-expanded={filtersOpen}
+              aria-controls="program-filters"
+              onClick={() => setFiltersOpen(!filtersOpen)}
+            >
+              <SlidersHorizontal size={17} aria-hidden="true" /> Զտիչներ
+            </button>
+          )}
         </div>
-        {(filtersOpen || filter.city || period !== "all" || filter.status) && (
-          <div className="program-filters">
+        {(filtersOpen || active) && (
+          <div id="program-filters" className="program-filters">
             <label>
-              Քաղաք{" "}
+              <MapPin size={17} aria-hidden="true" />
               <select
+                aria-label="Քաղաք"
                 value={filter.city || ""}
                 onChange={(e) => set("city", e.target.value)}
               >
@@ -241,8 +304,9 @@ export default function CatalogPage() {
               </select>
             </label>
             <label>
-              Ժամանակահատված{" "}
+              <CalendarDays size={17} aria-hidden="true" />
               <select
+                aria-label="Ժամանակահատված"
                 value={filter.status || period}
                 onChange={(e) =>
                   e.target.value === "past"
@@ -266,14 +330,25 @@ export default function CatalogPage() {
                 ))}
               </select>
             </label>
+            <label>
+              <Ticket size={17} aria-hidden="true" />
+              <select
+                aria-label="Միջոցառման տեսակ"
+                value={filter.type || ""}
+                onChange={(e) => set("type", e.target.value)}
+              >
+                <option value="">Բոլոր տեսակները</option>
+                {categories.map((type) => <option key={type}>{type}</option>)}
+              </select>
+            </label>
           </div>
         )}
-        {active && (
+        {active && query.data?.length !== 0 && (
           <button
             className="clear-program"
-            onClick={() => setParams({}, { replace: true })}
+            onClick={clearFilters}
           >
-            Մաքրել զտիչները ×
+            Մաքրել զտիչները <X size={15} aria-hidden="true" />
           </button>
         )}
         {query.loading && <PageLoading />}
@@ -285,22 +360,29 @@ export default function CatalogPage() {
             <img src="/images/studio/interstellar-wide.jpg" alt="" />
             <div>
               <h3>{lead.event.title}</h3>
-              <p>{lead.event.venue}</p>
+              <p><MapPin size={17} aria-hidden="true" /> {lead.event.venue}</p>
             </div>
           </Link>
         )}
-        <div className="program-grid">
-          {rest.map(({ event, sold }) => (
-            <ProgramCard key={event.id} event={event} sold={sold} now={now} />
-          ))}
-        </div>
-        {query.data?.length === 0 && (
-          <EmptyState
-            title="Միջոցառում չի գտնվել"
-            action={
-              <button onClick={() => setParams({})}>Մաքրել զտիչները</button>
-            }
-          />
+        {rest.length > 0 && (
+          <div className={active ? "program-results" : "program-grid"}>
+            {rest.map(({ event, sold }) => active
+              ? <ProgramRow key={event.id} event={event} sold={sold} now={now} />
+              : <ProgramCard key={event.id} event={event} sold={sold} now={now} />
+            )}
+          </div>
+        )}
+        {query.data?.length === 0 && !query.error && (
+          <div className="studio-program-empty" role="status">
+            <h3>Միջոցառում չի գտնվել</h3>
+            <p>Փոխեք որոնումը կամ մաքրեք զտիչները։</p>
+            <button
+              className="ui-button ui-button--primary"
+              onClick={clearFilters}
+            >
+              Մաքրել զտիչները
+            </button>
+          </div>
         )}
       </section>
       {!active && (

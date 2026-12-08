@@ -7,7 +7,6 @@ export interface CinemaFilm {
   poster: string;
   description: string;
   source: string;
-  credit: string;
 }
 
 export const cinemaFilms: CinemaFilm[] = [
@@ -21,7 +20,6 @@ export const cinemaFilms: CinemaFilm[] = [
     description:
       "Փոլ Ատրեյդեսի ճանապարհը շարունակվում է Արրակիսի ավազների մեջ՝ Չանիի և ֆրեմենների կողքին։",
     source: "https://www.warnerbros.com/movies/dune-part-two",
-    credit: "© Warner Bros. Entertainment Inc. & Legendary",
   },
   {
     id: "interstellar",
@@ -33,7 +31,6 @@ export const cinemaFilms: CinemaFilm[] = [
     description:
       "Կուպերն ու հետազոտողների խումբը հեռանում են Երկրից՝ մարդկության համար նոր տուն գտնելու հույսով։",
     source: "https://www.paramount.com/movies/interstellar",
-    credit: "© Paramount Pictures & Warner Bros. Entertainment Inc.",
   },
   {
     id: "oppenheimer",
@@ -45,7 +42,6 @@ export const cinemaFilms: CinemaFilm[] = [
     description:
       "Ռոբերտ Օպենհայմերի պատմությունը՝ գիտական հայտնագործությունների և դրանց հետևանքների սահմանագծում։",
     source: "https://www.universalpicturesathome.com/movies/oppenheimer",
-    credit: "© Universal Studios",
   },
   {
     id: "the-batman",
@@ -57,6 +53,5 @@ export const cinemaFilms: CinemaFilm[] = [
     description:
       "Գոթեմի մութ փողոցներում Բեթմենը հետևում է առեղծվածային հանցագործի թողած հուշումներին։",
     source: "https://www.warnerbros.com/movies/the-batman",
-    credit: "© Warner Bros. Entertainment Inc. & DC",
   },
 ];

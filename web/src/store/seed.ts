@@ -25,6 +25,14 @@ const studioDefaults = {
   firstSale: false,
 };
 
+const cinemaZones: Event["groups"] = [
+  { id: "standard", name: "Ստանդարտ", rows: 5, seats: 12, supply: 60, price: 5000, resaleMin: 1100 },
+];
+const theatreZones: Event["groups"] = [
+  { id: "parter", name: "Պարտեր", rows: 7, seats: 14, supply: 98, price: 7000, resaleMin: 1100 },
+  { id: "balcony", name: "Պատշգամբ", rows: 4, seats: 12, supply: 48, price: 4000, resaleMin: 1100 },
+];
+
 const studioEvents: Event[] = [
   {
     ...studioDefaults,
@@ -36,7 +44,7 @@ const studioEvents: Event[] = [
     startsAt: Date.parse("2026-12-18T19:30:00+04:00"),
     endsAt: Date.parse("2026-12-18T22:20:00+04:00"),
     description: "Քրիստոֆեր Նոլանի գիտաֆանտաստիկ ֆիլմը։ Կուպերն ու հետազոտողների խումբը հեռանում են Երկրից՝ մարդկության համար նոր տուն գտնելու հույսով։",
-    groups: [{ id: "standard", name: "Ստանդարտ", rows: 5, seats: 12, supply: 60, price: 5000, resaleMin: 1100 }],
+    groups: cinemaZones,
   },
   {
     ...studioDefaults,
@@ -65,6 +73,106 @@ const studioEvents: Event[] = [
       { id: "front", name: "Առջևի գոտի", supply: 40, price: 7500, resaleMin: 1100 },
     ],
   },
+  {
+    ...studioDefaults,
+    id: "dune-part-two",
+    title: "Dune: Part Two",
+    type: "Կինո",
+    venue: "Cinema Moscow",
+    kind: "seated",
+    startsAt: Date.parse("2026-12-19T19:30:00+04:00"),
+    endsAt: Date.parse("2026-12-19T22:20:00+04:00"),
+    description: "Փոլ Ատրեյդեսը միանում է Չանիին և ֆրեմեններին, երբ Արրակիսի պայքարը նոր ընթացք է ստանում։",
+    groups: cinemaZones,
+  },
+  {
+    ...studioDefaults,
+    id: "oppenheimer",
+    title: "Oppenheimer",
+    type: "Կինո",
+    venue: "Cinema Moscow",
+    kind: "seated",
+    startsAt: Date.parse("2027-01-06T18:30:00+04:00"),
+    endsAt: Date.parse("2027-01-06T21:40:00+04:00"),
+    description: "Ռոբերտ Օպենհայմերի պատմությունը՝ գիտական հայտնագործությունների և դրանց հետևանքների սահմանագծում։",
+    groups: cinemaZones,
+  },
+  {
+    ...studioDefaults,
+    id: "the-batman",
+    title: "The Batman",
+    type: "Կինո",
+    venue: "Cinema Moscow",
+    kind: "seated",
+    startsAt: Date.parse("2027-01-08T20:00:00+04:00"),
+    endsAt: Date.parse("2027-01-08T23:05:00+04:00"),
+    description: "Գոթեմի մութ փողոցներում Բեթմենը հետևում է առեղծվածային հանցագործի թողած հուշումներին։",
+    groups: cinemaZones,
+  },
+  {
+    ...studioDefaults,
+    id: "hamlet-studio",
+    title: "Hamlet",
+    type: "Թատրոն",
+    venue: "Sundukyan Theatre",
+    kind: "seated",
+    startsAt: Date.parse("2026-12-22T19:00:00+04:00"),
+    endsAt: Date.parse("2026-12-22T22:10:00+04:00"),
+    description: "Շեքսպիրի ողբերգությունը Դանիայի արքայազնի ընտրության, կասկածի և պատասխանատվության մասին։",
+    groups: theatreZones,
+  },
+  {
+    ...studioDefaults,
+    id: "the-cherry-orchard",
+    title: "The Cherry Orchard",
+    type: "Թատրոն",
+    venue: "Sundukyan Theatre",
+    kind: "seated",
+    startsAt: Date.parse("2026-12-29T19:00:00+04:00"),
+    endsAt: Date.parse("2026-12-29T21:30:00+04:00"),
+    description: "Չեխովի վերջին պիեսը ընտանիքի, անցյալի և կորցնելու վտանգի առաջ կանգնած բալի այգու մասին։",
+    groups: theatreZones,
+  },
+  {
+    ...studioDefaults,
+    id: "yerevan-music-festival",
+    title: "Yerevan Music Festival",
+    type: "Փառատոն",
+    venue: "Karen Demirchyan Complex",
+    kind: "ga",
+    startsAt: Date.parse("2027-01-16T17:00:00+04:00"),
+    endsAt: Date.parse("2027-01-16T23:00:00+04:00"),
+    description: "Երևանյան երաժշտական երեկո՝ կենդանի բեմերով և տարբեր ժանրերի կատարումներով։",
+    groups: [{ id: "ga", name: "Ընդհանուր մուտք", supply: 450, price: 6000, resaleMin: 1100 }],
+  },
+  {
+    ...studioDefaults,
+    id: "armenia-georgia",
+    title: "Armenia vs. Georgia",
+    type: "Սպորտ",
+    venue: "Republican Stadium",
+    kind: "ga",
+    startsAt: Date.parse("2027-02-07T19:00:00+04:00"),
+    endsAt: Date.parse("2027-02-07T21:00:00+04:00"),
+    description: "Ֆուտբոլային հանդիպման օրինակ՝ մարզադաշտի երկու տրիբունաների տոմսերով։",
+    groups: [
+      { id: "west", name: "Արևմտյան տրիբունա", supply: 400, price: 4500, resaleMin: 1100 },
+      { id: "east", name: "Արևելյան տրիբունա", supply: 600, price: 3500, resaleMin: 1100 },
+    ],
+  },
+  {
+    ...studioDefaults,
+    id: "vivaldi-the-four-seasons",
+    title: "Vivaldi: The Four Seasons",
+    type: "Համերգ",
+    venue: "Aram Khachaturian Concert Hall",
+    kind: "seated",
+    startsAt: Date.parse("2027-02-13T19:30:00+04:00"),
+    endsAt: Date.parse("2027-02-13T21:15:00+04:00"),
+    description: "Վիվալդիի չորս ջութակի կոնցերտները՝ կամերային նվագախմբի կատարմամբ։",
+    groups: theatreZones,
+  },
+
 ];
 
 function freshStudioEvents(now: number): Event[] {

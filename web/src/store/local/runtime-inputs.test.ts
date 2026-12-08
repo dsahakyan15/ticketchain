@@ -134,9 +134,9 @@ describe("store inputs and public inventory", () => {
         !event.cancelled && !event.hidden && event.salesStart <= at && event.startsAt > at &&
         state.users.some((user) => user.id === event.organizerId && user.roles.includes("organizer")),
       ).length;
-    expect(countBuyable(initial, secondWeek)).toBe(7);
+    expect(countBuyable(initial, secondWeek)).toBe(15);
     expect(countBuyable(initial, future)).toBe(0);
-    expect(countBuyable(seed(future), future)).toBe(3);
+    expect(countBuyable(seed(future), future)).toBe(11);
     const interstellar = initial.events.find((event) => event.id === "interstellar")!;
     mergeStudioSeedEvents(initial, future);
     expect(initial.events.find((event) => event.id === interstellar.id)?.startsAt)

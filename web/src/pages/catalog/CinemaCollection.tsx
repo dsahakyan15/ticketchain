@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { Dialog } from "@/components/ui";
+import { ArrowUpRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { cinemaFilms, type CinemaFilm } from "./cinema";
 
 export default function CinemaCollection() {
@@ -12,7 +14,6 @@ export default function CinemaCollection() {
     >
       <div className="r03-heading">
         <h2 id="cinema-title">Կինոյի ընտրանի</h2>
-
       </div>
       <div className="cinema-posters">
         {cinemaFilms.map((film) => (
@@ -25,14 +26,14 @@ export default function CinemaCollection() {
             <span className="cinema-film-art">
               <img
                 src={film.poster}
-                alt={`${film.title} — պաշտոնական աֆիշա`}
+                alt={`${film.title} — նկարազարդում`}
                 width="400"
                 height="600"
                 loading="lazy"
                 decoding="async"
               />
               <span className="cinema-film-open" aria-hidden="true">
-                ↗
+                <ArrowUpRight size={19} />
               </span>
             </span>
             <span className="cinema-film-heading">
@@ -53,7 +54,7 @@ export default function CinemaCollection() {
           <div className="cinema-dialog-content">
             <img
               src={selected.poster}
-              alt={`${selected.title} — պաշտոնական աֆիշա`}
+              alt={`${selected.title} — նկարազարդում`}
               width="400"
               height="600"
             />
@@ -63,15 +64,19 @@ export default function CinemaCollection() {
               </p>
               <p>{selected.description}</p>
               <p className="muted">Ռեժիսոր՝ {selected.director}</p>
-              <a
-                className="ui-button ui-button--primary"
-                href={selected.source}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Ֆիլմի պաշտոնական էջը ↗
-              </a>
-              <small>{selected.credit}</small>
+              <div className="cinema-dialog-actions">
+                <Link className="ui-button ui-button--primary" to={"/events/" + selected.id}>
+                  Դիտել ցուցադրությունը <ArrowUpRight size={17} aria-hidden="true" />
+                </Link>
+                <a
+                  className="ui-button ui-button--secondary"
+                  href={selected.source}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Ֆիլմի պաշտոնական էջը <ArrowUpRight size={17} aria-hidden="true" />
+                </a>
+              </div>
             </div>
           </div>
         </Dialog>
