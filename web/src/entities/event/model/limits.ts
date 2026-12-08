@@ -1,0 +1,1 @@
+export const MAX_TRANSFER_RECIPIENT_TICKETS = 40;

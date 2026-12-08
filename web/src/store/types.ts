@@ -52,6 +52,8 @@ export interface Event {
   salesStart: number;
   tone: string;
   description: string;
+  /** Opaque IndexedDB reference; the image stays in the publishing browser. */
+  coverId?: string | null;
   limit: number;
   souvenirDiscount: number;
   groups: Zone[];
