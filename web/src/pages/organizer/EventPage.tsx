@@ -1,4 +1,6 @@
-﻿import { useState } from "react";
+import { EventArtwork } from "@/entities/event";
+import { ArrowLeft } from "lucide-react";
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
@@ -19,7 +21,7 @@ import {
   Tabs,
   useToast,
 } from "@/components/ui";
-import EventForm from "./EventForm";
+import { EventForm } from "@/features/create-event";
 import {
   amd,
   dateTime,
@@ -88,19 +90,18 @@ export default function EventPage() {
   return (
     <div className="org-page org-event-workspace">
       <div className="org-event-hero">
-        {event.id === "interstellar" && (
-          <img
-            src="/images/studio/interstellar.jpg"
-            width={480}
-            height={360}
-            alt=""
-          />
+        {(event.coverId || event.id === "interstellar") && (
+          <EventArtwork event={event} eager />
         )}
         <div>
           <PageHeader
             title={event.title}
             description={`${dateTime(event.startsAt)} · ${event.venue}`}
-            back={<Link to="/organizer">← Իմ միջոցառումները</Link>}
+            back={
+              <Link to="/organizer">
+                <ArrowLeft size={16} aria-hidden="true" /> Իմ միջոցառումները
+              </Link>
+            }
             action={<Link to={`/events/${id}`}>Դիտել կատալոգում</Link>}
           />
           <StatusPill tone={closed ? "negative" : "neutral"}>

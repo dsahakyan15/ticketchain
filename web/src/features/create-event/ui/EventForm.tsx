@@ -1,4 +1,5 @@
 ﻿import { useState, type FormEvent } from "react";
+import { ArrowLeft, Check } from "lucide-react";
 import type { Event, EventDraft, Zone } from "@/store/types";
 import { breakdown, moneyVisibility } from "@/domain";
 import {
@@ -10,7 +11,12 @@ import {
   Price,
   StickyActionBar,
 } from "@/components/ui";
-import { dateTime, errorText } from "./shared";
+import { EventArtwork } from "@/entities/event";
+import { dateTime } from "@/entities/event/model/dates";
+import { MAX_TRANSFER_RECIPIENT_TICKETS } from "@/entities/event/model/limits";
+import { saveEventCover } from "@/entities/event/model/coverStorage";
+import { prepareEventCover } from "../model/prepareCover";
+import EventCoverField from "./EventCoverField";
 const localDate = (n: number) =>
   Number.isFinite(n)
     ? new Date(n + 4 * 3600000).toISOString().slice(0, 16)
@@ -37,7 +43,7 @@ const defaults = (): EventDraft => ({
     .getPropertyValue("--accent")
     .trim(),
   description: "",
-  limit: 4,
+  limit: MAX_TRANSFER_RECIPIENT_TICKETS,
   souvenirDiscount: 0.15,
   groups: [newGroup()],
 });
@@ -64,6 +70,7 @@ export default function EventForm({
       ? {
           title: event.title,
           description: event.description,
+          coverId: event.coverId,
           tone: event.tone,
           type: event.type,
           city: event.city,
@@ -83,10 +90,30 @@ export default function EventForm({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [checked, setChecked] = useState(false);
+  const [cover, setCover] = useState<{ id: string; image: Blob }>();
+  const [coverLoading, setCoverLoading] = useState(false);
+  const [coverError, setCoverError] = useState("");
+  const interstellar = draft.title.trim().toLowerCase() === "interstellar";
   const locked = !!event?.firstSale,
     inactive = !!event?.cancelled;
   const set = <K extends keyof EventDraft>(key: K, value: EventDraft[K]) =>
     setDraft((d) => ({ ...d, [key]: value }));
+  async function selectCover(file: File) {
+    setCoverLoading(true);
+    setCoverError("");
+    try {
+      const image = await prepareEventCover(file);
+      const id = crypto.randomUUID();
+      setCover({ id, image });
+      set("coverId", id);
+    } catch (error) {
+      setCoverError(
+        error instanceof Error ? error.message : "Նկարը չի բացվել։",
+      );
+    } finally {
+      setCoverLoading(false);
+    }
+  }
   const group = (id: string, patch: Partial<Zone>) =>
     setDraft((d) => ({
       ...d,
@@ -114,8 +141,12 @@ export default function EventForm({
     (!Number.isFinite(draft.salesStart) || draft.salesStart > draft.startsAt)
   )
     invalid.salesStart = "Վաճառքը՝ ոչ ուշ, քան սկիզբը";
-  if (!Number.isInteger(draft.limit) || draft.limit < 1 || draft.limit > 4)
-    invalid.limit = "Ընտրեք 1–4 տոմս";
+  if (
+    !Number.isInteger(draft.limit) ||
+    draft.limit < 1 ||
+    draft.limit > MAX_TRANSFER_RECIPIENT_TICKETS
+  )
+    invalid.limit = "Ընտրեք 1–" + MAX_TRANSFER_RECIPIENT_TICKETS + " տոմս";
   if (
     !Number.isFinite(draft.souvenirDiscount) ||
     draft.souvenirDiscount < 0 ||
@@ -141,6 +172,7 @@ export default function EventForm({
   const visible = (n: number) => !!event || step === n;
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (coverLoading || busy) return;
     setChecked(true);
     setError("");
     const keys = Object.keys(invalid).filter((k) => !locked || k === "title");
@@ -171,6 +203,7 @@ export default function EventForm({
     }
     setBusy(true);
     try {
+      if (cover && !locked) await saveEventCover(cover.id, cover.image);
       await onSave({
         ...draft,
         title: draft.title.trim(),
@@ -180,7 +213,7 @@ export default function EventForm({
         salesStart: nowSales ? Date.now() : draft.salesStart,
       });
     } catch (err) {
-      setError(errorText(err));
+      setError(err instanceof Error ? err.message : "Գործողությունը չհաջողվեց");
     } finally {
       setBusy(false);
     }
@@ -191,7 +224,15 @@ export default function EventForm({
     type = "text",
     disabled = false,
   ) => (
-    <Field label={label} error={checked ? invalid[key] : undefined}>
+    <Field
+      label={label}
+      hint={
+        key === "limit"
+          ? "1–" + MAX_TRANSFER_RECIPIENT_TICKETS + " տոմս"
+          : undefined
+      }
+      error={checked ? invalid[key] : undefined}
+    >
       <Input
         type={type}
         disabled={disabled}
@@ -248,6 +289,19 @@ export default function EventForm({
                     onChange={(e) => set("description", e.target.value)}
                   />
                 </div>
+                <EventCoverField
+                  coverId={draft.coverId}
+                  image={cover?.image}
+                  disabled={locked || busy}
+                  loading={coverLoading}
+                  error={coverError}
+                  onPick={(file) => void selectCover(file)}
+                  onRemove={() => {
+                    setCover(undefined);
+                    setCoverError("");
+                    set("coverId", null);
+                  }}
+                />
                 <fieldset className="org-wide">
                   <legend>Գունային տոն</legend>
                   <div className="org-swatches">
@@ -263,19 +317,7 @@ export default function EventForm({
                         style={{ "--swatch": tone } as React.CSSProperties}
                       >
                         {draft.tone === tone ? (
-                          <svg
-                            aria-hidden="true"
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              d="m5 12 4 4L19 6"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                            />
-                          </svg>
+                          <Check size={16} aria-hidden="true" />
                         ) : null}
                       </Button>
                     ))}
@@ -424,7 +466,11 @@ export default function EventForm({
                       "Վաճառքի մեկնարկ · Երևանի ժամով",
                       "datetime-local",
                     )}
-                  {field("limit", "Տոմսերի լիմիտ · 1–4", "number")}
+                  {field(
+                    "limit",
+                    "Տոմսերի սահմանաչափը փոխանցում ստացողի համար",
+                    "number",
+                  )}
                   <Field
                     label="Հուշանվերի զեղչ, %"
                     error={checked ? invalid.souvenirDiscount : undefined}
@@ -445,12 +491,16 @@ export default function EventForm({
             <section className="org-preview">
               <h2>Մասնակցի նախադիտում</h2>
               <Card className="org-event">
-                {draft.title.trim().toLowerCase() === "interstellar" && (
-                  <img
-                    src="/images/studio/interstellar.jpg"
-                    width={920}
-                    height={260}
-                    alt=""
+                {(draft.coverId || interstellar) && (
+                  <EventArtwork
+                    event={{
+                      id: interstellar ? "interstellar" : "",
+                      type: draft.type,
+                      coverId: draft.coverId,
+                    }}
+                    draftImage={cover?.image}
+                    alt="Միջոցառման շապիկի նախադիտում"
+                    eager
                   />
                 )}
                 <h3>{draft.title}</h3>
@@ -492,6 +542,7 @@ export default function EventForm({
                 setError("");
               }}
             >
+              <ArrowLeft size={17} aria-hidden="true" />
               Հետ
             </Button>
           ) : (
@@ -499,7 +550,12 @@ export default function EventForm({
           )}
           <div className="org-submit-group">
             {!event && <span className="muted">Սևագիր</span>}
-            <Button type="submit" variant="primary" loading={busy}>
+            <Button
+              type="submit"
+              variant="primary"
+              loading={busy}
+              disabled={coverLoading}
+            >
               {event
                 ? "Պահել փոփոխությունները"
                 : step === 3
