@@ -52,15 +52,23 @@ export default function DashboardPage() {
             from: today - (Number(period) - 1) * 86400000,
             to: today + 86400000 - 1,
           };
-    const [revenue, transactions, users, applications, events] =
+    const [revenue, transactions, users, applications, upcoming, past] =
       await Promise.all([
         store.platformRevenue(range),
         store.txLog(range),
         store.listUsers(),
         store.listKycApplications(),
         store.listEvents(),
+        store.listEvents({ status: "past" }),
       ]);
-    return { revenue, transactions, users, applications, events, range };
+    return {
+      revenue,
+      transactions,
+      users,
+      applications,
+      events: [...upcoming, ...past],
+      range,
+    };
   }, [period]);
   const pending = query.data?.transactions.some((t) => t.status === "Pending");
   useEffect(() => {
