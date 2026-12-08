@@ -4,28 +4,12 @@ import { breakdown } from "@/domain/money";
 import { eventStatus } from "@/domain/lifecycle";
 import type { Event, Quote, Seat } from "@/store/types";
 import { moneyVisibility } from "@/domain/moneyVisibility";
+import { dateTime as date } from "@/shared/lib/yerevanDate";
 import { Button, Price, Skeleton } from "@/components/ui";
 import "./catalog.css";
 export const money = (n: number) =>
   `${new Intl.NumberFormat("hy-AM").format(n)} ֏`;
-export const months = [
-  "հնվ",
-  "փտր",
-  "մրտ",
-  "ապր",
-  "մյս",
-  "հնս",
-  "հլս",
-  "օգս",
-  "սեպ",
-  "հոկ",
-  "նոյ",
-  "դեկ",
-];
-export function date(n: number) {
-  const d = new Date(n + 4 * 3600000);
-  return `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-}
+export { date };
 export const seatKey = (s: Seat) => `${s.groupId}:${s.row}:${s.seat}:${s.unit}`;
 export const place = (e: Event, s: Seat) =>
   `${e.groups.find((g) => g.id === s.groupId)?.name ?? s.groupId}${s.row ? `, ${eventSeatRow(e.id, s.row)} շարք, ${s.seat} տեղ` : ""}`;

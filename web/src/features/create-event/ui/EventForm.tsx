@@ -12,7 +12,7 @@ import {
   StickyActionBar,
 } from "@/components/ui";
 import { EventArtwork } from "@/entities/event";
-import { dateTime } from "@/entities/event/model/dates";
+import { dateTime } from "@/shared/lib/yerevanDate";
 import { MAX_TRANSFER_RECIPIENT_TICKETS } from "@/entities/event/model/limits";
 import { saveEventCover } from "@/entities/event/model/coverStorage";
 import { prepareEventCover } from "../model/prepareCover";

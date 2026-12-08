@@ -4,8 +4,7 @@ import "../workspaces.css";
 import "./admin.css";
 export const money = (n: number) =>
   new Intl.NumberFormat("hy-AM", { maximumFractionDigits: 0 }).format(n) + " ֏";
-export const dateTime = (n: number) =>
-  new Date(n).toLocaleString("hy-AM", { timeZone: "Asia/Yerevan" });
+export { dateTime } from "@/shared/lib/yerevanDate";
 export const roleNames: Record<Role, string> = {
   participant: "Մասնակից",
   organizer: "Կազմակերպիչ",

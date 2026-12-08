@@ -22,7 +22,7 @@ export function useLifecycleRefresh(events: Event[], refresh: () => unknown) {
   }, [events, refresh]);
 }
 export const amd = (n: number) => `${n.toLocaleString("hy-AM")} ֏`;
-export { dateTime, shortDate } from "@/entities/event/model/dates";
+export { dateTime, shortDate } from "@/shared/lib/yerevanDate";
 export const errorText = (e: unknown) =>
   e instanceof Error ? e.message : "Գործողությունը չհաջողվեց";
 export function QueryState({

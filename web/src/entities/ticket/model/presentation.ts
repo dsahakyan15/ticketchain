@@ -1,14 +1,7 @@
 import { eventSeatRow } from "@/components/eventSeatRow";
 import type { Event, OfflinePass, Ticket } from "@/store/types";
 
-const months = ["հնվ", "փտվ", "մրտ", "ապր", "մյս", "հնս", "հլս", "օգս", "սեպ", "հոկ", "նոյ", "դեկ"];
-
-export function date(value: number) {
-  const time = new Date(value + 4 * 3600000);
-  const hour = String(time.getUTCHours()).padStart(2, "0");
-  const minute = String(time.getUTCMinutes()).padStart(2, "0");
-  return `${time.getUTCDate()} ${months[time.getUTCMonth()]} ${time.getUTCFullYear()}, ${hour}:${minute}`;
-}
+export { dateTime as date } from "@/shared/lib/yerevanDate";
 
 export const money = (value: number) =>
   new Intl.NumberFormat("hy-AM").format(value) + " ֏";

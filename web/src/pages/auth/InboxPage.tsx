@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
+import { dateTime } from "@/shared/lib/yerevanDate";
 import { useQuery } from "@/store/react";
 import {
   Button,
@@ -94,7 +95,7 @@ export default function InboxPage() {
               <div className="auth-break">
                 <b>{m.subject}</b>
                 <span className="auth-meta">
-                  {new Date(m.createdAt).toLocaleString("hy-AM")}
+                  {dateTime(m.createdAt)}
                 </span>
                 <StatusPill tone={m.read ? "neutral" : "accent"}>
                   {m.read ? "Կարդացված" : "Չկարդացված"}

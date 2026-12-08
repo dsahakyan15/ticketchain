@@ -3,11 +3,7 @@ import { Button, Dialog, Price } from "@/shared/ui";
 import { eventSeatRow } from "@/components/eventSeatRow";
 import type { Event } from "@/store/types";
 import type { MarketOffer } from "../model/presentation";
-
-const months = [
-  "հունվար", "փետրվար", "մարտ", "ապրիլ", "մայիս", "հունիս",
-  "հուլիս", "օգոստոս", "սեպտեմբեր", "հոկտեմբեր", "նոյեմբեր", "դեկտեմբեր",
-];
+import { calendarDate, clockTime } from "@/shared/lib/yerevanDate";
 
 export default function ListingDetails({
   listing,
@@ -24,9 +20,6 @@ export default function ListingDetails({
 }) {
   const { place } = listing;
   const group = event.groups.find((group) => group.id === place.groupId);
-  const starts = new Date(event.startsAt + 4 * 3600000);
-  const calendarDate = `${starts.getUTCDate()} ${months[starts.getUTCMonth()]} ${starts.getUTCFullYear()}`;
-  const clockTime = `${String(starts.getUTCHours()).padStart(2, "0")}:${String(starts.getUTCMinutes()).padStart(2, "0")}`;
   return (
     <Dialog open onClose={onClose} title="Վերավաճառվող տոմս" className="studio-listing-dialog">
       <div className="resale-ticket-details">
@@ -52,9 +45,9 @@ export default function ListingDetails({
             </>
           )}
           <dt>Ամսաթիվ</dt>
-          <dd>{calendarDate}</dd>
+          <dd>{calendarDate(event.startsAt)}</dd>
           <dt>Ժամ</dt>
-          <dd>{clockTime}</dd>
+          <dd>{clockTime(event.startsAt)}</dd>
           <dt>Վայր</dt>
           <dd>{event.venue}, {event.city}</dd>
           <dt>Կարգավիճակ</dt>
