@@ -1,5 +1,5 @@
 @import "./tokens.css";
-@import "./ui.css";
+@import "../shared/ui/ui.css";
 .user-menu {
   position: relative;
   display: flex;

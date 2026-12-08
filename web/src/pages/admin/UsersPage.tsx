@@ -1,4 +1,4 @@
-﻿import { RoleSwitch } from "@/components/ui/RoleSwitch";
+import { RoleSwitch } from "@/shared/ui/RoleSwitch";
 import { useState } from "react";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
