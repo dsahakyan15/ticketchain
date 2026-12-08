@@ -189,30 +189,77 @@
   object-fit: cover;
 }
 
-.account-ticket-row {
+.account-ticket-group {
   display: grid;
-  grid-template-columns: minmax(150px, 0.9fr) minmax(200px, 1.3fr) auto;
-  gap: clamp(12px, 3vw, 34px);
-  align-items: center;
+  grid-template-columns: minmax(150px, 0.85fr) minmax(0, 1.7fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 34px);
   padding: 16px;
 }
 
-.account-ticket-row img {
+.account-ticket-group > img {
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
   border-radius: 8px;
 }
 
-.account-ticket-row-action {
-  justify-items: end;
+.account-ticket-event {
+  padding-block: 4px;
+  gap: 8px;
+}
+
+.account-ticket-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.account-ticket-meta svg {
+  color: var(--account-accent);
+  flex: none;
+}
+
+.account-ticket-seats {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+}
+
+.account-ticket-row {
   display: grid;
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  padding-block: 12px;
+  gap: clamp(10px, 1.4vw, 20px);
+  border-top: 1px solid var(--account-line);
+}
+
+.account-seat-summary {
+  display: grid;
+  gap: 3px;
+}
+
+.account-seat-summary small {
+  color: var(--muted);
+  font-size: var(--fs-small);
+}
+
+.account-ticket-secondary,
+.account-transfer-history .r04-link {
+  width: fit-content;
+  gap: 8px;
+}
+
+.account-transfer-history {
+  display: grid;
+  gap: 16px;
+  scroll-margin-top: 96px;
 }
 
 .account-transfer-history h2 {
   font-size: 22px;
-  margin-block: 0 12px;
+  margin: 0;
 }
 
 .account-transfer-history ul {
@@ -226,7 +273,7 @@
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 16px;
-  padding-block: 12px;
+  padding-block: 16px;
 }
 
 .account-transfer-history li + li {
@@ -304,15 +351,20 @@
     aspect-ratio: 2.4;
   }
 
-  .account-ticket-row {
-    grid-template-columns: minmax(110px, 1fr) minmax(0, 1.35fr);
+  .account-ticket-group {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .account-ticket-row-action {
+  .account-ticket-group > img {
+    aspect-ratio: 2.2;
+  }
+
+  .account-ticket-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .account-ticket-row > .account-button {
     grid-column: 1 / -1;
-    grid-template-columns: 1fr auto;
-    justify-items: start;
-    align-items: center;
   }
 
   .account-profile-identity { flex-wrap: wrap; }

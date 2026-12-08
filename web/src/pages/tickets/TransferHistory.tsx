@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { StatusPill } from "@/components/ui";
 import { store, type TransferStatus } from "@/store";
 import { useQuery, useSession } from "@/store/react";
@@ -37,7 +38,7 @@ export default function TransferHistory({ incomingOnly = false }: { incomingOnly
               {transferLabels[item.status]}
             </StatusPill>
             <Link className="r04-link" to={"/transfer/" + encodeURIComponent(item.id)}>
-              Բացել հրավերը →
+              Բացել հրավերը <ArrowRight size={17} aria-hidden="true" />
             </Link>
           </li>
         ))}

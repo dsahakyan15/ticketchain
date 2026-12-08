@@ -1,25 +1,31 @@
 import { useState } from "react";
+import { Armchair, ArrowRight, CalendarDays } from "lucide-react";
 import { Link } from "react-router-dom";
 import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
 import { useNow } from "@/components/Countdown";
 import { windowIndex } from "@/domain";
-import { EmptyState, PageHeader, SegmentedControl, StatusPill } from "@/components/ui";
+import { date, groupTickets, place, ticketState, type TicketPeriod } from "@/entities/ticket";
+import { EmptyState, PageHeader, Price, SegmentedControl, StatusPill } from "@/components/ui";
 import EventArtwork from "@/components/EventArtwork";
-import { date, place, ticketState, LoadingTicket, ReadError } from "./shared";
+import { LoadingTicket, ReadError } from "./shared";
 import TransferHistory from "./TransferHistory";
 import "./account.css";
 
 export default function TicketsPage() {
   const now = useNow();
-  const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
+  const [tab, setTab] = useState<TicketPeriod>("upcoming");
   const query = useQuery(async () => {
     const tickets = await store.myTickets();
+    const eventQueries = new Map(
+      [...new Set(tickets.map((ticket) => ticket.eventId))]
+        .map((id) => [id, store.getEvent(id)]),
+    );
     const rows = await Promise.all(
       tickets.map(async (ticket) => {
         try {
           const [event, pass] = await Promise.all([
-            store.getEvent(ticket.eventId),
+            eventQueries.get(ticket.eventId)!,
             store.getOfflinePass(ticket.id),
           ]);
           return { ticket, event, pass };
@@ -31,10 +37,7 @@ export default function TicketsPage() {
     );
     return rows.filter((row) => row !== null);
   }, [windowIndex(now)]);
-  const rows = query.data?.filter(({ ticket, event }) => {
-    const past = ticket.status === "Burned" || ticket.refunded || event.cancelled || event.endsAt <= now;
-    return tab === "past" ? past : !past;
-  });
+  const groups = query.data && groupTickets(query.data, tab, now);
 
   return (
     <div className="account-screen">
@@ -52,39 +55,62 @@ export default function TicketsPage() {
       </div>
       {query.error ? (
         <ReadError error={query.error} retry={query.refresh} />
-      ) : !rows ? (
+      ) : !groups ? (
         <LoadingTicket />
-      ) : !rows.length ? (
+      ) : !groups.length ? (
         <div className="account-panel">
           <EmptyState
             title={query.data?.length ? "Այս բաժնում տոմսեր չկան" : "Դեռ տոմս չունեք"}
-            action={<Link className="account-button account-button--primary" to="/">Դիտել միջոցառումները →</Link>}
+            action={
+              <Link className="account-button account-button--primary" to="/">
+                Դիտել միջոցառումները <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            }
           />
         </div>
       ) : (
         <div className="account-ticket-list">
-          {rows.map(({ ticket, event, pass }) => (
-            <article key={ticket.id} className="account-panel account-ticket-row">
+          {groups.map(({ event, rows }) => (
+            <article className="account-panel account-ticket-group" key={event.id}>
               <EventArtwork event={event} />
-              <div className="account-ticket-summary">
+              <div className="account-ticket-summary account-ticket-event">
                 <h2>{event.title}</h2>
                 <p>{event.venue}</p>
-                <p>{date(event.startsAt)}</p>
-                <p>{place(ticket, event)}</p>
-              </div>
-              <div className="account-ticket-row-action">
-                <StatusPill tone={tab === "upcoming" && ticket.status === "Active" && !pass?.active ? "positive" : "neutral"}>
-                  {ticketState(ticket, event, pass, now)}
-                </StatusPill>
-                <Link className="account-button account-button--primary" to={"/tickets/" + encodeURIComponent(ticket.id)}>
-                  Բացել տոմսը
-                </Link>
+                <p className="account-ticket-meta">
+                  <CalendarDays size={18} aria-hidden="true" />
+                  {date(event.startsAt)}
+                </p>
+                <ul className="account-ticket-seats">
+                  {rows.map(({ ticket, pass }) => (
+                    <li className="account-ticket-row" key={ticket.id}>
+                      <div className="account-seat-summary">
+                        <span className="account-ticket-meta">
+                          <Armchair size={18} aria-hidden="true" />
+                          {place(ticket, event)}
+                        </span>
+                        <small><Price amount={ticket.paid} /></small>
+                      </div>
+                      <StatusPill tone={tab === "upcoming" && ticket.status === "Active" && !pass?.active ? "positive" : "neutral"}>
+                        {ticketState(ticket, event, pass, now)}
+                      </StatusPill>
+                      <Link
+                        className="account-button account-button--primary"
+                        to={"/tickets/" + encodeURIComponent(ticket.id)}
+                        aria-label={"Բացել տոմսը · " + place(ticket, event)}
+                      >
+                        Բացել տոմսը
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </article>
           ))}
         </div>
       )}
-      <Link className="r04-link" to="/souvenirs">Իմ հուշանվերները →</Link>
+      <Link className="r04-link account-ticket-secondary" to="/souvenirs">
+        Իմ հուշանվերները <ArrowRight size={17} aria-hidden="true" />
+      </Link>
       <TransferHistory />
     </div>
   );
