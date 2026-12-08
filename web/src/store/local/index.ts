@@ -27,6 +27,7 @@ export interface LocalStoreOptions {
   storage: StorageAdapter;
   sessionStorage?: StorageAdapter;
   now?: () => number;
+  initialState?: (now: number) => State;
   adminEmails?: string[];
   qrPrivateKey?: Uint8Array;
   requireEmailVerification?: boolean;
@@ -42,8 +43,9 @@ export function createLocalStore(
   const listeners = new Set<() => void>();
   const privateKey = options.qrPrivateKey && new Uint8Array(options.qrPrivateKey);
   const now = options.now ?? Date.now;
+  const initialState = options.initialState ?? seed;
   const c: Context = {
-    s: seed(now()),
+    s: initialState(now()),
     qrKeys: privateKey && { privateKey, publicKey: deriveQrPublicKey(privateKey) },
     now,
     adminEmails: (options.adminEmails || []).map((s) => s.trim().toLowerCase()),
@@ -55,8 +57,8 @@ export function createLocalStore(
   const reload = () => {
     try {
       const raw = options.storage.getItem(STORAGE_KEY);
-      c.s = raw ? (JSON.parse(raw) as State) : seed(c.now());
-      if (c.s.version !== 1) c.s = seed(c.now());
+      c.s = raw ? (JSON.parse(raw) as State) : initialState(c.now());
+      if (c.s.version !== 1) c.s = initialState(c.now());
       c.s.transfers ??= [];
       if (raw) mergeStudioSeedEvents(c.s, c.now());
       if (raw && c.s.seedInventory) {
@@ -65,7 +67,7 @@ export function createLocalStore(
         c.s.tickets = structuredClone([...tickets.values()]);
       }
     } catch {
-      c.s = seed(c.now());
+      c.s = initialState(c.now());
     }
   };
   const loadSession = () => {
@@ -159,7 +161,7 @@ export function createLocalStore(
     ...gate(c),
     ...admin(c),
     resetDemo: () => {
-      c.s = seed(c.now());
+      c.s = initialState(c.now());
       c.s.resetId = crypto.randomUUID();
       resetId = c.s.resetId;
       options.sessionStorage?.setItem(RESET_KEY, resetId);

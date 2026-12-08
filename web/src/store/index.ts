@@ -5,6 +5,9 @@ export const store = createStudioStore(async () =>
     storage: window.localStorage,
     sessionStorage: window.sessionStorage,
     eventTarget: window,
+    initialState: import.meta.env.MODE === "demo"
+      ? (await import("./demo")).presentationSeed
+      : undefined,
     adminEmails: (import.meta.env.VITE_ADMIN_EMAILS || "")
       .split(",")
       .filter(Boolean),
