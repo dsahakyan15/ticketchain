@@ -1,9 +1,14 @@
-import { useEffect, useRef } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { ArrowDown } from "lucide-react";
+
+const MagicRings = lazy(() => import("@/shared/ui/react-bits/MagicRings.jsx"));
 
 const artwork = "/images/studio/printed-ticket.jpg";
 const width = 1178,
   height = 402,
   seam = 888;
+const tearComplete = 0.68;
+const initialScrollHold = (height: number) => Math.min(168, Math.max(96, height * 0.15));
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const ease = (n: number) => {
   const t = clamp(n);
@@ -42,9 +47,12 @@ function pieces(image: HTMLImageElement) {
 export default function TicketTearHero() {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const ringLayer = useRef<HTMLDivElement>(null);
+  const [effectsEnabled, setEffectsEnabled] = useState(false);
   useEffect(() => {
     const scene = root.current!,
-      surface = canvas.current!;
+      surface = canvas.current!,
+      rings = ringLayer.current!;
     const ctx = surface.getContext("2d");
     if (!ctx) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -58,11 +66,12 @@ export default function TicketTearHero() {
       const box = scene.getBoundingClientRect();
       const vw = surface.clientWidth,
         vh = surface.clientHeight;
-      if (box.bottom < 0 || box.top > vh) return;
-      const p = reduced.matches
-        ? 0
-        : clamp(-box.top / Math.max(1, box.height - vh));
+      const threshold = initialScrollHold(vh);
+      const travel = -box.top - threshold;
+      const p = reduced.matches ? 0 : clamp(travel / Math.max(1, box.height - vh - threshold));
       scene.dataset.progress = p.toFixed(3);
+      scene.dataset.ticketPhase = p === 0 ? "intact" : p < tearComplete ? "tearing" : "detached";
+      if (box.bottom < 0 || box.top > vh) return;
       const dpr = Math.min(devicePixelRatio || 1, 2);
       if (
         surface.width !== Math.round(vw * dpr) ||
@@ -79,11 +88,16 @@ export default function TicketTearHero() {
         (vh * 0.6) / height,
       );
       const motion = vw < 650 ? 0.52 : 0.9;
-      const tear = ease((p - 0.035) / 0.62);
-      const release = ease((p - 0.59) / 0.41);
+      const tear = ease(p / tearComplete);
+      const release = ease((p - tearComplete) / (1 - tearComplete));
       const x = (vw - width * scale) / 2,
         y = (vh - height * scale) / 2;
-      ctx.translate(x - release * 34 * scale, y - p * vh * 0.14);
+      const bodyX = x - release * 34 * scale;
+      const bodyY = y - p * vh * 0.14;
+      rings.style.transform = `translate(${bodyX}px, ${bodyY}px)`;
+      rings.style.width = `${seam * scale}px`;
+      rings.style.height = `${height * scale}px`;
+      ctx.translate(bodyX, bodyY);
       ctx.scale(scale, scale);
       ctx.drawImage(sheets[0], 0, 0);
       // Warp only the separated rows of the stub. Rows below the front stay
@@ -139,13 +153,18 @@ export default function TicketTearHero() {
     const observer = new ResizeObserver(schedule);
     observer.observe(surface);
     window.addEventListener("scroll", schedule, { passive: true });
-    reduced.addEventListener("change", schedule);
+    function updateMotionPreference() {
+      setEffectsEnabled(!reduced.matches);
+      schedule();
+    }
+    updateMotionPreference();
+    reduced.addEventListener("change", updateMotionPreference);
     return () => {
       disposed = true;
       cancelAnimationFrame(request);
       observer.disconnect();
       window.removeEventListener("scroll", schedule);
-      reduced.removeEventListener("change", schedule);
+      reduced.removeEventListener("change", updateMotionPreference);
     };
   }, []);
   return (
@@ -163,9 +182,31 @@ export default function TicketTearHero() {
           alt="Interstellar · Cinema Moscow · 18.12.2026 · 19:30 · Շարք B, տեղ 12"
           fetchPriority="high"
         />
-        <canvas ref={canvas} aria-hidden="true" />
+        <canvas ref={canvas} className="ticket-tear-canvas" aria-hidden="true" />
+        <div ref={ringLayer} className="ticket-ring-layer" aria-hidden="true">
+          {effectsEnabled && (
+            <Suspense fallback={null}>
+              <MagicRings
+                color="#386750"
+                colorTwo="#78a993"
+                theme="light"
+                ringCount={3}
+                speed={0.48}
+                lineThickness={1.65}
+                glow={0.1}
+                baseRadius={0.27}
+                radiusStep={0.12}
+                expansion={0.08}
+                tilt={23}
+                opacity={0.78}
+                clickBurst={false}
+                maxDevicePixelRatio={1.25}
+              />
+            </Suspense>
+          )}
+        </div>
         <a className="studio-skip" href="#all-events">
-          Դեպի միջոցառումներ ↓
+          Դեպի միջոցառումներ <ArrowDown size={17} aria-hidden="true" />
         </a>
       </div>
     </section>
