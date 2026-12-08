@@ -22,14 +22,15 @@ import {
 } from "@/components/ui";
 import QrScanner from "@/components/scanner/QrScanner";
 import { scanFeedback } from "@/components/scanner/feedback";
+import "../workspaces.css";
 import "./gate.css";
 
 const reasons: Record<ScanCode, string> = {
   GRANTED: "Մուտքը թույլատրված է",
   PIN_REQUIRED: "Հյուրի PIN-ը",
-  FORMAT: "QR-ը սխալ է",
+  FORMAT: "Սկանավորման կոդը սխալ է",
   SIGNATURE: "Ստորագրությունն անվավեր է",
-  WINDOW: "QR-ը հնացած է",
+  WINDOW: "Սկանավորման կոդը հնացած է",
   EVENT: "Այլ միջոցառման տոմս",
   FORBIDDEN: "Միջոցառումը ձեզ կցված չէ",
   CLOSED: "Մուտքը փակ է",
@@ -208,15 +209,7 @@ function EventGate({ event }: { event: Event }) {
             {event.venue} · {date(event.startsAt)}
           </p>
         </div>
-        {!full && counter}
       </div>
-      {!open && (
-        <p className="gate-window">
-          {now < event.startsAt - 10800000
-            ? `Կբացվի՝ ${date(event.startsAt - 10800000)}`
-            : `Փակվել է՝ ${date(Math.min(event.endsAt, scanDayEnd(event)))}`}
-        </p>
-      )}
       <div className="gate-columns">
         <section
           ref={workspace}
@@ -240,6 +233,25 @@ function EventGate({ event }: { event: Event }) {
                 Փակել
               </Button>
             </header>
+          )}
+          {!open && (
+            <div className="gate-window">
+              <h2>
+                {event.cancelled
+                  ? "Միջոցառումը չեղարկված է"
+                  : now < event.startsAt - 10800000
+                    ? "Մուտքը դեռ փակ է"
+                    : "Մուտքը փակ է"}
+              </h2>
+              {!event.cancelled && (
+                <p>
+                  {now < event.startsAt - 10800000
+                    ? "Կբացվի՝ " + date(event.startsAt - 10800000)
+                    : "Փակվել է՝ " +
+                      date(Math.min(event.endsAt, scanDayEnd(event)))}
+                </p>
+              )}
+            </div>
           )}
           <QrScanner
             key={cameraVersion}
@@ -273,7 +285,9 @@ function EventGate({ event }: { event: Event }) {
               {result?.code === "OTHER_DEVICE" && (
                 <p>Այլ սարք · Պահանջվում է սերվերի ստուգում</p>
               )}
-              {result?.code === "WINDOW" && <p>Խնդրեք բացել ընթացիկ QR-ը</p>}
+              {result?.code === "WINDOW" && (
+                <p>Խնդրեք բացել գործող սկանավորման կոդը</p>
+              )}
               {result?.code === "PASS_BLOCKED" && (
                 <p>Մնացել է 0 փորձ · Վերաթողարկեք անցաթուղթը</p>
               )}
@@ -295,46 +309,51 @@ function EventGate({ event }: { event: Event }) {
             />
           )}
         </section>
-        <section className="gate-history" aria-label="Սկանավորումների մատյան">
-          <h2>Վերջին սկանավորումները</h2>
-          {log.error ? (
-            <EmptyState
-              title={log.error.message}
-              action={
-                <Button variant="secondary" onClick={log.refresh}>
-                  Կրկին փորձել
-                </Button>
-              }
-            />
-          ) : !log.data ? (
-            <Skeleton height={120} />
-          ) : !log.data.length ? (
-            <EmptyState title="Դեռ սկանավորումներ չկան" />
-          ) : (
-            <List>
-              {[...log.data].reverse().map((r) => (
-                <ListRow
-                  key={r.id}
-                  trailing={
-                    <time dateTime={new Date(r.at).toISOString()}>
-                      {new Date(r.at).toLocaleTimeString("hy-AM", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </time>
-                  }
-                >
-                  <span className={r.code === "GRANTED" ? "gate-positive" : ""}>
-                    {reasons[r.code]}
-                  </span>
-                  <small>
-                    {[r.guestName, place(r)].filter(Boolean).join(" · ")}
-                  </small>
-                </ListRow>
-              ))}
-            </List>
-          )}
-        </section>
+        <aside className="gate-sidebar">
+          {!full && counter}
+          <section className="gate-history" aria-label="Սկանավորումների մատյան">
+            <h2>Վերջին սկանավորումները</h2>
+            {log.error ? (
+              <EmptyState
+                title={log.error.message}
+                action={
+                  <Button variant="secondary" onClick={log.refresh}>
+                    Կրկին փորձել
+                  </Button>
+                }
+              />
+            ) : !log.data ? (
+              <Skeleton height={120} />
+            ) : !log.data.length ? (
+              <EmptyState title="Դեռ սկանավորումներ չկան" />
+            ) : (
+              <List>
+                {[...log.data].reverse().map((r) => (
+                  <ListRow
+                    key={r.id}
+                    trailing={
+                      <time dateTime={new Date(r.at).toISOString()}>
+                        {new Date(r.at).toLocaleTimeString("hy-AM", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </time>
+                    }
+                  >
+                    <span
+                      className={r.code === "GRANTED" ? "gate-positive" : ""}
+                    >
+                      {reasons[r.code]}
+                    </span>
+                    <small>
+                      {[r.guestName, place(r)].filter(Boolean).join(" · ")}
+                    </small>
+                  </ListRow>
+                ))}
+              </List>
+            )}
+          </section>
+        </aside>
       </div>
       <BottomSheet
         open={!!pinScan}

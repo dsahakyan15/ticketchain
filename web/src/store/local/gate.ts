@@ -58,7 +58,8 @@ function record(
     }),
     ...extra,
   };
-  c.s.scans.push(r);
+  const controller = me(c);
+  if (event?.controllerIds.includes(controller.id)) c.s.scans.push(r);
   return r;
 }
 function gateEvent(c: Context, key: string) {
@@ -94,8 +95,10 @@ export function gate(c: Context) {
     verifyScan: (eventId: string, text: string) => {
       me(c, "controller");
       let parsed: ReturnType<typeof parseQr>;
+      if (typeof text !== "string" || text.length > 4096)
+        return record(c, eventId, "FORMAT");
       try {
-        parsed = parseQr(text);
+        parsed = parseQr(text, c.qrKeys?.publicKey);
       } catch {
         return record(c, eventId, "FORMAT");
       }
@@ -130,7 +133,11 @@ export function gate(c: Context) {
           issueNo: pp.n,
         });
       }
-      if (t.ownerAddress !== (p as DynamicPayload).o)
+      const dynamic = p as DynamicPayload;
+      if (
+        t.ownerAddress !== dynamic.o ||
+        (t.admissionVersion ?? 0) !== (dynamic.v ?? 0)
+      )
         return record(c, eventId, "OWNER", t.id);
       if (pass?.active) return record(c, eventId, "FROZEN", t.id);
       burn(c, t);
@@ -151,6 +158,7 @@ export function gate(c: Context) {
       if (!p?.active || p.issueNo !== scan.issueNo)
         return record(c, e.id, "PASS_REVOKED", t.id);
       if (p.blocked) return record(c, e.id, "PASS_BLOCKED", t.id);
+      check(typeof pin === "string" && /^\d{4}$/.test(pin), "PASS_INPUT");
       if (hashPin(pin, p.salt) !== p.pinHash) {
         p.attempts++;
         if (p.attempts >= 3) p.blocked = true;

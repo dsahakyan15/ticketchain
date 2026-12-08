@@ -9,6 +9,7 @@ import type {
   ScanResult,
   Souvenir,
   Ticket,
+  TicketTransfer,
   Tx,
   User,
 } from "./types";
@@ -29,6 +30,7 @@ export interface State {
   events: Event[];
   holds: Hold[];
   tickets: Ticket[];
+  transfers: TicketTransfer[];
   listings: Listing[];
   passes: OfflinePass[];
   souvenirs: Souvenir[];

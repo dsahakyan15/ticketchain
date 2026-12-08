@@ -5,12 +5,14 @@ import {
   find,
   id,
   journal,
+  me,
   requireProfile,
   ownedTicket,
   type Context,
 } from "./core";
 import { assertLimit, beginPay } from "./purchase";
-import { matches } from "./events";
+import { matches, validateEventFilter } from "./events";
+import { checkNotTransferring } from "./transfers";
 export function resale(c: Context) {
   return {
     listTicket: (key: string, price: number) => {
@@ -18,7 +20,8 @@ export function resale(c: Context) {
       const t = ownedTicket(c, key),
         e = find(c.s.events, t.eventId);
       check(
-        salesOpen(e, c.now()) && t.status === "Active" && !t.refunded,
+        !e.hidden && find(c.s.users, e.organizerId).roles.includes("organizer") &&
+          salesOpen(e, c.now()) && t.status === "Active" && !t.refunded,
         "TICKET_STATE",
       );
       check(
@@ -26,6 +29,7 @@ export function resale(c: Context) {
         "FROZEN",
         "Օֆլայն անցաթուղթը սառեցրել է տոմսը",
       );
+      checkNotTransferring(c, key);
       check(
         validResalePrice(price, find(e.groups, t.place.groupId)),
         "RESALE_PRICE",
@@ -48,37 +52,57 @@ export function resale(c: Context) {
       requireProfile(c);
       const t = ownedTicket(c, key);
       check(t.status === "Listed", "TICKET_STATE");
+      const listing = c.s.listings.find((l) => l.active && l.ticketId === key);
+      check(
+        !listing ||
+          !c.s.holds.some((hold) => hold.listingId === listing.id && hold.status === "Active"),
+        "LISTING_HELD",
+        "Տոմսը ժամանակավորապես ամրագրված է գնորդի կողմից։",
+      );
       t.status = "Active";
-      c.s.listings
-        .filter((l) => l.ticketId === key)
-        .forEach((l) => (l.active = false));
-      c.s.holds
-        .filter(
-          (h) =>
-            h.listingId &&
-            c.s.listings.some(
-              (l) => l.id === h.listingId && l.ticketId === key,
-            ) &&
-            h.status === "Active",
-        )
-        .forEach((h) => (h.status = "Released"));
+      if (listing) listing.active = false;
       journal(c, "Delist", t.ownerId, 0, t.eventId);
     },
-    listMarket: (f?: EventFilter) =>
-      c.s.listings
-        .filter((l) => l.active && matches(find(c.s.events, l.eventId), f))
+    getSoldTicket: (key: string) => {
+      const user = me(c);
+      const ticket = c.s.tickets.find((t) => t.id === key);
+      if (!ticket || ticket.ownerId === user.id) return null;
+      const listing = [...c.s.listings].reverse().find((l) =>
+        l.ticketId === key &&
+        l.sellerId === user.id &&
+        c.s.holds.some((h) => h.listingId === l.id && h.status === "Paid"),
+      );
+      return listing
+        ? { event: find(c.s.events, listing.eventId), place: ticket.place, price: listing.price }
+        : null;
+    },
+    listMarket: (f: EventFilter = {}) => {
+      validateEventFilter(f);
+      return c.s.listings
+        .filter((listing) => {
+          if (!listing.active) return false;
+          const event = find(c.s.events, listing.eventId);
+          return !event.hidden && salesOpen(event, c.now()) &&
+            find(c.s.users, event.organizerId).roles.includes("organizer") &&
+            matches(event, f);
+        })
         .map((l) => ({
           ...l,
           place: { ...find(c.s.tickets, l.ticketId).place },
           held: c.s.holds.some(
             (h) => h.listingId === l.id && h.status === "Active",
           ),
-        })),
+        }));
+    },
     holdListing: (key: string) => {
       const u = requireProfile(c),
         l = find(c.s.listings, key),
         e = find(c.s.events, l.eventId);
-      check(l.active && salesOpen(e, c.now()), "LISTING_CLOSED");
+      check(
+        l.active && !e.hidden && salesOpen(e, c.now()) &&
+          find(c.s.users, e.organizerId).roles.includes("organizer"),
+        "LISTING_CLOSED",
+      );
       check(l.sellerId !== u.id, "OWN_LISTING");
       check(
         !c.s.holds.some((h) => h.userId === u.id && h.status === "Active"),

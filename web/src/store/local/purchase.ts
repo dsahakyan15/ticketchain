@@ -1,4 +1,4 @@
-import type { Hold, HoldInput, PaymentOptions, Quote, Tx } from "../types";
+import type { Hold, HoldInput, PaymentOptions, Quote, Seat, Tx } from "../types";
 import { amdToUsdc, applyDiscount, resale, salesOpen } from "@/domain";
 import {
   address,
@@ -11,6 +11,9 @@ import {
   requireProfile,
   activeWallet,
   sameSeat,
+  nonemptyText,
+  recordInput,
+  seatIdentity,
   type Context,
 } from "./core";
 export function ownHold(c: Context, key: string) {
@@ -40,11 +43,29 @@ export function assertLimit(
     .reduce((n, h) => n + h.seats.length, 0);
   check(owned + held + qty <= e.limit, "LIMIT", "Տոմսերի լիմիտը գերազանցված է");
 }
+function parsePaymentOptions(input: PaymentOptions): PaymentOptions {
+  check(recordInput(input), "PAYMENT_INPUT");
+  const { promoCode, souvenirId, walletSignature } = input;
+  check(
+    (promoCode == null || (typeof promoCode === "string" && promoCode.length <= 64)) &&
+      (souvenirId == null || nonemptyText(souvenirId, 128)) &&
+      (walletSignature == null || nonemptyText(walletSignature, 512)),
+    "PAYMENT_INPUT",
+  );
+  return {
+    promoCode: promoCode ?? undefined,
+    souvenirId: souvenirId ?? undefined,
+    walletSignature: walletSignature ?? undefined,
+  };
+}
+
+
 export function makeQuote(
   c: Context,
   h: Hold,
   options: PaymentOptions = {},
 ): Quote {
+  options = parsePaymentOptions(options);
   const e = find(c.s.events, h.eventId);
   check(
     h.status === "Active" && h.expiresAt > c.now(),
@@ -131,6 +152,7 @@ export function beginPay(
     !c.s.txs.some((t) => t.holdId === key && t.status === "Pending"),
     "PAYMENT_PENDING",
   );
+  options = parsePaymentOptions(options);
   const q = makeQuote(c, h, options);
   check(
     user.balance + 1e-9 >= q.usdc,
@@ -199,6 +221,7 @@ export function settle(c: Context, tx: Tx) {
         ownerAddress: wallet.address,
         paid: l.price,
         emailToken: id(),
+        admissionVersion: (t.admissionVersion ?? 0) + 1,
         status: "Active",
         boughtAt: c.now(),
       });
@@ -272,82 +295,77 @@ export function settle(c: Context, tx: Tx) {
 export function purchase(c: Context) {
   return {
     createHold: (input: HoldInput) => {
-      const u = requireProfile(c),
-        e = find(c.s.events, input.eventId);
+      const user = requireProfile(c);
+      check(recordInput(input) && nonemptyText(input.eventId, 128), "SELECTION");
+      const event = find(c.s.events, input.eventId);
       check(
-        !e.hidden &&
-          find(c.s.users, e.organizerId).roles.includes("organizer") &&
-          salesOpen(e, c.now()),
+        !event.hidden &&
+          find(c.s.users, event.organizerId).roles.includes("organizer") &&
+          salesOpen(event, c.now()),
         "SALES_CLOSED",
       );
       check(
-        !c.s.holds.some((h) => h.userId === u.id && h.status === "Active"),
+        !c.s.holds.some((hold) => hold.userId === user.id && hold.status === "Active"),
         "ACTIVE_HOLD",
       );
-      check(!!input.seats !== !!input.gaQty, "SELECTION");
-      const available = allSeats(e);
-      let seats = input.seats || [];
-      if (input.gaQty) {
+      const quantity = input.gaQty;
+      const requested = input.seats;
+      check((quantity == null) !== (requested == null), "SELECTION");
+      const available = allSeats(event);
+      const occupied = new Set(
+        c.s.tickets.filter((ticket) => ticket.eventId === event.id && !ticket.refunded)
+          .map((ticket) => seatIdentity(ticket.place)),
+      );
+      for (const hold of c.s.holds) {
+        if (hold.eventId !== event.id || hold.status !== "Active") continue;
+        for (const place of hold.seats) occupied.add(seatIdentity(place));
+      }
+
+      let seats: Seat[];
+      if (quantity != null) {
         check(
-          e.kind === "ga" &&
-            Number.isInteger(input.gaQty.qty) &&
-            input.gaQty.qty > 0,
+          event.kind === "ga" && recordInput(quantity) &&
+            nonemptyText(quantity.groupId, 128) &&
+            Number.isSafeInteger(quantity.qty) && quantity.qty > 0,
           "QUANTITY",
         );
-        seats = available
-          .filter(
-            (s) =>
-              s.groupId === input.gaQty!.groupId &&
-              !c.s.tickets.some(
-                (t) =>
-                  t.eventId === e.id && !t.refunded && sameSeat(t.place, s),
-              ) &&
-              !c.s.holds.some(
-                (h) =>
-                  h.eventId === e.id &&
-                  h.status === "Active" &&
-                  h.seats.some((p) => sameSeat(p, s)),
-              ),
-          )
-          .slice(0, input.gaQty.qty);
-        check(seats.length === input.gaQty.qty, "CAPACITY");
-      } else check(e.kind === "seated", "SELECTION");
-      check(
-        seats.length > 0 &&
-          new Set(seats.map((s) => JSON.stringify(s))).size === seats.length,
-        "SELECTION",
-      );
-      for (const s of seats) {
-        check(
-          available.some((p) => sameSeat(p, s)),
-          "SEAT",
-        );
-        check(
-          !c.s.tickets.some(
-            (t) => t.eventId === e.id && !t.refunded && sameSeat(t.place, s),
-          ) &&
-            !c.s.holds.some(
-              (h) =>
-                h.eventId === e.id &&
-                h.status === "Active" &&
-                h.seats.some((p) => sameSeat(p, s)),
-            ),
-          "SEAT_TAKEN",
-          "Տեղն արդեն զբաղված է",
-        );
+        seats = available.filter(
+          (seat) => seat.groupId === quantity.groupId && !occupied.has(seatIdentity(seat)),
+        ).slice(0, quantity.qty);
+        check(seats.length === quantity.qty, "CAPACITY");
+      } else {
+        check(event.kind === "seated" && Array.isArray(requested) && requested.length > 0, "SELECTION");
+        check(requested.length <= event.limit, "LIMIT");
+        const places = new Map(available.map((place) => [seatIdentity(place), place]));
+        seats = requested.map((seat) => {
+          check(
+            recordInput(seat) && nonemptyText(seat.groupId, 128) &&
+              Number.isSafeInteger(seat.row) && Number.isSafeInteger(seat.seat) &&
+              seat.unit === undefined,
+            "SEAT",
+          );
+          const key = seatIdentity(seat);
+          const place = places.get(key);
+          check(place, "SEAT");
+          check(!occupied.has(key), "SEAT_TAKEN", "Տեղն արդեն զբաղված է");
+          places.delete(key);
+          return place;
+        });
       }
-      assertLimit(c, u.id, e.id, seats.length);
-      const h: Hold = {
+
+      assertLimit(c, user.id, event.id, seats.length);
+      const hold: Hold = {
         id: id(),
-        userId: u.id,
-        eventId: e.id,
+        userId: user.id,
+        eventId: event.id,
         seats,
         expiresAt: c.now() + 600000,
         status: "Active",
       };
-      c.s.holds.push(h);
-      return h;
+      c.s.holds.push(hold);
+      return hold;
     },
+
     getHold: (key: string) => ownHold(c, key),
     releaseHold: (key: string) => {
       const h = ownHold(c, key);

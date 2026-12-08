@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui";
+import SystemPage from "./SystemPage";
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import type { Role } from "@/store/types";
@@ -25,7 +26,15 @@ export default function RequireRole({
     (user as typeof user & { needsOnboarding?: boolean }).needsOnboarding &&
     location.pathname !== "/onboarding"
   )
-    return <Navigate to="/onboarding" replace />;
-  if (role && !user.roles.includes(role)) return <h1>Մուտքն արգելված է</h1>;
+    return (
+      <Navigate to="/onboarding" state={{ from: location.pathname }} replace />
+    );
+  if (role && !user.roles.includes(role))
+    return (
+      <SystemPage
+        status={403}
+        applicantId={role === "organizer" ? user.id : undefined}
+      />
+    );
   return children;
 }

@@ -13,7 +13,7 @@ import {
   PageHeader,
   useToast,
 } from "@/components/ui";
-import { AdminNav, QueryState, message, roleNames } from "./shared";
+import { QueryState, message, roleNames } from "./shared";
 const editable = ["organizer", "controller", "admin"] as const;
 const consequences: Record<string, string> = {
   controller:
@@ -21,7 +21,7 @@ const consequences: Record<string, string> = {
   organizer:
     "Չավարտված միջոցառումները կթաքցվեն կատալոգից, իսկ ակտիվ ամրագրումները կազատվեն։",
   admin:
-    "Օգտատերը կկորցնի եկամուտների, KYC հայտերի և դերերի կառավարման հասանելիությունը։",
+    "Օգտատերը կկորցնի եկամուտների, կազմակերպիչների հայտերի և դերերի կառավարման հասանելիությունը։",
 };
 function UserRow({
   user: u,
@@ -128,7 +128,7 @@ function UserRow({
         open={grantAdmin}
         onClose={() => setGrantAdmin(false)}
         title="Նշանակե՞լ ադմինիստրատոր"
-        consequences={`${u.name} (${u.email || u.wallets[0]?.address}) օգտատերը կստանա օգտատերերի դերերի, KYC հայտերի և հարթակի եկամուտների կառավարման հասանելիություն։`}
+        consequences={`${u.name} (${u.email || u.wallets[0]?.address}) օգտատերը կստանա օգտատերերի դերերի, կազմակերպիչների հայտերի և հարթակի եկամուտների կառավարման հասանելիություն։`}
         confirmLabel="Դարձնել ադմինիստրատոր"
         confirmDelay={5}
         danger={false}
@@ -164,12 +164,11 @@ export default function UsersPage() {
       .includes(q),
   );
   return (
-    <div className="r08">
+    <div className="r08 r08-users">
       <PageHeader
         title="Օգտատերեր"
         description="Հաշիվներ և հասանելիության իրավունքներ"
       />
-      <AdminNav />
       <div className="r08-toolbar">
         <Field label="Որոնել օգտատեր">
           <Input

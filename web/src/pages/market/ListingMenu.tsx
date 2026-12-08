@@ -1,3 +1,4 @@
+import { eventSeatRow } from "@/components/eventSeatRow";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Button, Dialog, Price } from "@/components/ui";
@@ -95,7 +96,7 @@ export default function ListingMenu({
         ref={trigger}
         type="button"
         className="resale-identity resale-ticket-trigger"
-        aria-label={`${event.title} · ${seatLabel(listing.place, group?.name ?? listing.place.groupId)} · Տոմսի ընտրանքներ`}
+        aria-label={`${event.title} · ${seatLabel(listing.place, group?.name ?? listing.place.groupId, event.id)} · Տոմսի ընտրանքներ`}
         aria-haspopup="menu"
         aria-expanded={expanded}
         aria-controls={id}
@@ -126,7 +127,7 @@ export default function ListingMenu({
           </svg>
         </span>
         <span>
-          {seatLabel(listing.place, group?.name ?? listing.place.groupId)}
+          {seatLabel(listing.place, group?.name ?? listing.place.groupId, event.id)}
         </span>
         <span className="resale-meta">
           {date}, {time} · {event.venue}
@@ -139,7 +140,7 @@ export default function ListingMenu({
         {...{ popover: "auto" }}
         role="menu"
         aria-label="Տոմսի ընտրանքներ"
-        className="resale-ticket-menu"
+        className="resale-ticket-menu studio-listing-popover"
         style={position}
         onKeyDown={(event) => {
           const items = [
@@ -190,7 +191,7 @@ export default function ListingMenu({
           <small>Գնել նոր տոմս անմիջապես կազմակերպչից</small>
         </Link>
       </div>
-      <Dialog open={details} onClose={closeDetails} title="Վերավաճառվող տոմս">
+      <Dialog open={details} onClose={closeDetails} title="Վերավաճառվող տոմս" className="studio-listing-dialog">
         <div className="resale-ticket-details">
           <p className="resale-ticket-event">{event.title}</p>
           <div className="resale-ticket-price">
@@ -203,7 +204,7 @@ export default function ListingMenu({
             {listing.place.row !== undefined && (
               <>
                 <dt>Շարք</dt>
-                <dd>{listing.place.row}</dd>
+                <dd>{eventSeatRow(event.id, listing.place.row)}</dd>
               </>
             )}
             {listing.place.seat !== undefined ? (
@@ -228,7 +229,7 @@ export default function ListingMenu({
               {event.venue}, {event.city}
             </dd>
             <dt>Կարգավիճակ</dt>
-            <dd>
+            <dd className={listing.held ? undefined : "studio-listing-available"}>
               {listing.held ? "Ամրագրված է մասնակցի կողմից" : "Վաճառքում է"}
             </dd>
           </dl>

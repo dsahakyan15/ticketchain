@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
@@ -9,11 +9,13 @@ import {
   Button,
   PageHeader,
   Price,
-  StickyActionBar,
+
   useToast,
 } from "@/components/ui";
 import { StoreError } from "@/store/types";
 import SeatMap from "@/components/SeatMap";
+import EventArtwork from "@/components/EventArtwork";
+import "./studio-booking.css";
 import {
   PageLoading,
   date,
@@ -49,6 +51,13 @@ function EventContent({ id }: { id: string }) {
       tickets,
     };
   }, [id, user?.id, Math.floor(now / 5_000)]);
+  const [choosingSeats, setChoosingSeats] = useState(Boolean(location.state?.holdExpired));
+  const eventLoaded = Boolean(query.data);
+  const selectionHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (choosingSeats) selectionHeading.current?.focus();
+  }, [choosingSeats, eventLoaded]);
+
   const [selected, setSelected] = useState<Seat[]>([]);
   const [groupId, setGroupId] = useState("");
   const [qty, setQty] = useState(1);
@@ -94,12 +103,12 @@ function EventContent({ id }: { id: string }) {
   const notice = saleNotice(e, now, !available.length);
   async function buy() {
     if (!user) {
-      navigate("/login", { state: { from: { pathname: `/events/${id}` } } });
+      navigate("/login", { state: { from: `/events/${id}` } });
       return;
     }
     if (user.needsOnboarding) {
       navigate("/onboarding", {
-        state: { from: { pathname: `/events/${id}` } },
+        state: { from: `/events/${id}` },
       });
       return;
     }
@@ -123,7 +132,7 @@ function EventContent({ id }: { id: string }) {
     } catch (err) {
       if (err instanceof StoreError && err.code === "PROFILE_REQUIRED")
         navigate("/onboarding", {
-          state: { from: { pathname: `/events/${id}` } },
+          state: { from: `/events/${id}` },
         });
       setError(err as Error);
       toast({ message: (err as Error).message, tone: "negative" });
@@ -131,50 +140,101 @@ function EventContent({ id }: { id: string }) {
       query.refresh();
     }
   }
-  return (
-    <div className="r03-event-page">
-      <Link className="back" to="/">
-        ← Կատալոգ
-      </Link>
-      {location.state?.holdExpired && (
-        <p role="status">Ամրագրման ժամկետը լրացել է։ Ընտրեք նոր տեղը։</p>
+  const showMap = e.kind === "seated" && choosingSeats && open && available.length > 0;
+  const prices = (
+    <section className="studio-event-prices">
+      <h2>Գներ</h2>
+      <ul>
+        {e.groups.map((g) => (
+          <li key={g.id}>
+            <span>{g.name}</span>
+            <Price amount={g.price} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  const summary = (
+    <section className="studio-seat-summary">
+      <h2>Ձեր տոմսերը</h2>
+      {showMap && <EventArtwork event={e} className="studio-summary-art" />}
+      {showMap && <strong className="studio-summary-title">{e.title}</strong>}
+      {e.kind === "ga" ? (
+        <div className="studio-quantity">
+          <span>{quantity} տոմս</span>
+          <div className="qty">
+            <Button
+              variant="secondary"
+              aria-label="Պակասեցնել"
+              disabled={!open || quantity <= 1 || busy}
+              onClick={() => setQty(Math.max(1, quantity - 1))}
+            >
+              −
+            </Button>
+            <span>{quantity}</span>
+            <Button
+              variant="secondary"
+              aria-label="Ավելացնել"
+              disabled={!open || quantity >= Math.min(limit, capacity) || busy}
+              onClick={() => setQty(quantity + 1)}
+            >
+              +
+            </Button>
+          </div>
+        </div>
+      ) : chosen.length ? (
+        <ul className="studio-seat-selection">
+          {chosen.map((s) => <li key={seatKey(s)}>{place(e, s)}</li>)}
+        </ul>
+      ) : (
+        <p className="muted">Ընտրեք ազատ տեղը։</p>
       )}
-      <PageHeader
-        title={e.title}
-        description={`${date(e.startsAt)} · ${e.venue}, ${e.city}`}
-      />
-      <p className="muted r03-organizer">Կազմակերպիչ՝ {organizer}</p>
-      {notice && (
-        <section className="r03-sale-status" role="status" aria-live="polite">
-          <strong>{notice.title}</strong>
-          <p>{notice.description}</p>
-          {open && !available.length ? (
-            <Link to="/market">Ստուգել երկրորդային շուկան →</Link>
-          ) : (
-            <Link to="/">Դիտել միջոցառումները →</Link>
-          )}
-        </section>
+      {chosen.length > 0 && <PriceLines value={selectionPrice(e, chosen)} />}
+      <p className="faint">Կարող եք ընտրել ևս {Math.max(0, limit - chosen.length)} տեղ</p>
+      {held > 0 && (
+        <p role="status">
+          Դուք արդեն ունեք ամրագրում։ Ավարտեք կամ փակեք վճարումը։
+        </p>
+      )}
+      {error && <QueryError error={error} />}
+      {held === 0 && (
+        <Button
+          variant="primary"
+          loading={busy}
+          disabled={!chosen.length || !!query.error}
+          onClick={buy}
+        >
+          {user ? "Շարունակել" : "Մուտք գործել"}
+        </Button>
+      )}
+    </section>
+  );
+
+  return (
+    <div className="r03-event-page studio-event">
+      {location.state?.holdExpired && (
+        <p role="status" className="studio-event-alert">
+          Ամրագրման ժամկետը լրացել է։ Ընտրեք նոր տեղը։
+        </p>
       )}
       {query.error && <QueryError error={query.error} retry={query.refresh} />}
-      <div className="event-layout">
-        <section className="panel">
-          <header>
-            <h2>
-              {!open
-                ? "Տոմսերի վաճառքը փակ է"
-                : e.kind === "seated"
-                  ? "Ընտրեք տեղերը սխեմայից"
-                  : "Ընտրեք կատեգորիան"}
-            </h2>
-            <span className="meta">{available.length} ազատ</span>
-          </header>
-          {e.kind === "seated" ? (
+      {showMap ? (
+        <div className="studio-seat-layout">
+          <section>
+            <Button variant="ghost" className="studio-back" onClick={() => setChoosingSeats(false)}>
+              ← Միջոցառման մասին
+            </Button>
+            <h1 ref={selectionHeading} tabIndex={-1}>Ընտրեք տեղերը սխեմայից</h1>
+            <p className="studio-event-meta">
+              <span><strong>{e.title}</strong> · {e.venue}</span>
+              <time dateTime={new Date(e.startsAt).toISOString()}>{date(e.startsAt)}</time>
+            </p>
             <SeatMap
               event={e}
               seats={seats}
               selected={validSelection}
               limit={limit}
-              disabled={!open || busy}
+              disabled={busy}
               onToggle={(s) =>
                 setSelected(
                   validSelection.some((a) => seatKey(a) === seatKey(s))
@@ -183,118 +243,71 @@ function EventContent({ id }: { id: string }) {
                 )
               }
             />
-          ) : (
-            <div className="cat-pick">
-              {e.groups.map((g) => (
-                <Button
-                  key={g.id}
-                  aria-pressed={group.id === g.id}
-                  disabled={
-                    !open || busy || !available.some((s) => s.groupId === g.id)
-                  }
-                  onClick={() => {
-                    setGroupId(g.id);
-                    setQty(1);
-                  }}
-                >
-                  <span>
-                    <b>{g.name}</b>
-                    <br />
-                    {available.filter((s) => s.groupId === g.id).length} ազատ
-                  </span>
-                  <Price amount={g.price} />
-                </Button>
-              ))}
-            </div>
-          )}
-        </section>
-        <div className="panel-stack">
-          <section className="panel">
-            <header>
-              <h2>Ձեր տոմսերը</h2>
-            </header>
-            {e.kind === "ga" && (
-              <div className="qty">
-                <Button
-                  variant="secondary"
-                  aria-label="Պակասեցնել"
-                  disabled={!open || quantity <= 1 || busy}
-                  onClick={() => setQty(Math.max(1, quantity - 1))}
-                >
-                  −
-                </Button>
-                <span>{quantity}</span>
-                <Button
-                  variant="secondary"
-                  aria-label="Ավելացնել"
-                  disabled={
-                    !open || quantity >= Math.min(limit, capacity) || busy
-                  }
-                  onClick={() => setQty(quantity + 1)}
-                >
-                  +
-                </Button>
-              </div>
-            )}
-            {e.kind === "seated" &&
-              chosen.map((s) => <p key={seatKey(s)}>{place(e, s)}</p>)}
-            {chosen.length ? (
-              <PriceLines value={selectionPrice(e, chosen)} />
-            ) : (
-              <p className="muted">
-                {notice ? notice.title : "Ընտրեք ազատ տեղը։"}
-              </p>
-            )}
-            <p className="faint">
-              Տոմսերի լիմիտ՝ {e.limit} · Կարող եք ընտրել ևս {limit}
-            </p>
-            {held > 0 && (
-              <p role="status">
-                Դուք արդեն ունեք ամրագրում։ Ավարտեք կամ փակեք վճարումը։
-              </p>
-            )}
-            {error && <QueryError error={error} />}
           </section>
-          <section className="panel zone-list">
-            <header>
-              <h2>Գներ</h2>
-            </header>
-            <div className="rows">
-              {e.groups.map((g) => (
-                <div className="row" key={g.id}>
-                  <span>{g.name}</span>
-                  <Price amount={g.price} />
-                </div>
-              ))}
-            </div>
-          </section>
-          <section className="panel">
-            <header>
-              <h2>Միջոցառման մասին</h2>
-            </header>
-            <p style={{ whiteSpace: "pre-wrap" }}>{e.description}</p>
-          </section>
+          {summary}
         </div>
-      </div>
-      {open && available.length > 0 && (
-        <StickyActionBar>
-          <div className="r03-action-summary" aria-live="polite">
-            <span>
-              {chosen.length ? `${chosen.length} տեղ` : "Ընտրեք ազատ տեղը"}
-            </span>
-            <strong>
-              <Price amount={selectionPrice(e, chosen).final} />
-            </strong>
+      ) : (
+        <div className="studio-event-layout">
+          <div className="studio-event-poster">
+            <EventArtwork event={e} eager variant="poster" />
           </div>
-          <Button
-            variant="primary"
-            loading={busy}
-            disabled={!chosen.length || !!query.error || held > 0}
-            onClick={buy}
-          >
-            {user ? "Շարունակել" : "Մուտք գործել"}
-          </Button>
-        </StickyActionBar>
+          <div className="studio-event-copy">
+            <Link className="studio-back" to="/">← Միջոցառումներ</Link>
+            <PageHeader title={e.title} />
+            <div className="studio-event-meta">
+              <time dateTime={new Date(e.startsAt).toISOString()}>{date(e.startsAt)}</time>
+              <span>{e.venue} · {e.city}</span>
+            </div>
+            {notice && (
+              <section className="r03-sale-status" role="status" aria-live="polite">
+                <strong>{notice.title}</strong>
+                <p>{notice.description}</p>
+                {open && !available.length ? (
+                  <Link className="btn primary" to={"/market?event=" + encodeURIComponent(e.id)}>
+                    Ստուգել երկրորդային շուկան
+                  </Link>
+                ) : (
+                  <Link to="/">Դիտել միջոցառումները →</Link>
+                )}
+              </section>
+            )}
+            {!notice && e.kind === "ga" && (
+              <section className="studio-event-choices">
+                <h2>Ընտրեք կատեգորիան</h2>
+                <div className="cat-pick">
+                  {e.groups.map((g) => {
+                    const free = available.filter((s) => s.groupId === g.id).length;
+                    return (
+                      <Button
+                        key={g.id}
+                        aria-pressed={group.id === g.id}
+                        disabled={busy || !free}
+                        onClick={() => { setGroupId(g.id); setQty(1); }}
+                      >
+                        <span>{g.name}<small>{free} ազատ</small></span>
+                        <Price amount={g.price} />
+                      </Button>
+                    );
+                  })}
+                </div>
+                {summary}
+              </section>
+            )}
+            <section className="studio-event-about">
+              <h2>Միջոցառման մասին</h2>
+              <p>{e.description}</p>
+            </section>
+            {!notice && e.kind === "seated" && (
+              <>
+                {prices}
+                <Button variant="primary" onClick={() => setChoosingSeats(true)}>
+                  Ընտրել տեղը
+                </Button>
+              </>
+            )}
+            <p className="studio-event-organizer muted">Կազմակերպիչ՝ {organizer}</p>
+          </div>
+        </div>
       )}
     </div>
   );

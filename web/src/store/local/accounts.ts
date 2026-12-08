@@ -15,6 +15,7 @@ export function accounts(c: Context) {
     check(!u.service, "SERVICE_ACCOUNT", "Ծառայողական հաշիվ մուտքն արգելված է");
     c.s.sessionId = u.id;
     if (
+      (!c.requireEmailVerification || u.emailVerified) &&
       c.adminEmails.includes(u.email.toLowerCase()) &&
       !u.roles.includes("admin")
     )
@@ -37,7 +38,7 @@ export function accounts(c: Context) {
       pendingPayout: 0,
     };
     c.s.users.push(u);
-    return login(u);
+    return u;
   };
   return {
     getSession: () => {
@@ -60,23 +61,36 @@ export function accounts(c: Context) {
         })),
       };
     },
-    signInWithGoogle: (p: Profile) => {
+    signInWithGoogle: (p: Profile, googleSubject?: string) => {
+      check(!c.requireEmailVerification || googleSubject, "IDENTITY_PROOF");
       p = validateProfile(p);
-      return login(
-        c.s.users.find(
-          (u) => u.email.toLowerCase() === p.email.toLowerCase(),
-        ) || newUser(p),
-      );
+      if (googleSubject) {
+        const linked = c.s.users.find((user) => user.googleSubject === googleSubject);
+        if (linked) return login(linked);
+      }
+      const existing = c.s.users.find((user) => user.email.toLowerCase() === p.email);
+      if (googleSubject) {
+        check(!existing?.demo && !existing?.service, "FORBIDDEN");
+        check(!existing?.googleSubject, "IDENTITY_PROOF");
+      }
+      const user = existing || newUser(p);
+      if (googleSubject) {
+        user.googleSubject = googleSubject;
+        user.emailVerified = true;
+      }
+      return login(user);
     },
-    signInWithWallet: (address: string, name: string) => {
+    signInWithWallet: (address: string, name: string, verified = false) => {
+      check(!c.requireEmailVerification || verified, "IDENTITY_PROOF");
       check(address.length >= 32, "WALLET");
-      const u =
-        c.s.users.find((u) => u.wallets.some((w) => w.address === address)) ||
-        newUser({ email: "", name: "" }, address, name);
-      u.activeWallet = address;
-      return login(u);
+      const existing = c.s.users.find((u) => u.wallets.some((w) => w.address === address));
+      if (verified) check(!existing?.demo && !existing?.service, "FORBIDDEN");
+      const user = existing || newUser({ email: "", name: "" }, address, name);
+      user.activeWallet = address;
+      return login(user);
     },
-    linkWallet: (address: string, name: string) => {
+    linkWallet: (address: string, name: string, verified = false) => {
+      check(!c.requireEmailVerification || verified, "IDENTITY_PROOF");
       const u = me(c);
       check(address.length >= 32, "WALLET");
       check(
@@ -116,7 +130,8 @@ export function accounts(c: Context) {
       u.activeWallet = address;
       return userView(c, u);
     },
-    completeProfile: (profile: Profile) => {
+    completeProfile: (profile: Profile, verified = false) => {
+      check(!c.requireEmailVerification || verified, "IDENTITY_PROOF");
       const u = me(c),
         p = validateProfile(profile);
       check(
@@ -126,6 +141,8 @@ export function accounts(c: Context) {
         "EMAIL_IN_USE",
         "Այս էլ․ հասցեն արդեն օգտագործվում է այլ հաշվում",
       );
+      const emailChanged = u.email.toLowerCase() !== p.email;
+      if (verified || emailChanged) u.emailVerified = verified;
       Object.assign(u, p);
       return login(u);
     },

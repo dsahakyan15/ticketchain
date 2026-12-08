@@ -1,0 +1,187 @@
+.resale-market.studio-market {
+  max-width: 1392px;
+  margin-inline: auto;
+  gap: 22px;
+}
+.studio-market > .ui-page-header {
+  margin-bottom: 0;
+}
+.studio-market > .ui-page-header h1,
+.studio-souvenirs > .ui-page-header h1 {
+  font-size: clamp(32px, 4.2vw, 60px);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1.2;
+}
+.studio-market .resale-filters {
+  justify-content: flex-start;
+  align-items: end;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--rule);
+}
+.studio-market .resale-filters > :first-child {
+  flex: 0 1 460px;
+}
+.studio-market .resale-list.ui-list {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+}
+.studio-market .resale-list .resale-row {
+  gap: clamp(12px, 2.5vw, 34px);
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-bottom-color: var(--rule);
+  background: transparent;
+  min-width: 0;
+}
+.studio-market .resale-list .is-selected {
+  background: var(--active);
+  border: 1px solid var(--control);
+  border-radius: 8px;
+}
+.studio-market .resale-row > div:first-child {
+  display: grid;
+  grid-template-columns: minmax(120px, 28%) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(14px, 2.5vw, 28px);
+  min-width: 0;
+}
+.studio-market .resale-artwork {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.1;
+  border-radius: 7px;
+}
+.studio-market .resale-ticket-heading strong {
+  font-size: clamp(20px, 2.25vw, 30px);
+  line-height: 1.2;
+}
+.studio-market .resale-identity .resale-meta,
+.studio-market .resale-identity > span:nth-child(2) {
+  font-size: clamp(13px, 1.25vw, 17px);
+}
+.studio-market .resale-trailing {
+  border-left: 1px solid var(--rule);
+  padding-left: 22px;
+}
+.studio-market .resale-trailing .ui-button {
+  min-width: 132px;
+  border: 1px solid var(--primary);
+  color: var(--primary);
+  border-radius: 8px;
+}
+.studio-market .resale-trailing .ui-button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.studio-market .resale-price .ui-price {
+  font-size: clamp(20px, 2.8vw, 36px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.studio-market .ui-sticky-action {
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+}
+.studio-market .ui-sticky-action .ui-price {
+  font-size: clamp(22px, 3vw, 38px);
+  font-weight: 700;
+}
+.studio-listing-popover.resale-ticket-menu {
+  width: 440px;
+  border-radius: 8px;
+}
+.studio-listing-popover.resale-ticket-menu > :is(button, a) {
+  border-radius: 5px;
+}
+.studio-listing-popover.resale-ticket-menu > :is(button, a) > span {
+  font-weight: 650;
+}
+.studio-listing-dialog.ui-dialog,
+.studio-resale-dialog.ui-dialog,
+.studio-payment-dialog.ui-dialog {
+  width: min(680px, calc(100% - 32px));
+  padding: clamp(18px, 3vw, 36px);
+  border-radius: 10px;
+}
+.studio-listing-dialog.ui-dialog > header,
+.studio-resale-dialog.ui-dialog > header,
+.studio-payment-dialog.ui-dialog > header {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+}
+.studio-listing-dialog.ui-dialog > header h2,
+.studio-resale-dialog.ui-dialog > header h2,
+.studio-payment-dialog.ui-dialog > header h2 {
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1.2;
+  font-weight: 700;
+}
+.studio-listing-dialog .resale-ticket-details dl {
+  gap: 0 14px;
+}
+.studio-listing-dialog .resale-ticket-details :is(dt, dd) {
+  border-bottom: 1px solid var(--rule);
+  padding-block: 6px;
+}
+.studio-listing-dialog .resale-ticket-event {
+  font-size: clamp(23px, 3vw, 36px);
+  font-weight: 700;
+}
+.studio-listing-available {
+  color: var(--primary);
+  font-weight: 650;
+}
+.studio-resale-event {
+  display: grid;
+  gap: 5px;
+}
+.studio-resale-event strong {
+  font-size: clamp(23px, 3vw, 34px);
+}
+.studio-resale-event p {
+  color: var(--muted);
+}
+.studio-resale-dialog .resale-outcome {
+  background: transparent;
+  border-top: 1px solid var(--rule);
+  border-radius: 0;
+}
+.studio-resale-dialog .resale-outcome strong {
+  font-size: clamp(20px, 2.4vw, 28px);
+}
+.studio-resale-dialog .resale-checkout > [role="timer"] {
+  padding-top: 15px;
+  border-top: 1px solid var(--rule);
+  font-weight: 650;
+  color: var(--primary);
+}
+.studio-payment-dialog .payment-actions {
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+.studio-payment-dialog .payment-actions > .ui-button {
+  flex: 1 1 150px;
+  border-radius: 8px;
+}
+@media (max-width: 680px) {
+  .studio-market .resale-list .resale-row {
+    display: grid;
+    align-items: start;
+    gap: 12px;
+    padding: 12px;
+  }
+  .studio-market .resale-row > div:first-child {
+    grid-template-columns: minmax(72px, 30%) minmax(0, 1fr);
+  }
+  .studio-market .resale-list .ui-list-trailing,
+  .studio-market .resale-trailing {
+    width: 100%;
+  }
+  .studio-market .resale-trailing {
+    border: 0;
+    padding: 0;
+  }
+}

@@ -1,114 +1,61 @@
-﻿import { useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useEffect, useRef } from "react";
-import { useSession } from "@/store/react";
-import type { User, Wallet } from "@/store/types";
-import { usdcToAmd } from "@/domain";
-import { IconButton, Input, Price } from "@/components/ui";
+import { NavLink, useLocation } from "react-router-dom";
+import Brand from "@/components/Brand";
 import UserMenu from "./UserMenu";
-/** R01a compatibility: tolerate an address, a wallet object, or no active wallet. */
-export function activeWallet(user: User): Wallet | undefined {
-  const active = (user as unknown as { activeWallet?: string | Wallet })
-    .activeWallet;
-  const address = typeof active === "string" ? active : active?.address;
+import type { User } from "@/store/types";
+
+export function activeWallet(user: User) {
+  const active = user.activeWallet as string | { address: string } | undefined;
   return (
-    user.wallets.find((wallet) => wallet.address === address) ?? user.wallets[0]
+    user.wallets.find(
+      (w) =>
+        w.address === (typeof active === "string" ? active : active?.address),
+    ) ?? user.wallets[0]
   );
 }
-export default function Topbar({
-  toggle,
-  menuOpen,
-}: {
-  toggle: () => void;
-  menuOpen: boolean;
-}) {
-  const { data: user } = useSession(),
-    navigate = useNavigate(),
-    location = useLocation();
-  const [searchOpen, setSearchOpen] = useState(false);
-  const search = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (searchOpen) search.current?.focus();
-  }, [searchOpen]);
-  const wallet = user && activeWallet(user);
+const audience = [
+  ["/#all-events", "Միջոցառումներ"],
+  ["/market", "Վերավաճառք"],
+  ["/tickets", "Իմ տոմսերը"],
+];
+const organizer = [
+  ["/organizer", "Իմ միջոցառումները"],
+  ["/organizer/events/new", "Նոր միջոցառում"],
+  ["/#all-events", "Աֆիշա"],
+];
+const administration = [
+  ["/admin", "Եկամուտներ"],
+  ["/admin/kyc", "Հայտեր"],
+  ["/admin/users", "Օգտատերեր"],
+];
+export default function Topbar() {
+  const { pathname } = useLocation();
+  const links = pathname.startsWith("/admin")
+    ? administration
+    : pathname.startsWith("/organizer")
+      ? organizer
+      : pathname === "/gate"
+        ? [
+            ["/gate", "Մուտքի ստուգում"],
+            ["/#all-events", "Միջոցառումներ"],
+          ]
+        : audience;
   return (
-    <header className="topbar">
-      <IconButton
-        className="menu-toggle"
-        aria-label="Մենյու"
-        aria-expanded={menuOpen}
-        aria-controls="shell-navigation"
-        onClick={toggle}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          aria-hidden="true"
-        >
-          <path d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
-      </IconButton>
-      <IconButton
-        className="mobile-search-toggle"
-        aria-label="Որոնում"
-        aria-expanded={searchOpen}
-        aria-controls="shell-search"
-        onClick={() => setSearchOpen(!searchOpen)}
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          aria-hidden="true"
-        >
-          <circle cx="10" cy="10" r="6" />
-          <path d="m15 15 5 5" />
-        </svg>
-      </IconButton>
-      <form
-        id="shell-search"
-        role="search"
-        onKeyDown={(event) => {
-          if (event.key === "Escape") {
-            setSearchOpen(false);
-            document
-              .querySelector<HTMLButtonElement>(".mobile-search-toggle")
-              ?.focus();
-          }
-        }}
-        className={"shell-search" + (searchOpen ? " is-open" : "")}
-        onSubmit={(event) => {
-          event.preventDefault();
-          const value = new FormData(event.currentTarget).get("q");
-          navigate("/?q=" + encodeURIComponent(String(value ?? "")));
-          setSearchOpen(false);
-        }}
-      >
-        <Input
-          ref={search}
-          key={location.search}
-          name="q"
-          type="search"
-          defaultValue={new URLSearchParams(location.search).get("q") ?? ""}
-          placeholder="Միջոցառում կամ վայր"
-          aria-label="Որոնել միջոցառում կամ վայր"
-        />
-      </form>
-      <span className="spacer" />
-      {user && wallet && !wallet.embedded && (
-        <Link
-          className="user-balance"
-          to="/profile#top-up"
-          aria-label={`Փորձնական մնացորդ՝ ${usdcToAmd(user.balance)} դրամ։ Համալրել հաշիվը`}
-        >
-          <Price amount={usdcToAmd(user.balance)} />
-          <span>Փորձնական հաշիվ</span>
-        </Link>
-      )}
-      <UserMenu />
+    <header className="studio-header">
+      <Brand />
+      <nav aria-label="Հիմնական նավիգացիա">
+        {links.map(([to, text]) => (
+          <NavLink
+            end={to === "/admin" || to === "/organizer"}
+            key={to}
+            to={to}
+          >
+            {text}
+          </NavLink>
+        ))}
+      </nav>
+      <div className="studio-account">
+        <UserMenu />
+      </div>
     </header>
   );
 }

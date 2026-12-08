@@ -11,11 +11,14 @@ import {
   ProgressBar,
   ResultMark,
   Skeleton,
-  StickyActionBar,
+
   useToast,
 } from "@/components/ui";
+import EventArtwork from "@/components/EventArtwork";
 import PaymentDialog from "@/components/payment/PaymentDialog";
+import "./studio-booking.css";
 import {
+  date,
   PageLoading,
   place,
   PriceLines,
@@ -37,6 +40,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
   const [applied, setApplied] = useState("");
   const [perk, setPerk] = useState(true);
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [releasing, setReleasing] = useState(false);
   const [tx, setTx] = useState<Tx>();
   const [error, setError] = useState<Error>();
   const lastNotified = useRef("");
@@ -159,119 +163,56 @@ function CheckoutContent({ holdId }: { holdId: string }) {
   const { hold, event } = data;
   const seconds = Math.max(0, Math.ceil((hold.expiresAt - now) / 1000));
   const closed = expired || hold.status === "Released";
+  const active = !tx && !closed && hold.status !== "Paid";
+  const eventMeta = (
+    <ul className="studio-booking-meta">
+      {hold.seats.map((s, i) => (
+        <li key={seatKey(s)}>
+          {place(event, s)}
+          {event.kind === "ga" ? ` · Տոմս ${i + 1}` : ""}
+        </li>
+      ))}
+      <li>{event.venue}</li>
+      <li><time dateTime={new Date(event.startsAt).toISOString()}>{date(event.startsAt)}</time></li>
+    </ul>
+  );
+  const timeLeft = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const visibleQuote = quoteReady && !quote.error ? quote.data : undefined;
+  const retryEvent = `/events/${event.id}`;
+
+  async function cancelHold() {
+    setReleasing(true);
+    setError(undefined);
+    try {
+      await store.releaseHold(holdId);
+      query.refresh();
+    } catch (err) {
+      setError(err as Error);
+    } finally {
+      setReleasing(false);
+    }
+  }
+
   return (
-    <div className="r03-checkout">
-      <Link className="back" to={`/events/${event.id}`}>
-        ← Վերադառնալ միջոցառմանը
-      </Link>
-      <PageHeader title="Վճարում" description={event.title} />
-      <section className="panel" style={{ maxWidth: 640 }}>
-        <header>
-          <h2>Ամրագրում</h2>
-          {!closed && !tx && (
-            <span role="timer" aria-label="Ամրագրման մնացած ժամանակը">
-              {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
-            </span>
-          )}
-        </header>
-        {!closed && !tx && (
-          <ProgressBar
-            value={seconds}
-            max={600}
-            warning={seconds <= 60}
-            label={`Ամրագրում՝ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}
-          />
-        )}
-        {hold.seats.map((s, i) => (
-          <p key={seatKey(s)}>
-            {place(event, s)}
-            {event.kind === "ga" ? ` · Տոմս ${i + 1}` : ""}
-          </p>
-        ))}
-        {query.error && (
-          <QueryError error={query.error} retry={query.refresh} />
-        )}
-        {error && <QueryError error={error} />}
-        {tx ? (
-          <div
-            key={tx.status}
-            className={`ui-crossfade state-box ${tx.status === "Success" ? "ok" : tx.status === "Fail" ? "bad" : ""}`}
-            role="status"
-          >
-            {tx.status !== "Pending" ? (
-              <ResultMark success={tx.status === "Success"} />
-            ) : (
-              <ProgressBar value={1} max={1} label="Վճարումն ընթացքում է" />
-            )}
-            <b>
-              {tx.status === "Pending"
-                ? "Վճարումն ընթացքում է"
-                : tx.status === "Success"
-                  ? "Վճարումը հաջողվել է"
-                  : "Վճարումը ձախողվել է"}
-            </b>
-            {tx.status === "Pending" && <p>Տոմսի գրանցումը ընթացքի մեջ է…</p>}
-            {tx.status === "Fail" && <p>{tx.error}</p>}
-            {tx.quote && <PriceLines value={tx.quote} />}
-            {tx.status === "Success" && (
-              <>
-                <p>
-                  Ձեր տոմսերը պատրաստ են։ Email հղումը հասանելի է «Նամակներ»
-                  բաժնում։
-                </p>
-                <Link
-                  className="btn primary"
-                  to={
-                    tx.ticketIds.length === 1
-                      ? `/tickets/${tx.ticketIds[0]}`
-                      : "/tickets"
-                  }
-                >
-                  Իմ տոմսերը
-                </Link>
-                <Link className="btn" to="/inbox">
-                  Նամակներ
-                </Link>
-              </>
-            )}
-            {tx.status === "Fail" && (
-              <Link className="btn" to={`/events/${event.id}`}>
-                Կրկին ընտրել տեղը
-              </Link>
-            )}
-          </div>
-        ) : closed ? (
-          <div role="status">
-            <p>
-              {expired
-                ? "Ամրագրման ժամկետը լրացել է։"
-                : "Ամրագրումն ազատված է։"}{" "}
-              Վերադարձեք միջոցառմանը՝ նոր տեղ ընտրելու համար։
-            </p>
-            <Link className="btn primary" to={`/events/${event.id}`}>
-              Վերադառնալ միջոցառմանը
-            </Link>
-          </div>
-        ) : hold.status === "Paid" ? (
-          <Link className="btn" to="/tickets">
-            Վճարված է · Իմ տոմսերը
-          </Link>
-        ) : (
-          <>
-            {data.souvenir && (
-              <label className="perk">
-                <input
-                  type="checkbox"
-                  checked={perk && !applied}
-                  disabled={paymentOpen}
-                  onChange={(e) => {
-                    setPerk(e.target.checked);
-                    setApplied("");
-                  }}
-                />
-                Հուշանվերի զեղչ
-              </label>
-            )}
+    <div className="r03-checkout studio-checkout">
+      {active ? (
+        <div className="studio-checkout-layout">
+          <section>
+            <Link className="studio-back" to={retryEvent}>← Վերադառնալ միջոցառմանը</Link>
+            <PageHeader title="Վճարում" />
+            <div className="studio-checkout-timer">
+              <ProgressBar
+                value={seconds}
+                max={600}
+                warning={seconds <= 60}
+                label={`Ամրագրում՝ ${timeLeft}`}
+              />
+              <strong role="timer" aria-label="Ամրագրման մնացած ժամանակը">{timeLeft}</strong>
+            </div>
+            <h2>Ամրագրում</h2>
+            {eventMeta}
+            {query.error && <QueryError error={query.error} retry={query.refresh} />}
+            {error && <QueryError error={error} />}
             <form
               className="promo"
               onSubmit={(e) => {
@@ -284,18 +225,19 @@ function CheckoutContent({ holdId }: { holdId: string }) {
                 aria-label="Պրոմոկոդ"
                 placeholder="Պրոմոկոդ"
                 value={promo}
-                disabled={paymentOpen}
+                disabled={paymentOpen || releasing}
                 onChange={(e) => setPromo(e.target.value)}
               />
-              <Button type="submit" disabled={paymentOpen || !promo.trim()}>
+              <Button type="submit" variant="secondary" disabled={paymentOpen || releasing || !promo.trim()}>
                 Կիրառել
               </Button>
             </form>
             {applied && (
-              <p>
-                Պրոմոկոդ՝ {applied}{" "}
+              <p className="studio-promo-applied">
+                <span>Պրոմոկոդ՝ {applied}</span>
                 <Button
-                  disabled={paymentOpen}
+                  variant="ghost"
+                  disabled={paymentOpen || releasing}
                   onClick={() => {
                     setApplied("");
                     setPromo("");
@@ -305,48 +247,102 @@ function CheckoutContent({ holdId }: { holdId: string }) {
                 </Button>
               </p>
             )}
-            <p className="faint">
-              Պրոմոկոդը և հուշանվերի զեղչը չեն գումարվում։
-            </p>
-            {quote.error ? (
-              <QueryError error={quote.error} retry={quote.refresh} />
-            ) : (
-              quote.data &&
-              quoteReady && (
-                <>
-                  <PriceLines value={quote.data} />
-                </>
-              )
+            {data.souvenir && (
+              <>
+                <label className="perk">
+                  <input
+                    type="checkbox"
+                    checked={perk && !applied}
+                    disabled={paymentOpen || releasing}
+                    onChange={(e) => {
+                      setPerk(e.target.checked);
+                      setApplied("");
+                    }}
+                  />
+                  Հուշանվերի զեղչ
+                </label>
+                <p className="faint">Պրոմոկոդը և հուշանվերի զեղչը չեն գումարվում։</p>
+              </>
             )}
-            <StickyActionBar>
-              <div className="r03-action-summary">
-                <span>{hold.seats.length} տեղ</span>
-                {quote.data && quoteReady && !quote.error ? (
-                  <strong>
-                    <Price amount={quote.data.final} />
-                  </strong>
+            {quote.error && <QueryError error={quote.error} retry={quote.refresh} />}
+            <Button variant="ghost" className="studio-cancel-hold" loading={releasing} disabled={paymentOpen} onClick={() => void cancelHold()}>
+              Չեղարկել ամրագրումը
+            </Button>
+          </section>
+          <aside className="studio-checkout-card">
+            <EventArtwork event={event} eager />
+            <h2>{event.title}</h2>
+            {user && <p className="studio-attendee">{user.name}</p>}
+            {visibleQuote ? <PriceLines value={visibleQuote} /> : !quote.error && <Skeleton width="100%" height={32} />}
+            <Button
+              variant="primary"
+              loading={paymentOpen}
+              disabled={!visibleQuote || !!query.error || !user || releasing}
+              onClick={() => setPaymentOpen(true)}
+            >
+              Վճարել
+            </Button>
+          </aside>
+        </div>
+      ) : (
+        <div className="studio-checkout-result" role="status">
+          {tx?.status === "Pending" ? (
+            <>
+              <h1>Վճարումն ընթացքի մեջ է</h1>
+              <ProgressBar value={1} max={1} label="Վճարումն ընթացքում է" />
+              <p>Տոմսի գրանցումը ընթացքի մեջ է…</p>
+            </>
+          ) : tx ? (
+            <>
+              <ResultMark success={tx.status === "Success"} />
+              <h1>{tx.status === "Success" ? "Վճարումը հաջողվել է" : "Վճարումը ձախողվել է"}</h1>
+              <p>{tx.status === "Success" ? "Ձեր տոմսերը պատրաստ են։" : tx.error}</p>
+            </>
+          ) : closed ? (
+            <>
+              <svg className="studio-hold-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+                {expired ? (
+                  <><circle cx="24" cy="24" r="19" /><path d="M24 12v13l8 5" /></>
                 ) : (
-                  <Skeleton width={100} height={24} />
+                  <path d="M29 39H6V29a6 6 0 0 0 0-12V7h36v10a6 6 0 0 0-4 10M25 35h17m-6-6 6 6-6 6" />
                 )}
-              </div>
-              <Button
-                variant="primary"
-                loading={paymentOpen}
-                disabled={
-                  !quote.data ||
-                  !quoteReady ||
-                  !!quote.error ||
-                  !!query.error ||
-                  closed
-                }
-                onClick={() => setPaymentOpen(true)}
-              >
-                Վճարել
-              </Button>
-            </StickyActionBar>
-          </>
-        )}
-      </section>
+              </svg>
+              <h1>{expired ? "Ամրագրման ժամկետը լրացել է" : "Ամրագրումն ազատված է"}</h1>
+              <p>Վերադարձեք միջոցառմանը՝ նոր տեղ ընտրելու համար։</p>
+            </>
+          ) : (
+            <>
+              <ResultMark success />
+              <h1>Վճարված է</h1>
+            </>
+          )}
+          <div className="studio-checkout-result-event">
+            <EventArtwork event={event} />
+            <div>
+              <h2>{event.title}</h2>
+              {eventMeta}
+              {user && tx?.status === "Success" && <p>{user.name}</p>}
+              {tx?.quote && <PriceLines value={tx.quote} />}
+            </div>
+          </div>
+          {query.error && <QueryError error={query.error} retry={query.refresh} />}
+          {error && <QueryError error={error} />}
+          {tx?.status === "Success" ? (
+            <div className="studio-result-actions">
+              <Link className="btn primary" to={tx.ticketIds.length === 1 ? `/tickets/${tx.ticketIds[0]}` : "/tickets"}>
+                Իմ տոմսերը
+              </Link>
+              <Link className="btn" to="/inbox">Նամակներ</Link>
+            </div>
+          ) : tx?.status === "Fail" || closed ? (
+            <Link className="btn primary" to={retryEvent} state={expired ? { holdExpired: true } : undefined}>
+              {tx?.status === "Fail" ? "Կրկին ընտրել տեղը" : "Վերադառնալ միջոցառմանը"}
+            </Link>
+          ) : !tx && hold.status === "Paid" && (
+            <Link className="btn primary" to="/tickets">Իմ տոմսերը</Link>
+          )}
+        </div>
+      )}
       {paymentOpen && user && quote.data && !closed && !tx && (
         <PaymentDialog
           userId={user.id}

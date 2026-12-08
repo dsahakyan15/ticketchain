@@ -1,8 +1,6 @@
-﻿import { NavLink } from "react-router-dom";
-import { Button, Badge, Skeleton } from "@/components/ui";
-import { store } from "@/store";
-import { useQuery } from "@/store/react";
+﻿import { Button, Skeleton } from "@/components/ui";
 import type { Role } from "@/store/types";
+import "../workspaces.css";
 import "./admin.css";
 export const money = (n: number) =>
   new Intl.NumberFormat("hy-AM", { maximumFractionDigits: 0 }).format(n) + " ֏";
@@ -12,25 +10,10 @@ export const roleNames: Record<Role, string> = {
   participant: "Մասնակից",
   organizer: "Կազմակերպիչ",
   controller: "Հսկիչ",
-  admin: "Platform Admin",
+  admin: "Ադմինիստրատոր",
 };
 export const message = (e: unknown) =>
   e instanceof Error ? e.message : "Գործողությունը չհաջողվեց";
-export function AdminNav() {
-  const { data } = useQuery(() => store.listKycApplications());
-  const count = data?.filter((k) => k.status === "pending").length;
-  return (
-    <nav className="r08-nav" aria-label="Հարթակի կառավարում">
-      <NavLink to="/admin" end>
-        Եկամուտներ
-      </NavLink>
-      <NavLink to="/admin/kyc">
-        KYC հայտեր {count ? <Badge tone="warning">{count}</Badge> : null}
-      </NavLink>
-      <NavLink to="/admin/users">Օգտատերեր</NavLink>
-    </nav>
-  );
-}
 export function QueryState({
   loading,
   error,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Event, Seat, SeatAvailability } from "@/store/types";
 import { Button, Price, Select } from "@/components/ui";
+import { eventSeatRow } from "./eventSeatRow";
 import "./SeatMap.css";
 const key = (s: Seat) => `${s.groupId}:${s.row}:${s.seat}`;
 const labels = {
@@ -39,7 +40,8 @@ export default function SeatMap({
   );
   const selectedKeys = new Set(selected.map(key));
   const columns = Math.max(1, ...event.groups.map((g) => g.seats || 0));
-  const pitch = Math.min(36, (width - 40) / columns) * zoom;
+  const maxPitch = event.id === "interstellar" ? 50 : 36;
+  const pitch = Math.min(maxPitch, (width - 40) / columns) * zoom;
   const canToggle = (s: SeatAvailability) =>
     !disabled &&
     s.status === "free" &&
@@ -118,7 +120,7 @@ export default function SeatMap({
             >
               {Array.from({ length: group.rows || 0 }, (_, i) => (
                 <option key={i} value={i + 1}>
-                  {i + 1}
+                  {eventSeatRow(event.id, i + 1)}
                 </option>
               ))}
             </Select>
@@ -148,7 +150,7 @@ export default function SeatMap({
         </div>
         {candidate && (
           <p role="status">
-            {group.name}, {row} շարք, {seat} տեղ ·{" "}
+            {group.name}, {eventSeatRow(event.id, row)} շարք, {seat} տեղ ·{" "}
             {
               labels[
                 selectedKeys.has(key(candidate)) ? "selected" : candidate.status
@@ -157,7 +159,7 @@ export default function SeatMap({
           </p>
         )}
       </details>
-      <div className="r03-stage">Բեմ</div>
+      <div className="r03-stage">{event.type === "Կինո" ? "Էկրան" : "Բեմ"}</div>
       <div
         ref={viewport}
         className="r03-map-viewport"
@@ -221,15 +223,21 @@ export default function SeatMap({
                   ազատ
                 </span>
               </header>
+              {event.id === "interstellar" && (
+                <div className="r03-seat-row studio-seat-columns" aria-hidden="true">
+                  <span className="r03-row-number" />
+                  {Array.from({ length: g.seats || 0 }, (_, i) => <span key={i}>{i + 1}</span>)}
+                </div>
+              )}
               {Array.from({ length: g.rows || 0 }, (_, r) => (
                 <div className="r03-seat-row" key={r}>
-                  <span className="r03-row-number">{r + 1}</span>
+                  <span className="r03-row-number">{eventSeatRow(event.id, r + 1)}</span>
                   {seats
                     .filter((s) => s.groupId === g.id && s.row === r + 1)
                     .map((s) => {
                       const chosen = selectedKeys.has(key(s)),
                         status = chosen ? "selected" : s.status;
-                      const label = `${g.name}, ${s.row} շարք, ${s.seat} տեղ · ${labels[status]}`;
+                      const label = `${g.name}, ${eventSeatRow(event.id, r + 1)} շարք, ${s.seat} տեղ · ${labels[status]}`;
                       return (
                         <Button
                           key={key(s)}

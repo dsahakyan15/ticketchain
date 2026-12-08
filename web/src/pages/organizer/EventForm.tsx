@@ -8,7 +8,6 @@ import {
   Input,
   Select,
   Price,
-  ProgressBar,
   StickyActionBar,
 } from "@/components/ui";
 import { dateTime, errorText } from "./shared";
@@ -43,14 +42,14 @@ const defaults = (): EventDraft => ({
   groups: [newGroup()],
 });
 const swatches = [
-  "#c6f24e",
-  "#b8336a",
-  "#247b50",
-  "#287ca3",
-  "#db8a32",
-  "#d05e66",
-  "#7b6b96",
-  "#587c74",
+  "#dfc18b",
+  "#a8c7b1",
+  "#8fbac7",
+  "#ca9d89",
+  "#d3b46f",
+  "#c9a4af",
+  "#d6cdeb",
+  "#a9bdb7",
 ];
 const stages = ["Հիմնական", "Տեղեր", "Վաճառք", "Նախադիտում"];
 export default function EventForm({
@@ -225,7 +224,6 @@ export default function EventForm({
               </span>
             ))}
           </div>
-          <ProgressBar label={stages[step]} value={step + 1} max={4} />
         </>
       )}
       {locked && (
@@ -447,6 +445,14 @@ export default function EventForm({
             <section className="org-preview">
               <h2>Մասնակցի նախադիտում</h2>
               <Card className="org-event">
+                {draft.title.trim().toLowerCase() === "interstellar" && (
+                  <img
+                    src="/images/studio/interstellar.jpg"
+                    width={920}
+                    height={260}
+                    alt=""
+                  />
+                )}
                 <h3>{draft.title}</h3>
                 <span>
                   {dateTime(draft.startsAt)} · {draft.city} · {draft.venue}

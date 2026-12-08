@@ -1,4 +1,6 @@
 ﻿import { useEffect, useState } from "react";
+import "../pages/workspaces.css";
+import "./ui-showcase.css";
 import {
   Badge,
   BottomSheet,
@@ -148,7 +150,7 @@ export default function UiShowcase() {
         </div>
       </section>
       <section aria-labelledby="time-title">
-        <h2 id="time-title">Մուտքի կոդը</h2>
+        <h2 id="time-title">Գործողությունների վիճակներ</h2>
         <div className="ui-demo-controls">
           <ProgressRing value={seconds} max={15} label="Մինչև կոդի թարմացումը">
             {seconds} վ

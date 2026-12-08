@@ -342,7 +342,7 @@ export function Dialog({
   );
 }
 export interface ConfirmDialogProps extends Omit<DialogProps, "children"> {
-  consequences: string;
+  consequences: ReactNode;
   confirmLabel: string;
   onConfirm: () => void | Promise<void>;
   danger?: boolean;
@@ -384,7 +384,7 @@ export function ConfirmDialog({
         if (!busy) props.onClose();
       }}
     >
-      <p>{consequences}</p>
+      {typeof consequences === "string" ? <p>{consequences}</p> : consequences}
       {remaining > 0 && (
         <div className="ui-confirm-countdown" role="status" aria-live="polite">
           <p>Հաստատումը հասանելի կլինի {remaining} վայրկյանից։</p>

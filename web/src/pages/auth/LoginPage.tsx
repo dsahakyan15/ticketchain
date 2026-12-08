@@ -4,6 +4,8 @@ import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { User } from "@/store/types";
 import { hasGoogleClientId, renderGoogleButton } from "@/auth/google";
+import { connectVerifiedWallet, requestGoogleChallenge, signInWithCredential } from "@/auth/sharedIdentity";
+import { isHosted } from "@/store/shared";
 import {
   clearDestination,
   destination,
@@ -22,16 +24,18 @@ import {
   EmptyState,
   useToast,
 } from "@/components/ui";
+import "../workspaces.css";
 import "./auth.css";
 const roles = {
   participant: "Մասնակից",
   organizer: "Կազմակերպիչ",
   controller: "Հսկիչ",
-  admin: "Platform Admin",
+  admin: "Ադմինիստրատոր",
 };
 export default function LoginPage() {
-  const accounts = useQuery(() => store.listDemoAccounts()),
-    { data: user } = useSession();
+  const [hosted, setHosted] = useState<boolean>();
+  const accounts = useQuery(() => hosted === false ? store.listDemoAccounts() : Promise.resolve([]), [hosted]);
+  const { data: user } = useSession();
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [demo, setDemo] = useState(false),
@@ -43,6 +47,14 @@ export default function LoginPage() {
   useEffect(() => {
     rememberDestination(location.state?.from);
   }, [location.state]);
+  useEffect(() => {
+    let active = true;
+    void isHosted().then(
+      (remote) => { if (active) setHosted(remote); },
+      () => { if (active) setError("Մուտքը հասանելի չէ։ Կրկին փորձեք։"); },
+    );
+    return () => { active = false; };
+  }, []);
   const done = (u: User) => {
     const to = destination(u, location.state?.from);
     toast({ message: "Մուտքը հաջողվեց։", tone: "positive" });
@@ -66,20 +78,30 @@ export default function LoginPage() {
     }
   };
   useEffect(() => {
-    if (modal === "google" && hasGoogleClientId && google.current)
-      void renderGoogleButton(
-        google.current,
-        (p) => {
-          void login(() => store.signInWithGoogle(p));
+    if (modal !== "google" || !hasGoogleClientId || !google.current || hosted === undefined) return;
+    const target = google.current;
+    let active = true;
+    void (async () => {
+      const challenge = hosted ? await requestGoogleChallenge() : undefined;
+      if (!active) return;
+      await renderGoogleButton(
+        target,
+        (credential) => {
+          if (active) void login(() => signInWithCredential(credential, challenge?.challengeId));
         },
-        (e) => setError(e.message),
-      ).catch((e) => setError(e.message));
-  }, [modal]);
+        (failure) => { if (active) setError(failure.message); },
+        challenge?.nonce,
+      );
+    })().catch((failure: Error) => {
+      if (active) setError(failure.message);
+    });
+    return () => { active = false; };
+  }, [hosted, modal]);
   return (
-    <div className="auth-page auth-narrow">
+    <div className="auth-page auth-narrow auth-access auth-login">
       <PageHeader title="Մուտք" description="Ձեր տոմսերը՝ մեկ տեղում։" />
       {user ? (
-        <div className="auth-form">
+        <div className="auth-form auth-session-actions">
           <Button variant="primary" onClick={() => done(user)}>
             Շարունակել
           </Button>
@@ -103,43 +125,43 @@ export default function LoginPage() {
         </div>
       ) : (
         <>
-          <div className="auth-form">
+          <div className="auth-form auth-providers">
             <Button
               variant="secondary"
-              disabled={busy}
+              disabled={busy || hosted === undefined || (hosted && !hasGoogleClientId)}
               onClick={() => {
                 setError("");
                 setModal("google");
               }}
             >
+              <span className="auth-provider-mark" aria-hidden="true">
+                G
+              </span>
               Մուտք Google-ով
             </Button>
             <Button
               variant="secondary"
-              disabled={busy}
+              disabled={busy || hosted === undefined}
               onClick={() => {
                 setError("");
                 setModal("wallet");
               }}
             >
+              <span
+                className="auth-provider-mark auth-wallet-mark"
+                aria-hidden="true"
+              />
               Միացնել դրամապանակ
             </Button>
           </div>
-          <hr // taste-skill-ignore: ticket explicitly requires a divider between providers and demo
-            style={{
-              width: "100%",
-              border: 0,
-              borderTop: "1px solid var(--border)",
-              margin: 0,
-            }}
-          />
-          <section>
+          {hosted === false && <section className="auth-demo">
             <Button
               variant="ghost"
               aria-expanded={demo}
               onClick={() => setDemo(!demo)}
             >
-              Դեմո մուտք {demo ? "−" : "+"}
+              Դեմո մուտք{" "}
+              <span className="auth-demo-chevron" aria-hidden="true" />
             </Button>
             {demo && (
               <div className="ui-crossfade">
@@ -181,7 +203,7 @@ export default function LoginPage() {
                 )}
               </div>
             )}
-          </section>
+          </section>}
         </>
       )}
       {error && !modal && (
@@ -193,7 +215,7 @@ export default function LoginPage() {
         <WalletPicker
           close={() => setModal(null)}
           onConnect={async (address, name) =>
-            done(await store.signInWithWallet(address, name))
+            done(await connectVerifiedWallet("signInWithWallet", address, name))
           }
         />
       )}
@@ -206,7 +228,7 @@ export default function LoginPage() {
         >
           {hasGoogleClientId ? (
             <div ref={google} />
-          ) : (
+          ) : hosted === false ? (
             <form
               className="auth-form"
               onSubmit={(e) => {
@@ -244,7 +266,7 @@ export default function LoginPage() {
                 Մուտք գործել
               </Button>
             </form>
-          )}
+          ) : null}
           {error && (
             <p role="alert" className="auth-error">
               {error}

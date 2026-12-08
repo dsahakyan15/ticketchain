@@ -1,180 +1,313 @@
-﻿import { FilterPopover } from "@/components/ui/FilterPopover";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
-import type { EventFilter } from "@/store/types";
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  PageHeader,
-  Price,
-} from "@/components/ui";
-import {
-  date,
-  months,
-  PageLoading,
-  QueryError,
-  saleLabel,
-  useNow,
-} from "./shared";
+import type { Event, EventFilter } from "@/store/types";
+import { EmptyState, Price } from "@/components/ui";
+import EventArtwork from "@/components/EventArtwork";
+import { date, PageLoading, QueryError, saleLabel, useNow } from "./shared";
+import TicketTearHero from "./TicketTearHero";
+import CinemaCollection from "./CinemaCollection";
+
+function AboutPlatform() {
+  return (
+    <section className="studio-about" aria-labelledby="platform-title">
+      <div className="studio-about-copy studio-width">
+        <div>
+          <h1 id="platform-title">
+            Մեկ տոմս։
+            <br />
+            Մի ամբողջ երեկո։
+          </h1>
+          <a href="#all-events" className="ui-button ui-button--primary">
+            Բացահայտել միջոցառումները
+          </a>
+        </div>
+        <dl>
+          <div>
+            <dt>Ընտրեք միջոցառում</dt>
+            <dd>
+              Բացահայտեք կինոդիտումներ, համերգներ և ներկայացումներ ձեր քաղաքում։
+            </dd>
+          </div>
+          <div>
+            <dt>Գնեք տոմս</dt>
+            <dd>Ընտրեք ձեր տեղը կամ ազատ մուտքի տոմսը և հաստատեք գնումը։</dd>
+          </div>
+          <div>
+            <dt>Փոխանցեք կամ վերավաճառեք</dt>
+            <dd>
+              Եթե ծրագրերը փոխվել են, տոմսը փոխանցեք ընկերոջը կամ դրեք վաճառքի։
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <div className="studio-filmstrip" aria-hidden="true">
+        {["theatre", "interstellar", "concert"].map((name) => (
+          <img
+            key={name}
+            src={`/images/studio/${name}.jpg`}
+            alt=""
+            loading="lazy"
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ProgramCard({
+  event,
+  sold,
+  now,
+}: {
+  event: Event;
+  sold: boolean;
+  now: number;
+}) {
+  return (
+    <Link className="program-card" to={"/events/" + event.id}>
+      <div className="program-photo">
+        <EventArtwork event={event} />
+      </div>
+      <div className="program-card-copy">
+        <small>{event.type}</small>
+        <h3>{event.title}</h3>
+        <span>{event.venue}</span>
+        <time>{date(event.startsAt)}</time>
+        <div className="program-foot">
+          <span>{saleLabel(event, now, sold)}</span>
+          <Price amount={Math.min(...event.groups.map((g) => g.price))} />
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 export default function CatalogPage() {
   const [params, setParams] = useSearchParams();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const listRef = useRef<HTMLElement>(null);
   const now = useNow();
+  const key = params.toString();
+  const active = ["q", "city", "type", "period", "status"].some((k) =>
+    params.has(k),
+  );
+  const previous = useRef(key);
+  useEffect(() => {
+    if (previous.current !== key)
+      listRef.current?.scrollIntoView({ behavior: "instant" });
+    previous.current = key;
+  }, [key]);
   const period = (
-    ["today", "week", "month"].includes(params.get("period") ?? "")
+    ["today", "week", "month"].includes(params.get("period") || "")
       ? params.get("period")
       : "all"
   ) as EventFilter["period"];
-  const past = params.get("status") === "past";
   const filter: EventFilter = {
     q: params.get("q") || undefined,
     city: params.get("city") || undefined,
     type: params.get("type") || undefined,
     period,
-    status: past ? "past" : undefined,
+    status: params.get("status") === "past" ? "past" : undefined,
   };
   const query = useQuery(
-    async () =>
-      Promise.all(
-        (await store.listEvents(filter)).map(async (event) => ({
-          event,
-          seats: await store.getSeatMap(event.id),
-        })),
-      ),
-    [params.toString(), Math.floor(now / 60000)],
+    () => store.listEvents(filter),
+    [key, Math.floor(now / 60000)],
   );
-  const options = useQuery(async () => [
+  const catalog = useQuery(async () => [
     ...(await store.listEvents()),
     ...(await store.listEvents({ status: "past" })),
   ]);
-  const set = (key: string, value: string) =>
+  const set = (k: string, v: string) => {
     setParams(
-      (old) => {
-        const next = new URLSearchParams(old);
-        if (value) next.set(key, value);
-        else next.delete(key);
+      (p) => {
+        const next = new URLSearchParams(p);
+        if (v) next.set(k, v);
+        else next.delete(k);
+        if (k === "period") next.delete("status");
+        if (k === "status") next.delete("period");
         return next;
       },
       { replace: true },
     );
+  };
+  const categories = [
+    ...new Set([
+      "Կինո",
+      "Թատրոն",
+      "Համերգ",
+      "Բալետ",
+      "Սպորտ",
+      ...(catalog.data ?? []).map((e) => e.type),
+    ]),
+  ];
+  const items = (query.data ?? []).map((event) => ({
+    event,
+    sold: !!event.soldOut,
+  }));
+  const lead = !active && items.find((row) => row.event.id === "interstellar");
+  const ranked = ["hamlet", "hans-zimmer-live", "swan-lake", "khach123"];
+  const rest = items
+    .filter((row) => !lead || row.event.id !== lead.event.id)
+    .sort((a, b) => {
+      const rank = (id: string) =>
+        ranked.includes(id) ? ranked.indexOf(id) : ranked.length;
+      return rank(a.event.id) - rank(b.event.id);
+    });
   return (
-    <div className="r03-catalog">
-      <PageHeader title="Միջոցառումներ" />
-      <div className="r03-filters">
-        {(["city", "type"] as const).map((key) => (
-          <FilterPopover
-            key={key}
-            label={key === "city" ? "Քաղաք" : "Տեսակ"}
-            value={params.get(key) || ""}
-            options={[...new Set((options.data ?? []).map((e) => e[key]))]}
-            onChange={(value) => set(key, value)}
-          />
-        ))}
-        <div className="r03-chips" role="group" aria-label="Ժամանակահատված">
-          {(
-            [
-              ["all", "Բոլորը"],
-              ["today", "Այսօր"],
-              ["week", "Այս շաբաթ"],
-              ["month", "Այս ամիս"],
-            ] as const
-          ).map(([value, label]) => (
-            <Button
-              key={value}
-              aria-pressed={!past && period === value}
-              onClick={() =>
-                setParams(
-                  (old) => {
-                    const next = new URLSearchParams(old);
-                    next.delete("status");
-                    if (value === "all") next.delete("period");
-                    else next.set("period", value);
-                    return next;
-                  },
-                  { replace: true },
-                )
-              }
-            >
-              {label}
-            </Button>
-          ))}
-          <Button
-            aria-pressed={past}
-            onClick={() =>
-              setParams((old) => {
-                const next = new URLSearchParams(old);
-                next.delete("period");
-                if (past) next.delete("status");
-                else next.set("status", "past");
-                return next;
-              })
-            }
+    <>
+      {!active && (
+        <>
+          <TicketTearHero />
+          <AboutPlatform />
+        </>
+      )}
+      <section
+        id="all-events"
+        ref={listRef}
+        className="studio-program studio-width"
+      >
+        <h2>Միջոցառումներ</h2>
+        <div className="program-tools">
+          <div
+            className="program-tabs"
+            role="group"
+            aria-label="Միջոցառման տեսակ"
           >
-            Անցած
-          </Button>
-          {params.size > 0 && (
-            <Button variant="ghost" onClick={() => setParams({})}>
-              Մաքրել
-            </Button>
-          )}
+            {["", ...categories].map((type) => (
+              <button
+                key={type}
+                aria-pressed={(filter.type || "") === type}
+                onClick={() => set("type", type)}
+              >
+                {type === "Համերգ" ? "Համերգներ" : type || "Բոլորը"}
+              </button>
+            ))}
+          </div>
+          <form
+            className="program-search"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              set(
+                "q",
+                String(new FormData(e.currentTarget).get("q") || "").trim(),
+              );
+            }}
+          >
+            <input
+              name="q"
+              type="search"
+              aria-label="Որոնել միջոցառում"
+              key={filter.q}
+              defaultValue={filter.q}
+              placeholder="Որոնել միջոցառում"
+            />
+            <button aria-label="Որոնել">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+              >
+                <circle cx="10" cy="10" r="6" />
+                <path d="m15 15 5 5" />
+              </svg>
+            </button>
+          </form>
+          <button
+            className="studio-filter-toggle"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            Զտիչներ
+          </button>
         </div>
-      </div>
-      <section aria-label="Միջոցառումների ցանկ">
-        <div className="r03-heading">
-          <h2>{past ? "Անցած միջոցառումներ" : "Առաջիկա միջոցառումներ"}</h2>
-          <span className="muted" aria-live="polite">
-            {query.data?.length ?? 0} միջոցառում
-          </span>
-        </div>
-        {!query.data && !query.error && <PageLoading />}
+        {(filtersOpen || filter.city || period !== "all" || filter.status) && (
+          <div className="program-filters">
+            <label>
+              Քաղաք{" "}
+              <select
+                value={filter.city || ""}
+                onChange={(e) => set("city", e.target.value)}
+              >
+                <option value="">Բոլոր քաղաքները</option>
+                {[...new Set((catalog.data ?? []).map((e) => e.city))].map(
+                  (city) => (
+                    <option key={city}>{city}</option>
+                  ),
+                )}
+              </select>
+            </label>
+            <label>
+              Ժամանակահատված{" "}
+              <select
+                value={filter.status || period}
+                onChange={(e) =>
+                  e.target.value === "past"
+                    ? set("status", "past")
+                    : set(
+                        "period",
+                        e.target.value === "all" ? "" : e.target.value,
+                      )
+                }
+              >
+                {[
+                  ["all", "Բոլորը"],
+                  ["today", "Այսօր"],
+                  ["week", "Այս շաբաթ"],
+                  ["month", "Այս ամիս"],
+                  ["past", "Անցած"],
+                ].map(([v, label]) => (
+                  <option key={v} value={v}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        )}
+        {active && (
+          <button
+            className="clear-program"
+            onClick={() => setParams({}, { replace: true })}
+          >
+            Մաքրել զտիչները ×
+          </button>
+        )}
+        {query.loading && <PageLoading />}
         {query.error && (
           <QueryError error={query.error} retry={query.refresh} />
         )}
+        {lead && (
+          <Link className="program-feature" to={"/events/" + lead.event.id}>
+            <img src="/images/studio/interstellar-wide.jpg" alt="" />
+            <div>
+              <h3>{lead.event.title}</h3>
+              <p>{lead.event.venue}</p>
+            </div>
+          </Link>
+        )}
+        <div className="program-grid">
+          {rest.map(({ event, sold }) => (
+            <ProgramCard key={event.id} event={event} sold={sold} now={now} />
+          ))}
+        </div>
         {query.data?.length === 0 && (
           <EmptyState
             title="Միջոցառում չի գտնվել"
             action={
-              <Button onClick={() => setParams({})}>Մաքրել ֆիլտրերը</Button>
+              <button onClick={() => setParams({})}>Մաքրել զտիչները</button>
             }
           />
         )}
-        <div className="r03-events">
-          {query.data?.map(({ event: e, seats }) => (
-            <Card key={e.id} className={`r03-event r03-tone-${e.kind}`}>
-              <Link to={`/events/${e.id}`} className="r03-event-link">
-                <div className="r03-date">
-                  <b>{new Date(e.startsAt + 14400000).getUTCDate()}</b>
-                  <span>
-                    {months[new Date(e.startsAt + 14400000).getUTCMonth()]}
-                  </span>
-                </div>
-                <div className="r03-event-identity">
-                  <span className="muted">{e.type}</span>
-                  <h3>{e.title}</h3>
-                  <p>
-                    {e.venue} · {e.city}
-                  </p>
-                  <time>{date(e.startsAt)}</time>
-                  <Badge>
-                    {saleLabel(
-                      e,
-                      now,
-                      seats.length > 0 &&
-                        seats.every((s) => s.status === "sold"),
-                    )}
-                  </Badge>
-                </div>
-                <span className="r03-from">
-                  <Price amount={Math.min(...e.groups.map((g) => g.price))} />
-                  -ից <span aria-hidden="true">↗</span>
-                </span>
-              </Link>
-            </Card>
-          ))}
-        </div>
       </section>
-    </div>
+      {!active && (
+        <div className="studio-width studio-cinema">
+          <CinemaCollection />
+        </div>
+      )}
+    </>
   );
 }

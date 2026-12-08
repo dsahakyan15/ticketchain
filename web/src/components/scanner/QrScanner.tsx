@@ -146,9 +146,14 @@ export default function QrScanner({
   return (
     <>
       <div className="gate-viewfinder">
-        <video ref={video} muted playsInline aria-label="QR տեսախցիկ" />
+        <video
+          ref={video}
+          muted
+          playsInline
+          aria-label="Տոմսերի ստուգման տեսախցիկ"
+        />
         <div className="gate-target" aria-hidden="true" />
-        <p>{camera ? "Պահեք QR-ը շրջանակի մեջ" : "Պատրաստ է սկանավորման"}</p>
+        <p>{camera ? "Պահեք կոդը շրջանակի մեջ" : "Պատրաստ է սկանավորման"}</p>
       </div>
       {error && (
         <p className="gate-camera-error" role="alert">
@@ -161,14 +166,14 @@ export default function QrScanner({
           loading={reading}
           onClick={() => fileInput.current?.click()}
         >
-          Վերբեռնել QR նկար
+          Վերբեռնել կոդի նկարը
         </Button>
         <input
           ref={fileInput}
           hidden
           type="file"
           accept="image/*"
-          aria-label="Վերբեռնել QR նկար"
+          aria-label="Վերբեռնել կոդի նկարը"
           disabled={reading}
           onChange={(e) => {
             const file = e.currentTarget.files?.[0];
@@ -186,6 +191,7 @@ export default function QrScanner({
       </div>
       <StickyActionBar>
         <Button
+          variant="primary"
           disabled={reading}
           onClick={() => {
             setError("");
@@ -199,7 +205,7 @@ export default function QrScanner({
       <BottomSheet
         open={manual}
         onClose={() => setManual(false)}
-        title="QR կոդի տեքստը"
+        title="Սկանավորման կոդի տեքստը"
       >
         <form
           className="gate-manual-form"
@@ -213,7 +219,7 @@ export default function QrScanner({
             }
           }}
         >
-          <Field label="QR կոդ">
+          <Field label="Սկանավորման կոդ">
             <Input
               autoFocus
               value={text}
@@ -224,7 +230,7 @@ export default function QrScanner({
             />
           </Field>
           <Button type="submit" disabled={!text.trim() || reading}>
-            Ստուգել QR կոդը
+            Ստուգել կոդը
           </Button>
         </form>
       </BottomSheet>

@@ -1,4 +1,4 @@
-﻿import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
@@ -21,6 +21,29 @@ import {
 } from "@/components/ui";
 import { amd, errorText } from "./presentation";
 import "@/pages/market/market.css";
+import "@/pages/tickets/account.css";
+
+export function ResaleBreakdown({ price }: { price: number }) {
+  const amounts = resale(price);
+  const showProceeds = moneyVisibility("seller").sellerProceeds;
+  return (
+    <div className="resale-breakdown">
+      <dl className="account-pairs">
+        <dt>Վաճառքի գինը</dt>
+        <dd><Price amount={price} /></dd>
+        {showProceeds && (
+          <>
+            <dt>Միջնորդավճար · 7%</dt>
+            <dd><Price amount={amounts.fee} /></dd>
+            <dt><strong>Դուք կստանաք</strong></dt>
+            <dd><strong><Price amount={amounts.seller} /></strong></dd>
+          </>
+        )}
+      </dl>
+      {showProceeds && <p className="muted">Գումարը կփոխանցվի միջոցառումից հետո։</p>}
+    </div>
+  );
+}
 
 export interface ListTicketPanelProps {
   ticketId: string;
@@ -30,18 +53,9 @@ export default function ListTicketPanel({ ticketId }: ListTicketPanelProps) {
     session = useSession(),
     toast = useToast();
   const query = useQuery(async () => {
-    const ticket = await store.getTicket(ticketId);
-    const [event, pass, listings] = await Promise.all([
-      store.getEvent(ticket.eventId),
-      store.getOfflinePass(ticketId),
-      store.listMarket(),
-    ]);
-    return {
-      ticket,
-      event,
-      pass,
-      listing: listings.find((l) => l.ticketId === ticketId),
-    };
+    const { ticket, event, pass, transfer } = await store.getTicketView(ticketId);
+    const listings = ticket.status === "Listed" ? await store.listMarket() : [];
+    return { ticket, event, pass, transfer, listing: listings.find((l) => l.ticketId === ticketId) };
   }, [ticketId]);
   const [price, setPrice] = useState("");
   const [error, setError] = useState("");
@@ -73,9 +87,11 @@ export default function ListTicketPanel({ ticketId }: ListTicketPanelProps) {
             ? "Վերավաճառքը փակված է։"
             : data.pass?.active
               ? "Նախ հետ կանչեք օֆլայն անցաթուղթը։"
-              : !salesOpen(data.event, now)
-                ? "Վաճառքը դեռ չի սկսվել։"
-                : "");
+              : data.transfer
+                ? "Նախ հետ կանչեք փոխանցման հրավերը։"
+                : !salesOpen(data.event, now)
+                  ? "Վաճառքը դեռ չի սկսվել։"
+                  : "");
   const range = group && resaleRange(group);
   const valid = !!group && validResalePrice(Number(price), group);
   async function update() {
@@ -100,7 +116,7 @@ export default function ListTicketPanel({ ticketId }: ListTicketPanelProps) {
   }
   return (
     <section className="resale-sell" aria-labelledby={id}>
-      <h2 id={id}>Վերավաճառք</h2>
+      <h2 id={id} className="sr-only">Վերավաճառք</h2>
       {query.loading && (
         <div role="status" aria-label="Տվյալները բեռնվում են">
           <Skeleton height={160} />
@@ -122,16 +138,7 @@ export default function ListTicketPanel({ ticketId }: ListTicketPanelProps) {
         ) : data.ticket.status === "Listed" ? (
           <>
             <Badge>Վաճառքում է</Badge>
-            <Price amount={data.listing?.price ?? Number(price)} />
-            {moneyVisibility("seller").sellerProceeds && (
-              <p>
-                Դուք կստանաք{" "}
-                <Price
-                  amount={resale(data.listing?.price ?? Number(price)).seller}
-                />{" "}
-                միջոցառման ավարտից հետո։
-              </p>
-            )}
+            <ResaleBreakdown price={data.listing?.price ?? Number(price)} />
             <p className="resale-meta">QR-ը և Email հղումը սառեցված են։</p>
             {data.listing?.held ? (
               <Badge tone="warning">Ամրագրված է մասնակցի կողմից</Badge>
@@ -160,7 +167,9 @@ export default function ListTicketPanel({ ticketId }: ListTicketPanelProps) {
             <Field
               label="Վերավաճառքի գին, ֏"
               hint={`${amd(range.min)} – ${amd(range.max)}`}
-              error={error}
+              error={error || (price && !valid
+                ? `Գինը պետք է լինի ամբողջ թիվ՝ ${amd(range.min)} – ${amd(range.max)}։`
+                : undefined)}
             >
               <Input
                 type="number"
@@ -192,29 +201,30 @@ export default function ListTicketPanel({ ticketId }: ListTicketPanelProps) {
                 }}
               />
             </Field>
-            {valid && moneyVisibility("seller").sellerProceeds && (
-              <p>
-                Դուք կստանաք <Price amount={resale(Number(price)).seller} />{" "}
-                միջոցառման ավարտից հետո։
-              </p>
-            )}
+            {valid && <ResaleBreakdown price={Number(price)} />}
             <div className="resale-sell-actions">
-              <Price amount={valid ? Number(price) : 0} />
-              <Button type="submit" variant="primary">
-                Դնել վաճառքի
+              <Button type="submit" variant="primary" disabled={!valid}>
+                Շարունակել
               </Button>
             </div>
           </form>
         ))}
       {error && data?.ticket.status === "Listed" && <p role="alert">{error}</p>}
       <ConfirmDialog
+        className="account-dialog"
         open={!!confirm}
         onClose={() => setConfirm(undefined)}
         title={confirm === "delist" ? "Հանե՞լ վաճառքից" : "Դնե՞լ վաճառքի"}
         consequences={
           confirm === "delist"
             ? "Հայտարարությունը կհեռացվի։ QR-ը և Email հղումը կրկին կգործեն։"
-            : "Մասնակիցը կկարողանա գնել տոմսը։ Մինչ այդ QR-ը, Email հղումը և օֆլայն անցաթուղթը հասանելի չեն լինի։"
+            : (
+              <>
+                <p>{data?.event.title}</p>
+                <ResaleBreakdown price={Number(price)} />
+                <p>Վաճառքի ընթացքում տոմսի մուտքն ու փոխանցումը հասանելի չեն լինի։</p>
+              </>
+            )
         }
         confirmLabel={confirm === "delist" ? "Հանել վաճառքից" : "Դնել վաճառքի"}
         danger={false}

@@ -1,0 +1,243 @@
+.r04-public.studio-public-ticket {
+  width: min(100%, 1500px);
+  padding: 0 clamp(17px, 3vw, 46px) 48px;
+  overflow: visible;
+}
+.studio-public-nav,
+.studio-public-nav nav {
+  display: flex;
+  align-items: center;
+}
+.studio-public-nav {
+  min-height: 72px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 10px;
+}
+.studio-public-brand {
+  font-size: clamp(22px, 2.7vw, 34px);
+  font-weight: 750;
+  letter-spacing: -.04em;
+  text-decoration: none;
+}
+.studio-public-nav nav {
+  flex-wrap: wrap;
+  gap: 10px clamp(18px, 4vw, 58px);
+  font-size: clamp(14px, 1.4vw, 18px);
+}
+.studio-public-nav nav a {
+  text-underline-offset: 4px;
+}
+.studio-public-main {
+  width: min(100%, 1120px);
+  margin: 44px auto 0;
+}
+.studio-public-main > .ui-page-header {
+  justify-content: center;
+  text-align: center;
+  margin-bottom: 34px;
+}
+.studio-public-main :is(h1, .ui-page-header h1) {
+  font-size: clamp(32px, 4.6vw, 62px);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1.24;
+}
+.studio-public-card {
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.studio-public-card > .event-artwork {
+  height: auto;
+  aspect-ratio: 3.8;
+  object-position: center 42%;
+}
+.studio-public-details {
+  display: grid;
+  gap: 24px;
+  padding: clamp(18px, 3vw, 36px);
+}
+.studio-public-details header,
+.studio-public-details footer,
+.studio-public-error > div {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.studio-public-details header h2 {
+  font-size: clamp(26px, 4vw, 52px);
+  font-weight: 730;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+.studio-public-details header p:not(.studio-ticket-status) {
+  font-size: clamp(16px, 2vw, 26px);
+  color: var(--muted);
+  margin-top: 4px;
+}
+.studio-ticket-status {
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: var(--active);
+  color: var(--primary);
+  font-weight: 650;
+}
+.studio-ticket-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+  padding-block: 18px;
+  border-top: 1px solid var(--rule);
+}
+.studio-ticket-fields > div {
+  border-inline-end: 1px solid var(--rule);
+  padding-inline-end: 12px;
+}
+.studio-ticket-fields > div:last-child {
+  border: 0;
+}
+.studio-ticket-fields dt,
+.studio-public-details footer > p {
+  color: var(--muted);
+}
+.studio-ticket-fields dd {
+  margin: 3px 0 0;
+  font-size: clamp(15px, 1.5vw, 20px);
+  font-weight: 620;
+}
+.studio-public-details footer {
+  align-items: center;
+  padding-top: 17px;
+  border-top: 2px dotted var(--control);
+}
+.studio-public-details footer strong {
+  margin-inline-start: 8px;
+  color: var(--text);
+}
+.studio-public-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 24px;
+  margin-top: 24px;
+}
+.studio-public-error {
+  max-width: 920px;
+  margin: clamp(42px, 13vh, 150px) auto 0;
+  display: grid;
+  gap: 20px;
+}
+.studio-public-error p {
+  color: var(--muted);
+  font-size: clamp(16px, 2vw, 24px);
+}
+.studio-public-error > div {
+  justify-content: flex-start;
+}
+.studio-public-error > svg {
+  width: 64px;
+  height: 64px;
+  color: var(--primary);
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.studio-ticket-code-dialog.ui-dialog {
+  width: min(480px, calc(100% - 30px));
+  border-radius: 8px;
+}
+.studio-souvenirs {
+  max-width: 1392px;
+  margin-inline: auto;
+}
+.studio-souvenirs > .ui-page-header {
+  margin-bottom: 0;
+}
+.studio-souvenirs .r04-collection {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.studio-souvenirs .ticket-collection-event {
+  display: grid;
+  grid-template-columns: minmax(0, 37%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(18px, 3vw, 38px);
+  padding: clamp(12px, 2vw, 24px);
+  border: 1px solid var(--rule);
+  background: transparent;
+  border-radius: 8px;
+}
+.studio-souvenir-art {
+  overflow: hidden;
+  border-radius: 8px;
+}
+.studio-souvenir-art .event-artwork {
+  aspect-ratio: 1.7;
+  height: auto;
+}
+.studio-souvenir-details {
+  padding: 10px 0;
+  min-width: 0;
+}
+.studio-souvenir-details h2 {
+  font-size: clamp(23px, 3.1vw, 40px);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.studio-souvenir-details .r04-meta {
+  margin-block: 4px 12px;
+}
+.studio-souvenir-discount {
+  padding-top: 13px;
+  border-top: 1px solid var(--rule);
+  color: var(--primary);
+  font-weight: 650;
+}
+.studio-souvenirs .studio-souvenir-details .ui-list-row {
+  padding: 6px 0;
+  min-height: 42px;
+}
+.studio-souvenirs .studio-souvenir-details .ui-list-trailing .r04-link {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  background: var(--primary);
+  color: var(--primary-ink);
+  padding-inline: 12px;
+  border-radius: 5px;
+}
+@media (max-width: 650px) {
+  .studio-public-nav {
+    min-height: 0;
+    gap: 11px;
+  }
+  .studio-public-nav nav {
+    gap: 10px 15px;
+  }
+  .studio-public-main {
+    margin-top: 28px;
+  }
+  .studio-public-card > .event-artwork {
+    aspect-ratio: 2.1;
+  }
+  .studio-public-details {
+    gap: 16px;
+  }
+  .studio-ticket-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .studio-ticket-fields > div {
+    padding-inline-end: 0;
+    border-inline-end: 0;
+  }
+  .studio-souvenirs .ticket-collection-event {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}

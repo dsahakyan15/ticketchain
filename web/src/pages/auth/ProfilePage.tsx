@@ -6,6 +6,7 @@ import { amdToUsdc, usdcToAmd } from "@/domain/money";
 import { moneyVisibility } from "@/domain/moneyVisibility";
 import WalletPicker from "@/auth/WalletPicker";
 import { disconnect } from "@/auth/wallet";
+import { connectVerifiedWallet } from "@/auth/sharedIdentity";
 import {
   Button,
   ConfirmDialog,
@@ -23,6 +24,7 @@ import {
   useToast,
 } from "@/components/ui";
 import "./auth.css";
+import "../tickets/account.css";
 const statusText = {
   pending: "Սպասում է դիտարկման",
   approved: "Հաստատված է",
@@ -75,8 +77,18 @@ export default function ProfilePage() {
   const active = user.activeWallet || user.wallets[0]?.address,
     money = moneyVisibility("participant");
   return (
-    <div className="auth-page">
-      <PageHeader title="Պրոֆիլ" description={user.name} />
+    <div className="auth-page auth-profile">
+      <PageHeader title="Պրոֆիլ" />
+      <div className="account-profile-identity">
+        <span className="account-profile-avatar" aria-hidden="true">
+          {user.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}
+        </span>
+        <div>
+          <strong>{user.name}</strong>
+          <span>{user.email}</span>
+        </div>
+        <Link className="account-button" to="/tickets">Իմ տոմսերը →</Link>
+      </div>
       <div className="auth-grid">
         <div className="auth-column">
           <section aria-labelledby="balance-title">
@@ -343,7 +355,7 @@ export default function ProfilePage() {
           onConnect={async (address, name) => {
             if (user.wallets.some((w) => w.address === address))
               await store.setActiveWallet(address);
-            else await store.linkWallet(address, name);
+            else await connectVerifiedWallet("linkWallet", address, name);
             toast({ message: "Դրամապանակը կապված է։", tone: "positive" });
           }}
         />

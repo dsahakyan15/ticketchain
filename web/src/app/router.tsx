@@ -1,9 +1,11 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import UiShowcase from "./UiShowcase";
 import OnboardingPlaceholder from "@/pages/auth/OnboardingPage";
 import { ToastProvider } from "@/components/ui";
 import Layout from "./Layout";
 import RequireRole from "./RequireRole";
+import SystemPage from "./SystemPage";
 import AuthLoginPage from "@/pages/auth/LoginPage";
 import AuthProfilePage from "@/pages/auth/ProfilePage";
 import AuthInboxPage from "@/pages/auth/InboxPage";
@@ -13,15 +15,18 @@ import CatalogCheckoutPage from "@/pages/catalog/CheckoutPage";
 import TicketsTicketsPage from "@/pages/tickets/TicketsPage";
 import TicketsTicketPage from "@/pages/tickets/TicketPage";
 import TicketsEmailTicketPage from "@/pages/tickets/EmailTicketPage";
+import TicketTransferPage from "@/pages/tickets/TransferPage";
+import TicketTransferInvitePage from "@/pages/tickets/TransferInvitePage";
 import TicketsSouvenirsPage from "@/pages/tickets/SouvenirsPage";
 import MarketMarketPage from "@/pages/market/MarketPage";
 import OrganizerDashboardPage from "@/pages/organizer/DashboardPage";
 import OrganizerNewEventPage from "@/pages/organizer/NewEventPage";
 import OrganizerEventPage from "@/pages/organizer/EventPage";
-import GateGatePage from "@/pages/gate/GatePage";
 import AdminDashboardPage from "@/pages/admin/DashboardPage";
 import AdminKycPage from "@/pages/admin/KycPage";
 import AdminUsersPage from "@/pages/admin/UsersPage";
+const GateGatePage = lazy(() => import("@/pages/gate/GatePage"));
+
 export default function Router() {
   return (
     <ToastProvider>
@@ -82,6 +87,22 @@ export default function Router() {
                 </RequireRole>
               }
             />
+            <Route
+              path="/tickets/:id/transfer"
+              element={
+                <RequireRole role="participant">
+                  <TicketTransferInvitePage />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/transfer/:id"
+              element={
+                <RequireRole role="participant">
+                  <TicketTransferPage />
+                </RequireRole>
+              }
+            />
             <Route path="/t/:token" element={<TicketsEmailTicketPage />} />
             <Route
               path="/souvenirs"
@@ -120,7 +141,9 @@ export default function Router() {
               path="/gate"
               element={
                 <RequireRole role="controller">
-                  <GateGatePage />
+                  <Suspense fallback={<div role="status">Բեռնվում է…</div>}>
+                    <GateGatePage />
+                  </Suspense>
                 </RequireRole>
               }
             />
@@ -148,7 +171,7 @@ export default function Router() {
                 </RequireRole>
               }
             />
-            <Route path="*" element={<h1>Էջը չի գտնվել</h1>} />
+            <Route path="*" element={<SystemPage status={404} />} />
           </Route>
         </Routes>
       </BrowserRouter>

@@ -16,6 +16,7 @@ import {
 } from "@/components/ui";
 import type { Mail } from "@/store/types";
 import "./auth.css";
+import TransferHistory from "../tickets/TransferHistory";
 export default function InboxPage() {
   const { data: mail, error, loading, refresh } = useQuery(() => store.inbox()),
     [filter, setFilter] = useState<"all" | "unread">("all"),
@@ -48,6 +49,7 @@ export default function InboxPage() {
   return (
     <div className="auth-page">
       <PageHeader title="Նամակներ" description={unread + " չկարդացված նամակ"} />
+      <TransferHistory incomingOnly />
       <SegmentedControl
         label="Նամակների զտում"
         value={filter}

@@ -4,12 +4,10 @@ import { useQuery } from "@/store/react";
 import { BarChart } from "@/components/charts";
 import {
   Button,
-  Card,
   EmptyState,
   PageHeader,
   ProgressBar,
   StatusPill,
-  StickyActionBar,
 } from "@/components/ui";
 import { eventStatus } from "@/domain";
 import {
@@ -44,7 +42,26 @@ export default function DashboardPage() {
     query.data?.rows.map((r) => r.event) || [],
     query.refresh,
   );
-  if (!query.data || query.error) return <QueryState {...query} />;
+  const header = (
+    <PageHeader
+      title="Իմ միջոցառումները"
+      action={
+        <Button
+          variant="primary"
+          onClick={() => navigate("/organizer/events/new")}
+        >
+          Նոր միջոցառում
+        </Button>
+      }
+    />
+  );
+  if (!query.data || query.error)
+    return (
+      <div className="org-page org-dashboard">
+        {header}
+        <QueryState {...query} />
+      </div>
+    );
   const { stats, txs, rows } = query.data;
   const days = Array.from({ length: 14 }, (_, i) => {
     const day = 86400000,
@@ -69,8 +86,8 @@ export default function DashboardPage() {
       .reduce((n, t) => n + t.ticketIds.length, 0),
   );
   return (
-    <div className="org-page">
-      <PageHeader title="Իմ միջոցառումները" />
+    <div className="org-page org-dashboard">
+      {header}
       <Metrics stats={stats} />
       <div className="org-stack">
         <section>
@@ -94,43 +111,56 @@ export default function DashboardPage() {
           {!rows.length ? (
             <EmptyState title="Դեռ միջոցառումներ չկան։" />
           ) : (
-            <div className="org-event-list">
-              {rows.map(({ event: e, stats: s }) => (
-                <Card key={e.id} className="org-event">
-                  <div className="org-inline">
-                    <Link to={`/organizer/events/${e.id}`}>{e.title}</Link>
-                    <StatusPill tone={e.cancelled ? "negative" : "neutral"}>
-                      {eventStatus(e, Date.now())}
-                    </StatusPill>
-                  </div>
-                  {!e.cancelled && e.salesStart > Date.now() && (
-                    <span className="org-caption">
-                      Վաճառքի մեկնարկ՝ {dateTime(e.salesStart)}
-                    </span>
-                  )}
-                  <span className="org-caption">
-                    {dateTime(e.startsAt)} · {e.city} · {e.venue}
-                  </span>
-                  <ProgressBar
-                    label={`Վաճառված՝ ${s.sold} / ${s.capacity}`}
-                    value={s.sold}
-                    max={s.capacity}
-                  />
-                </Card>
-              ))}
+            <div className="org-ledger">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Միջոցառում</th>
+                    <th scope="col">Վայր</th>
+                    <th scope="col">Ամսաթիվ</th>
+                    <th scope="col">Վաճառք</th>
+                    <th scope="col">Կարգավիճակ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map(({ event: e, stats: s }) => (
+                    <tr key={e.id}>
+                      <th scope="row">
+                        <Link to={`/organizer/events/${e.id}`}>{e.title}</Link>
+                      </th>
+                      <td>
+                        {e.venue}
+                        <small>{e.city}</small>
+                      </td>
+                      <td>{dateTime(e.startsAt)}</td>
+                      <td>
+                        <span>
+                          {s.sold} / {s.capacity}
+                        </span>
+                        <ProgressBar
+                          label={`Վաճառված՝ ${s.sold} / ${s.capacity}`}
+                          value={s.sold}
+                          max={s.capacity}
+                        />
+                      </td>
+                      <td>
+                        <StatusPill tone={e.cancelled ? "negative" : "neutral"}>
+                          {eventStatus(e, Date.now())}
+                        </StatusPill>
+                        {!e.cancelled && e.salesStart > Date.now() && (
+                          <small>
+                            Վաճառքի մեկնարկ՝ {dateTime(e.salesStart)}
+                          </small>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
       </div>
-      <StickyActionBar>
-        <span>Ձեր հաջորդ միջոցառումը</span>
-        <Button
-          variant="primary"
-          onClick={() => navigate("/organizer/events/new")}
-        >
-          Նոր միջոցառում
-        </Button>
-      </StickyActionBar>
     </div>
   );
 }

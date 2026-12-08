@@ -4,6 +4,8 @@ import {
   find,
   id,
   me,
+  nonemptyText,
+  recordInput,
   requireProfile,
   userView,
   organizerHasSales,
@@ -14,7 +16,12 @@ export function admin(c: Context) {
     submitKyc: (form: KycForm) => {
       const u = requireProfile(c);
       check(
-        form.organization.trim() && /^\d{8}$/.test(form.taxId),
+        recordInput(form) && nonemptyText(form.organization, 180) &&
+          typeof form.taxId === "string" && /^\d{8}$/.test(form.taxId) &&
+          (form.contact === undefined || (typeof form.contact === "string" && form.contact.length <= 254)) &&
+          (form.description === undefined || (typeof form.description === "string" && form.description.length <= 6000)) &&
+          (form.documents === undefined || (Array.isArray(form.documents) && form.documents.length <= 10 &&
+            form.documents.every((document) => nonemptyText(document, 2048)))),
         "KYC_INPUT",
       );
       check(
@@ -22,7 +29,11 @@ export function admin(c: Context) {
         "KYC_PENDING",
       );
       const k = {
-        ...form,
+        organization: form.organization,
+        taxId: form.taxId,
+        contact: form.contact,
+        description: form.description,
+        documents: form.documents?.slice(),
         id: id(),
         userId: u.id,
         status: "pending" as const,
@@ -41,7 +52,11 @@ export function admin(c: Context) {
       me(c, "admin");
       const k = find(c.s.kyc, key);
       check(k.status === "pending", "KYC_REVIEWED");
-      check(approve || note?.trim(), "KYC_REASON", "Նշեք մերժման պատճառը");
+      check(
+        typeof approve === "boolean" && (note === undefined || nonemptyText(note, 3000)) &&
+          (approve || note),
+        "KYC_REASON", "Նշեք մերժման պատճառը",
+      );
       k.status = approve ? "approved" : "rejected";
       k.note = note;
       const u = find(c.s.users, k.userId);
@@ -70,6 +85,11 @@ export function admin(c: Context) {
     },
     setRole: (key: string, role: Role, enabled: boolean) => {
       const actor = me(c, "admin");
+      check(
+        ["participant", "organizer", "controller", "admin"].includes(role) &&
+          typeof enabled === "boolean",
+        "ROLE",
+      );
       const u = find(c.s.users, key);
       check(
         role !== "participant" || enabled,
@@ -141,7 +161,11 @@ export function admin(c: Context) {
           (!f.userId || t.userId === f.userId) &&
           (f.from === undefined || t.createdAt >= f.from) &&
           (f.to === undefined || t.createdAt <= f.to),
-      );
+      ).map((transaction) => {
+        if (isAdmin || transaction.userId === u.id) return transaction;
+        const { options, holdId, walletAddress, ...organizerView } = transaction;
+        return organizerView;
+      });
     },
     platformRevenue: (range: Range = {}) => {
       me(c, "admin");

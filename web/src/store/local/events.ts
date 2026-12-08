@@ -8,49 +8,113 @@ import {
   ownedEvent,
   stats,
   allSeats,
-  sameSeat,
+  seatIdentity,
+  nonemptyText,
+  recordInput,
   type Context,
 } from "./core";
 import { breakdown } from "@/domain";
-export function validateDraft(d: EventDraft) {
+const draftFields = [
+  "title", "type", "city", "venue", "kind", "startsAt", "endsAt", "salesStart",
+  "tone", "description", "limit", "souvenirDiscount", "groups",
+] as const satisfies readonly (keyof EventDraft)[];
+
+const maxVenueCapacity = 20_000;
+const validDate = (value: number) =>
+  Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15;
+
+export function validateDraft(draft: EventDraft) {
+  check(recordInput(draft), "EVENT_INPUT");
+  const { title, type, city, venue, kind, startsAt, endsAt, salesStart, tone, description,
+    limit, souvenirDiscount, groups } = draft;
   check(
-    d.title.trim() &&
-      d.venue.trim() &&
-      Number.isFinite(d.startsAt) &&
-      Number.isFinite(d.endsAt) &&
-      Number.isFinite(d.salesStart) &&
-      d.salesStart <= d.startsAt &&
-      d.startsAt < d.endsAt,
+    nonemptyText(title, 180) && nonemptyText(type, 100) &&
+      nonemptyText(city, 100) && nonemptyText(venue, 180) &&
+      typeof description === "string" && description.length <= 6000,
+    "EVENT_INPUT",
+  );
+  check(typeof tone === "string" && /^#[\da-f]{6}$/i.test(tone), "EVENT_INPUT");
+  check(kind === "ga" || kind === "seated", "EVENT_INPUT");
+  check(
+    validDate(startsAt) && validDate(endsAt) && validDate(salesStart) &&
+      salesStart <= startsAt && startsAt < endsAt,
     "EVENT_DATES",
   );
-  check(Number.isInteger(d.limit) && d.limit >= 1 && d.limit <= 4, "LIMIT");
-  check(d.souvenirDiscount >= 0 && d.souvenirDiscount <= 0.9, "DISCOUNT");
+  check(Number.isInteger(limit) && limit >= 1 && limit <= 4, "LIMIT");
   check(
-    d.groups.length &&
-      new Set(d.groups.map((g) => g.id)).size === d.groups.length,
-    "GROUPS",
+    Number.isFinite(souvenirDiscount) && souvenirDiscount >= 0 && souvenirDiscount <= 0.9,
+    "DISCOUNT",
   );
-  for (const g of d.groups) {
+  check(Array.isArray(groups) && groups.length > 0 && groups.length <= 100, "GROUPS");
+
+  let capacity = 0;
+  const zoneIds = new Set<string>();
+  const zones = groups.map((zone) => {
+    check(recordInput(zone), "GROUPS");
+    const { id, name, rows, seats, supply, price, resaleMin } = zone;
+    check(nonemptyText(id, 128) && nonemptyText(name, 120) && !zoneIds.has(id), "GROUPS");
+    zoneIds.add(id);
     check(
-      g.name.trim() &&
-        Number.isInteger(g.price) &&
-        g.price >= 1100 &&
-        g.resaleMin >= 1100 &&
-        g.resaleMin <= g.price + 10000,
+      Number.isSafeInteger(price) && price >= 1100 && price <= 100_000_000 &&
+        Number.isSafeInteger(resaleMin) && resaleMin >= 1100 && resaleMin <= price + 10000,
       "PRICE",
     );
-    check(Number.isInteger(g.supply) && g.supply > 0, "CAPACITY");
-    if (d.kind === "seated")
-      check(
-        Number.isInteger(g.rows) &&
-          Number.isInteger(g.seats) &&
-          g.rows! > 0 &&
-          g.seats! > 0 &&
-          g.supply === g.rows! * g.seats!,
-        "SEATS",
-      );
-  }
+    check(Number.isSafeInteger(supply) && supply > 0 && supply <= maxVenueCapacity, "CAPACITY");
+    const bounded = (count: number | undefined) =>
+      count !== undefined && Number.isSafeInteger(count) && count > 0 && count <= maxVenueCapacity;
+    if (kind === "seated")
+      check(bounded(rows) && bounded(seats) && supply === rows! * seats!, "SEATS");
+    else
+      check((rows === undefined || bounded(rows)) && (seats === undefined || bounded(seats)), "SEATS");
+    capacity += supply;
+    check(capacity <= maxVenueCapacity, "CAPACITY");
+    return { id, name, rows, seats, supply, price, resaleMin };
+  });
+  return {
+    title, type, city, venue, kind, startsAt, endsAt, salesStart, tone,
+    description, limit, souvenirDiscount, groups: zones,
+  };
 }
+
+export function validateEventFilter(filter: EventFilter) {
+  check(filter !== null && typeof filter === "object" && !Array.isArray(filter), "EVENT_FILTER");
+  const { q, city, type, organizerId, from, to, status, period } = filter;
+  check(
+    [q, city, type, organizerId].every((value) =>
+      value === undefined || (typeof value === "string" && value.length <= 180)) &&
+      (from === undefined || validDate(from)) && (to === undefined || validDate(to)) &&
+      (from === undefined || to === undefined || from <= to) &&
+      (status === undefined || ["past", "ongoing", "upcoming"].includes(status)) &&
+      (period === undefined || ["all", "today", "week", "month"].includes(period)),
+    "EVENT_FILTER",
+  );
+}
+function isEventVisible(c: Context, event: Event) {
+  if (!event.hidden) return true;
+  const actor = c.s.users.find((user) => user.id === c.s.sessionId);
+  return !!actor && (
+    actor.roles.includes("admin") || actor.id === event.organizerId ||
+    (actor.roles.includes("controller") && event.controllerIds.includes(actor.id)) ||
+    c.s.holds.some((hold) => hold.eventId === event.id && hold.userId === actor.id) ||
+    c.s.tickets.some((ticket) => ticket.eventId === event.id && ticket.ownerId === actor.id)
+  );
+}
+function visibleEvent(c: Context, key: string) {
+  const event = find(c.s.events, key);
+  check(isEventVisible(c, event), "NOT_FOUND", "Տվյալը չի գտնվել");
+  return event;
+}
+
+function eventForReader(c: Context, event: Event): Event {
+  const actor = c.s.users.find((user) => user.id === c.s.sessionId);
+  if (actor && (
+    actor.id === event.organizerId ||
+    actor.roles.includes("admin") ||
+    (actor.roles.includes("controller") && event.controllerIds.includes(actor.id))
+  )) return event;
+  return { ...event, controllerIds: [] };
+}
+
 export const matches = (e: Event, f: EventFilter = {}) =>
   (!f.q || (e.title + e.venue).toLowerCase().includes(f.q.toLowerCase())) &&
   (!f.city || e.city === f.city) &&
@@ -60,67 +124,89 @@ export const matches = (e: Event, f: EventFilter = {}) =>
   (f.to === undefined || e.startsAt <= f.to);
 export function events(c: Context) {
   return {
-    getOrganizerName: (userId: string) => find(c.s.users, userId).name,
-    listEvents: (f: EventFilter = {}) =>
-      c.s.events
-        .filter(
-          (e) => !e.hidden && matches(e, f) && catalogMatches(e, f, c.now()),
-        )
-        .sort((a, b) => a.startsAt - b.startsAt),
-    getEvent: (key: string) => find(c.s.events, key),
+    getOrganizerName: (userId: string) => {
+      const user = find(c.s.users, userId);
+      check(
+        c.s.events.some((event) => event.organizerId === user.id && isEventVisible(c, event)) ||
+          c.s.souvenirs.some((souvenir) =>
+            souvenir.organizerId === user.id && souvenir.ownerId === c.s.sessionId,
+          ) || c.s.sessionId === user.id,
+        "NOT_FOUND",
+        "Տվյալը չի գտնվել",
+      );
+      return user.name;
+    },
+    listEvents: (f: EventFilter = {}) => {
+      validateEventFilter(f);
+      const now = c.now();
+      const visible = c.s.events.filter(
+        (event) => !event.hidden && matches(event, f) && catalogMatches(event, f, now),
+      );
+      const soldByEvent = new Map(visible.map((event) => [event.id, new Set<string>()]));
+      for (const ticket of c.s.tickets) {
+        if (!ticket.refunded)
+          soldByEvent.get(ticket.eventId)?.add(seatIdentity(ticket.place));
+      }
+      return visible.map((event) => ({
+        ...eventForReader(c, event),
+        soldOut:
+          (soldByEvent.get(event.id)?.size ?? 0) >=
+          event.groups.reduce((capacity, group) => capacity + group.supply, 0),
+      })).sort((a, b) => a.startsAt - b.startsAt);
+    },
+    getEvent: (key: string) => eventForReader(c, visibleEvent(c, key)),
     getSeatMap: (key: string) => {
-      const e = find(c.s.events, key);
-      return allSeats(e).map((place) => {
-        const sold = c.s.tickets.some(
-          (t) => t.eventId === key && !t.refunded && sameSeat(t.place, place),
-        );
-        const held = c.s.holds.find(
-          (h) =>
-            h.eventId === key &&
-            h.status === "Active" &&
-            h.seats.some((s) => sameSeat(s, place)),
-        );
-        return {
-          ...place,
-          status: sold
-            ? ("sold" as const)
-            : held
-              ? held.userId === c.s.sessionId
-                ? ("heldByMe" as const)
-                : ("held" as const)
-              : ("free" as const),
-        };
+      const event = visibleEvent(c, key);
+      const tickets = new Set(
+        c.s.tickets.filter((ticket) => ticket.eventId === key && !ticket.refunded)
+          .map((ticket) => seatIdentity(ticket.place)),
+      );
+      const holders = new Map<string, string>();
+      for (const hold of c.s.holds) {
+        if (hold.eventId !== key || hold.status !== "Active") continue;
+        for (const place of hold.seats) holders.set(seatIdentity(place), hold.userId);
+      }
+      return allSeats(event).map((place) => {
+        const identity = seatIdentity(place);
+        const holder = holders.get(identity);
+        const status = tickets.has(identity) ? "sold"
+          : holder === undefined ? "free"
+            : holder === c.s.sessionId ? "heldByMe" : "held";
+        return { ...place, status } as const;
       });
     },
     createEvent: (draft: EventDraft) => {
-      const u = me(c, "organizer");
-      validateDraft(draft);
-      check(draft.startsAt > c.now(), "EVENT_DATES");
-      const e: Event = {
-        ...draft,
+      const user = me(c, "organizer");
+      const fields = validateDraft(draft);
+      check(fields.startsAt > c.now(), "EVENT_DATES");
+      const event: Event = {
+        ...fields,
         id: id(),
-        organizerId: u.id,
+        organizerId: user.id,
         controllerIds: [],
         cancelled: false,
         firstSale: false,
       };
-      c.s.events.push(e);
-      return e;
+      c.s.events.push(event);
+      return event;
     },
     updateEvent: (key: string, patch: Partial<EventDraft>) => {
-      const e = ownedEvent(c, key);
-      if (e.firstSale)
+      const event = ownedEvent(c, key);
+      check(recordInput(patch), "EVENT_INPUT");
+      const fields = Object.keys(patch);
+      if (event.firstSale)
         check(
-          Object.keys(patch).every((k) =>
-            ["title", "description", "tone"].includes(k),
-          ),
+          fields.every((field) => ["title", "description", "tone"].includes(field)),
           "EVENT_LOCKED",
           "Առաջին վաճառքից հետո փոփոխությունն արգելված է",
         );
-      validateDraft({ ...e, ...patch });
-      Object.assign(e, patch);
-      return e;
+      check(fields.every((field) => draftFields.some((allowed) => allowed === field)), "EVENT_INPUT");
+      const next = validateDraft({ ...event, ...patch });
+      for (const field of draftFields)
+        if (Object.hasOwn(patch, field)) Object.assign(event, { [field]: next[field] });
+      return event;
     },
+
     eventRefundSummary: (key: string) => {
       ownedEvent(c, key);
       const tickets = c.s.tickets.filter(
@@ -169,18 +255,20 @@ export function events(c: Context) {
       return e;
     },
     assignController: (key: string, email: string) => {
-      const e = ownedEvent(c, key),
-        u = c.s.users.find(
-          (u) => u.email.toLowerCase() === email.toLowerCase(),
+      const e = ownedEvent(c, key);
+      check(nonemptyText(email, 254), "CONTROLLER");
+      const u = c.s.users.find(
+          (u) => u.email.toLowerCase() === email.trim().toLowerCase(),
         );
       check(u && u.roles.includes("controller"), "CONTROLLER");
       if (!e.controllerIds.includes(u.id)) e.controllerIds.push(u.id);
       return e;
     },
     unassignController: (key: string, email: string) => {
-      const e = ownedEvent(c, key),
-        u = c.s.users.find(
-          (u) => u.email.toLowerCase() === email.toLowerCase(),
+      const e = ownedEvent(c, key);
+      check(nonemptyText(email, 254), "CONTROLLER");
+      const u = c.s.users.find(
+          (u) => u.email.toLowerCase() === email.trim().toLowerCase(),
         );
       check(u, "CONTROLLER");
       e.controllerIds = e.controllerIds.filter((x) => x !== u.id);
@@ -198,10 +286,10 @@ export function events(c: Context) {
     ) => {
       ownedEvent(c, key);
       check(
-        input.code.trim() &&
+        recordInput(input) && nonemptyText(input.code, 64) && Number.isFinite(input.pct) &&
           input.pct > 0 &&
           input.pct <= 0.9 &&
-          Number.isInteger(input.limit) &&
+          Number.isSafeInteger(input.limit) &&
           input.limit > 0,
         "PROMO",
       );
@@ -213,7 +301,8 @@ export function events(c: Context) {
         "PROMO_EXISTS",
       );
       const p = {
-        ...input,
+        pct: input.pct,
+        limit: input.limit,
         code: input.code.trim().toUpperCase(),
         id: id(),
         eventId: key,

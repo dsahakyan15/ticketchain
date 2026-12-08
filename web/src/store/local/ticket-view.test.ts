@@ -41,6 +41,10 @@ it("reads QR and entry state atomically, with safe public pass details and live 
   await store.issueOfflinePass(ticket.id, "Անի", "1234");
   const frozen = await store.getTicketViewByEmailToken(ticket.emailToken);
   expect(frozen.qr).toBeUndefined();
+  expect(frozen.ticket).not.toHaveProperty("ownerId");
+  expect(frozen.ticket).not.toHaveProperty("ownerAddress");
+  expect(frozen.ticket).not.toHaveProperty("emailToken");
+  expect(frozen.event).not.toHaveProperty("controllerIds");
   expect(frozen.pass).toEqual({
     active: true,
     blocked: false,

@@ -1,11 +1,12 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import PaymentDialog from "@/components/payment/PaymentDialog";
-import type { Event, Hold, Listing, User } from "@/store/types";
+import type { Event, Hold, Listing, Seat, User } from "@/store/types";
 import { moneyVisibility } from "@/domain";
-import { errorText } from "@/components/resale/presentation";
+import { errorText, seatLabel } from "@/components/resale/presentation";
+import { date } from "@/pages/catalog/shared";
 import {
   Button,
   Dialog,
@@ -25,13 +26,16 @@ export default function ResaleCheckout({
   close,
 }: {
   hold: Hold;
-  listing: Listing;
+  listing: Listing & { place: Seat };
   event: Event;
   user: User;
   close: () => void;
 }) {
   const pending = useRef(false),
     releaseTimer = useRef<ReturnType<typeof setTimeout>>();
+  const closing = useRef(false);
+  const [releasing, setReleasing] = useState(false);
+  const [releaseError, setReleaseError] = useState("");
   const [stage, setStage] = useState<"review" | "pending" | "success" | "fail">(
     "review",
   );
@@ -63,6 +67,7 @@ export default function ResaleCheckout({
     };
   }, [hold.id]);
   useEffect(() => {
+    if (closing.current) return;
     if (current.data?.status === "Paid") {
       pending.current = false;
       setStage("success");
@@ -92,14 +97,35 @@ export default function ResaleCheckout({
     }
   }, [stage, toast]);
   const locked = stage === "pending";
-  function dismiss() {
-    if (!locked && !paymentOpen) close();
+  async function dismiss() {
+    if (locked || paymentOpen || closing.current) return;
+    if (stage !== "review") {
+      close();
+      return;
+    }
+    closing.current = true;
+    setReleasing(true);
+    setReleaseError("");
+    try {
+      await store.releaseHold(hold.id);
+      close();
+    } catch (cause) {
+      setReleaseError(errorText(cause));
+      setReleasing(false);
+      closing.current = false;
+      current.refresh();
+    }
   }
   return (
     <>
-      <Dialog open title="Տոմսի վճարում" onClose={dismiss}>
+      <Dialog open title="Տոմսի վճարում" onClose={() => void dismiss()} className="studio-resale-dialog">
         <div className="resale-checkout">
-          <p>{event.title}</p>
+          <div className="studio-resale-event">
+            <strong>{event.title}</strong>
+            <p>{event.venue}</p>
+            <p>{date(event.startsAt)}</p>
+            <p>{seatLabel(listing.place, event.groups.find((group) => group.id === listing.place.groupId)?.name ?? listing.place.groupId, event.id)}</p>
+          </div>
           {stage !== "success" && stage !== "fail" && (
             <>
               <p role="timer" aria-label="Ամրագրման մնացած ժամանակը">
@@ -124,7 +150,7 @@ export default function ResaleCheckout({
                       !quote.data ||
                       !!quote.error ||
                       !!current.error ||
-                      remaining === 0
+                      remaining === 0 || releasing
                     }
                     onClick={() => setPaymentOpen(true)}
                   >
@@ -163,7 +189,7 @@ export default function ResaleCheckout({
               ) : (
                 <>
                   <p>{error}</p>
-                  <Button onClick={dismiss}>Վերադառնալ շուկա</Button>
+                  <Button onClick={() => void dismiss()}>Վերադառնալ շուկա</Button>
                   <Link to="/profile">Լիցքավորել հաշվեկշիռը</Link>
                 </>
               )}
@@ -181,8 +207,9 @@ export default function ResaleCheckout({
               <Button onClick={current.refresh}>Կրկին փորձել</Button>
             </p>
           )}
+          {releaseError && <p role="alert">{releaseError}</p>}
           {stage === "review" && (
-            <Button variant="ghost" onClick={dismiss}>
+            <Button variant="ghost" loading={releasing} onClick={() => void dismiss()}>
               Չեղարկել ամրագրումը
             </Button>
           )}

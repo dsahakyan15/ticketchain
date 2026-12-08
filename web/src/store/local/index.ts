@@ -1,12 +1,14 @@
+import { deriveQrPublicKey } from "@/domain/qr";
 import type { Store } from "../types";
 import type { State } from "../state";
-import { seed } from "../seed";
+import { mergeStudioSeedEvents, seed } from "../seed";
 import { type Context, journal, find, activeWallet } from "./core";
 import { accounts } from "./accounts";
 import { events } from "./events";
 import { purchase, settle } from "./purchase";
 import { tickets } from "./tickets";
 import { resale } from "./resale";
+import { expireTransfers, transfers } from "./transfers";
 import { gate } from "./gate";
 import { admin } from "./admin";
 export const STORAGE_KEY = "ticketchain:store:v1";
@@ -26,6 +28,8 @@ export interface LocalStoreOptions {
   sessionStorage?: StorageAdapter;
   now?: () => number;
   adminEmails?: string[];
+  qrPrivateKey?: Uint8Array;
+  requireEmailVerification?: boolean;
   timer?: {
     setTimeout(callback: () => void, delay: number): unknown;
     clearTimeout(handle: unknown): void;
@@ -36,10 +40,14 @@ export function createLocalStore(
   options: LocalStoreOptions,
 ): Store & { dispose(): void } {
   const listeners = new Set<() => void>();
+  const privateKey = options.qrPrivateKey && new Uint8Array(options.qrPrivateKey);
+  const now = options.now ?? Date.now;
   const c: Context = {
-    s: seed(),
-    now: options.now || Date.now,
+    s: seed(now()),
+    qrKeys: privateKey && { privateKey, publicKey: deriveQrPublicKey(privateKey) },
+    now,
     adminEmails: (options.adminEmails || []).map((s) => s.trim().toLowerCase()),
+    requireEmailVerification: options.requireEmailVerification,
   };
   let sessionId: string | null | undefined;
   const RESET_KEY = SESSION_KEY + ":reset";
@@ -47,15 +55,17 @@ export function createLocalStore(
   const reload = () => {
     try {
       const raw = options.storage.getItem(STORAGE_KEY);
-      c.s = raw ? (JSON.parse(raw) as State) : seed();
-      if (c.s.version !== 1) c.s = seed();
+      c.s = raw ? (JSON.parse(raw) as State) : seed(c.now());
+      if (c.s.version !== 1) c.s = seed(c.now());
+      c.s.transfers ??= [];
+      if (raw) mergeStudioSeedEvents(c.s, c.now());
       if (raw && c.s.seedInventory) {
         const tickets = new Map(seedTickets.map((t) => [t.id, t]));
         for (const t of c.s.tickets) tickets.set(t.id, t);
         c.s.tickets = structuredClone([...tickets.values()]);
       }
     } catch {
-      c.s = seed();
+      c.s = seed(c.now());
     }
   };
   const loadSession = () => {
@@ -87,12 +97,14 @@ export function createLocalStore(
         : c.s.tickets,
     });
   const tick = () => {
+    expireTransfers(c);
     for (const u of c.s.users) {
       u.activeWallet = activeWallet(u).address;
       u.needsOnboarding = !u.name.trim() || !u.email.trim();
       if (!u.roles.includes("participant")) u.roles.push("participant");
       if (
         u.email &&
+        (!c.requireEmailVerification || u.emailVerified) &&
         c.adminEmails.includes(u.email.toLowerCase()) &&
         !u.roles.includes("admin")
       )
@@ -143,10 +155,11 @@ export function createLocalStore(
     ...purchase(c),
     ...tickets(c),
     ...resale(c),
+    ...transfers(c),
     ...gate(c),
     ...admin(c),
     resetDemo: () => {
-      c.s = seed();
+      c.s = seed(c.now());
       c.s.resetId = crypto.randomUUID();
       resetId = c.s.resetId;
       options.sessionStorage?.setItem(RESET_KEY, resetId);
@@ -182,6 +195,9 @@ export function createLocalStore(
     if (disposed) return;
     const now = c.now();
     const deadlines = [
+      ...c.s.transfers
+        .filter((t) => t.status === "pending")
+        .map((t) => t.expiresAt),
       ...c.s.txs.filter((t) => t.status === "Pending").map((t) => t.settlesAt),
       ...c.s.holds.filter((h) => h.status === "Active").map((h) => h.expiresAt),
       ...c.s.events

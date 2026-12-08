@@ -12,6 +12,8 @@ export interface Context {
   s: State;
   now: () => number;
   adminEmails: string[];
+  qrKeys?: { privateKey: Uint8Array; publicKey: Uint8Array };
+  requireEmailVerification?: boolean;
 }
 export const id = () => crypto.randomUUID();
 export function check(
@@ -21,6 +23,13 @@ export function check(
 ): asserts value {
   if (!value) throw new StoreError(code, message);
 }
+export const recordInput = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+export const nonemptyText = (value: unknown, maxLength: number): value is string =>
+  typeof value === "string" && value.length <= maxLength && value.trim().length > 0;
+export const seatIdentity = ({ groupId, row, seat, unit }: Seat) =>
+  JSON.stringify([groupId, row, seat, unit]);
+
 export const find = <T extends { id: string }>(rows: T[], key: string): T => {
   const v = rows.find((x) => x.id === key);
   check(v, "NOT_FOUND", "Տվյալը չի գտնվել");
@@ -29,8 +38,11 @@ export const find = <T extends { id: string }>(rows: T[], key: string): T => {
 export function me(c: Context, role?: Role) {
   const u = c.s.users.find((x) => x.id === c.s.sessionId);
   check(u, "AUTH", "Մուտք գործեք ձեր հաշիվ");
-  if (role)
+  if (role) {
     check(u.roles.includes(role), "FORBIDDEN", "Գործողությունը թույլատրված չէ");
+    if (role !== "participant" && c.requireEmailVerification)
+      check(u.emailVerified, "PROFILE_REQUIRED", "Հաստատեք ձեր էլ․ հասցեն։");
+  }
   return u;
 }
 export function ownedEvent(c: Context, key: string): Event {
@@ -125,7 +137,7 @@ export function address(): string {
 export function requireProfile(c: Context) {
   const u = me(c);
   check(
-    u.name.trim() && u.email.trim(),
+    u.name.trim() && u.email.trim() && (!c.requireEmailVerification || u.emailVerified),
     "PROFILE_REQUIRED",
     "Լրացրեք ձեր անունը և էլ․ հասցեն՝ շարունակելու համար",
   );
@@ -162,7 +174,9 @@ export function userView(c: Context, u: User): User {
   return {
     ...u,
     activeWallet: activeWallet(u).address,
-    needsOnboarding: !u.name.trim() || !u.email.trim(),
+    needsOnboarding:
+      !u.name.trim() || !u.email.trim() ||
+      (c.requireEmailVerification === true && !u.emailVerified),
     lockedRoles,
   };
 }

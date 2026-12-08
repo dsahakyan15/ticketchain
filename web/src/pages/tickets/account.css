@@ -1,0 +1,340 @@
+.account-screen,
+.account-transfer-history,
+.account-profile-identity {
+  --account-accent: #245342;
+  --account-action-ink: #fff;
+  --account-line: #daddd6;
+  --account-surface: #fafaf7;
+}
+
+:root[data-theme="dark"] :is(.account-screen, .account-transfer-history, .account-profile-identity) {
+  --account-accent: #a8d6b4;
+  --account-action-ink: #19291d;
+  --account-line: var(--border);
+  --account-surface: var(--surface);
+}
+
+.account-screen {
+  width: min(100%, 1392px);
+  margin-inline: auto;
+  display: grid;
+  gap: clamp(18px, 3vw, 38px);
+  color: var(--text);
+  font-size: clamp(15px, 1.2vw, 19px);
+}
+
+.account-screen > .ui-page-header {
+  margin-bottom: 0;
+}
+
+.account-screen > .ui-page-header h1 {
+  font-size: clamp(27px, 3.5vw, 52px);
+  line-height: 1.14;
+  font-weight: 700;
+}
+
+.account-screen > .ui-page-header .r04-link {
+  color: var(--account-accent);
+}
+
+.account-columns,
+.account-ticket-detail {
+  display: grid;
+  gap: clamp(16px, 2vw, 29px);
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+.account-ticket-detail {
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+}
+
+.account-detail-cover {
+  display: block;
+  width: 100%;
+  min-height: 410px;
+  max-height: 680px;
+  aspect-ratio: 1.4;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.account-panel,
+.account-profile-identity {
+  min-width: 0;
+  padding: clamp(16px, 2.15vw, 32px);
+  border: 1px solid var(--account-line, var(--border));
+  border-radius: 8px;
+  background: var(--account-surface, var(--surface));
+  overflow-wrap: anywhere;
+}
+
+.account-ticket-summary,
+.account-form,
+.account-ticket-actions,
+.account-ticket-list {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.account-ticket-summary h2 {
+  margin: 0;
+  font-size: clamp(24px, 2.4vw, 38px);
+  line-height: 1.14;
+}
+
+.account-ticket-summary p,
+.account-form p {
+  margin: 0;
+}
+
+.account-actions,
+.account-copy {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.account-copy .ui-input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.account-button,
+.account-screen .ui-button,
+.account-dialog .ui-button {
+  min-height: 48px;
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.account-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid var(--account-accent, #245342);
+  color: var(--account-accent, #245342);
+  text-align: center;
+  padding: 8px 18px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.account-button:hover {
+  text-decoration: underline;
+}
+
+.account-button--primary,
+.account-screen .ui-button--primary,
+.account-dialog .ui-button--primary {
+  border-color: var(--account-accent, #245342);
+  background: var(--account-accent, #245342);
+  color: var(--account-action-ink, #fff);
+}
+
+.account-button:focus-visible,
+.account-screen :is(button, input):focus-visible,
+.ui-dialog.account-dialog :is(button, input):focus-visible {
+  outline: 2px solid var(--account-accent, #245342);
+  outline-offset: 2px;
+}
+
+.account-button:visited {
+  color: var(--account-accent, #245342);
+}
+
+.account-button--primary:visited {
+  color: var(--account-action-ink, #fff);
+}
+
+.account-pairs {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) minmax(0, 1.5fr);
+  gap: 0;
+  align-items: stretch;
+}
+
+.account-pairs > * {
+  border-top: 1px solid var(--account-line, var(--border));
+  padding-block: 10px;
+  margin: 0;
+}
+
+.account-pairs dd {
+  overflow-wrap: anywhere;
+  padding-inline-start: 16px;
+}
+
+.account-ticket-lines dd,
+.resale-breakdown dd {
+  text-align: right;
+}
+
+.account-total {
+  border-top: 1px solid var(--account-line);
+  padding-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.account-transfer-cover {
+  border-radius: 8px;
+  width: 100%;
+  max-height: 255px;
+  aspect-ratio: 16 / 8;
+  object-fit: cover;
+}
+
+.account-ticket-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.9fr) minmax(200px, 1.3fr) auto;
+  gap: clamp(12px, 3vw, 34px);
+  align-items: center;
+  padding: 16px;
+}
+
+.account-ticket-row img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.account-ticket-row-action {
+  justify-items: end;
+  display: grid;
+  gap: 18px;
+}
+
+.account-transfer-history h2 {
+  font-size: 22px;
+  margin-block: 0 12px;
+}
+
+.account-transfer-history ul {
+  list-style: none;
+  margin: 0;
+  padding-block: 0;
+}
+
+.account-transfer-history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  padding-block: 12px;
+}
+
+.account-transfer-history li + li {
+  border-top: 1px solid var(--account-line);
+}
+
+.account-transfer-history li div {
+  display: grid;
+  gap: 4px;
+}
+
+.account-transfer-history li div span,
+.account-profile-identity div span {
+  color: var(--muted);
+}
+
+.account-profile-identity {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.account-profile-identity div {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+
+.account-profile-identity strong {
+  font-size: clamp(19px, 2vw, 29px);
+}
+
+.account-profile-avatar {
+  width: 62px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--account-accent);
+  color: var(--account-action-ink);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.account-error { color: var(--negative); }
+
+.account-offline-qr.is-hidden { display: none; }
+@media print {
+  .account-offline-qr.is-hidden { display: block; }
+}
+
+.ui-dialog.account-dialog {
+  width: min(650px, calc(100vw - 32px));
+  border-radius: 8px;
+}
+
+.ui-dialog.account-dialog h2 {
+  font-size: clamp(20px, 3vw, 29px);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .account-columns,
+  .account-ticket-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .account-invite .account-ticket-summary { grid-row: 1; gap: 8px; }
+  .account-invite .account-ticket-summary .account-total { display: none; }
+  .account-detail-cover { object-position: center 45%; }
+
+  .account-detail-cover {
+    min-height: 0;
+    aspect-ratio: 2.4;
+  }
+
+  .account-ticket-row {
+    grid-template-columns: minmax(110px, 1fr) minmax(0, 1.35fr);
+  }
+
+  .account-ticket-row-action {
+    grid-column: 1 / -1;
+    grid-template-columns: 1fr auto;
+    justify-items: start;
+    align-items: center;
+  }
+
+  .account-profile-identity { flex-wrap: wrap; }
+  .account-profile-identity > .account-button { width: 100%; }
+
+  .account-transfer-history li { grid-template-columns: minmax(0, 1fr) auto; }
+  .account-transfer-history li > .r04-link { grid-column: 1 / -1; }
+
+  .account-invite .account-actions > *,
+  .ui-dialog.account-dialog footer > * { width: 100%; }
+  .ui-dialog.account-dialog footer { flex-direction: column-reverse; }
+  .ui-dialog.account-dialog .resale-breakdown .account-pairs {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .ui-dialog.account-dialog {
+    position: fixed;
+    inset: auto 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 18px 18px 0 0;
+  }
+}

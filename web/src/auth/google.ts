@@ -6,6 +6,7 @@ export interface GoogleProfile extends Profile {
 interface GoogleIdentity {
   initialize(options: {
     client_id: string;
+    nonce?: string;
     callback: (response: { credential: string }) => void;
   }): void;
   renderButton(
@@ -41,7 +42,7 @@ export function decodeGoogleCredential(credential: string): GoogleProfile {
       !data.name.trim()
     )
       throw new Error();
-    // Claims are decoded here; signature verification belongs on the future server.
+    // Local demo claims are only used without a hosted runtime.
     return {
       email: data.email,
       name: data.name,
@@ -76,16 +77,18 @@ function loadIdentity(): Promise<GoogleIdentity> {
 }
 export async function renderGoogleButton(
   element: HTMLElement,
-  onProfile: (p: GoogleProfile) => void,
+  onCredential: (credential: string) => void,
   onError: (error: Error) => void,
+  nonce?: string,
 ): Promise<void> {
   const gis = await loadIdentity();
   if (!element.isConnected) return;
   gis.initialize({
     client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+    nonce,
     callback: ({ credential }) => {
       try {
-        onProfile(decodeGoogleCredential(credential));
+        onCredential(credential);
       } catch (error) {
         onError(error as Error);
       }

@@ -6,6 +6,8 @@ import { disconnect } from "@/auth/wallet";
 import { googleSignOut } from "@/auth/google";
 import { Button, ConfirmDialog, useToast } from "@/components/ui";
 import { clearDestination, rememberDestination } from "@/auth/flow";
+import ThemeToggle from "./ThemeToggle";
+import "./system-ui.css";
 export default function UserMenu() {
   const { data: user } = useSession();
   const { data: mail } = useQuery(() => store.inbox());
@@ -42,26 +44,33 @@ export default function UserMenu() {
         Մուտք
       </Link>
     );
-  const wallet =
-    user.wallets.find((w) => w.address === user.activeWallet) ??
-    user.wallets.find((w) => !w.embedded) ??
-    user.wallets[0];
+  const displayName = user.name.trim() || user.email || "Հաշիվ";
+  const initials = displayName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0])
+    .join("")
+    .toLocaleUpperCase("hy");
+  const unread = mail?.filter((message) => !message.read).length || 0;
+  const accountLinks = [
+    ["/profile", "Հաշիվ"],
+    ["/tickets", "Իմ տոմսերը"],
+    ["/inbox", "Նամակներ"],
+    ["/souvenirs", "Իմ հուշանվերները"],
+  ];
   return (
     <div className="user-menu" ref={root}>
       <Button
         ref={trigger}
         className="btn"
+        aria-label="Հաշվի ընտրացանկ"
         aria-expanded={open}
         aria-controls="user-menu"
         onClick={() => setOpen(!open)}
       >
-        <span className="user-name">
-          {user.name ||
-            (wallet
-              ? `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}`
-              : "Հաշիվ")}
+        <span className="user-avatar" aria-hidden="true">
+          {initials}
         </span>
-        <span aria-hidden="true">▾</span>
       </Button>
       {open && (
         <div
@@ -69,70 +78,101 @@ export default function UserMenu() {
           id="user-menu"
           style={{ maxWidth: "calc(100vw - 32px)" }}
         >
-          <p style={{ overflowWrap: "anywhere", marginBottom: 8 }}>
-            {user.email || user.name}
+          <p className="user-menu-name">
+            {displayName}
+            {user.email && user.email !== displayName && (
+              <span>{user.email}</span>
+            )}
           </p>
-          <Link
-            className="nav-item"
-            to={user.needsOnboarding ? "/onboarding" : "/profile"}
-            onClick={() => setOpen(false)}
-          >
-            Պրոֆիլ
-          </Link>
-          <Link
-            className="nav-item"
-            to={user.needsOnboarding ? "/onboarding" : "/inbox"}
-            onClick={() => {
-              if (user.needsOnboarding) rememberDestination("/inbox");
-              setOpen(false);
-            }}
-          >
-            Նամակներ{" "}
-            <span className="count">
-              {mail?.filter((m) => !m.read).length || 0}
-            </span>
-          </Link>
-          <Button
-            variant="ghost"
-            className="nav-item"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              setError("");
-              try {
-                await store.signOut();
-                googleSignOut();
+          <div className="user-menu-nav">
+            {user.roles.includes("organizer") && (
+              <Link
+                className="nav-item"
+                to="/organizer"
+                onClick={() => setOpen(false)}
+              >
+                Կազմակերպչի վահանակ
+              </Link>
+            )}
+            {user.roles.includes("controller") && (
+              <Link
+                className="nav-item"
+                to="/gate"
+                onClick={() => setOpen(false)}
+              >
+                Մուտքի ստուգում
+              </Link>
+            )}
+            {user.roles.includes("admin") && (
+              <Link
+                className="nav-item"
+                to="/admin"
+                onClick={() => setOpen(false)}
+              >
+                Կառավարում
+              </Link>
+            )}
+            {accountLinks.map(([to, label]) => (
+              <Link
+                className="nav-item"
+                key={to}
+                to={user.needsOnboarding ? "/onboarding" : to}
+                onClick={() => {
+                  if (user.needsOnboarding) rememberDestination(to);
+                  setOpen(false);
+                }}
+              >
+                {label}
+                {to === "/inbox" && unread > 0 && (
+                  <span className="user-unread">{unread}</span>
+                )}
+              </Link>
+            ))}
+          </div>
+          <div className="user-menu-options">
+            <ThemeToggle className="nav-item theme-toggle" />
+            <Button
+              variant="ghost"
+              className="nav-item"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setError("");
+                try {
+                  await store.signOut();
+                  googleSignOut();
+                  setOpen(false);
+                  void disconnect().catch(() => {});
+                  clearDestination();
+                  toast({ message: "Դուք դուրս եք եկել։", tone: "positive" });
+                  navigate("/", { replace: true });
+                } catch {
+                  setError("Ելքը չհաջողվեց․ փորձեք կրկին");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Ելք
+            </Button>
+            {error && <p role="alert">{error}</p>}
+            <Button
+              variant="ghost"
+              className="nav-item reset"
+              onClick={() => {
                 setOpen(false);
-                void disconnect().catch(() => {});
-                clearDestination();
-                toast({ message: "Դուք դուրս եք եկել։", tone: "positive" });
-                navigate("/", { replace: true });
-              } catch {
-                setError("Ելքը չհաջողվեց․ փորձեք կրկին");
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            Ելք
-          </Button>
-          {error && <p role="alert">{error}</p>}
-          <Button
-            variant="ghost"
-            className="nav-item reset"
-            onClick={() => {
-              setOpen(false);
-              setResetOpen(true);
-            }}
-          >
-            Վերականգնել դեմո տվյալները
-          </Button>
+                setResetOpen(true);
+              }}
+            >
+              Վերականգնել դեմո տվյալները
+            </Button>
+          </div>
         </div>
       )}
       <ConfirmDialog
         open={resetOpen}
         onClose={() => setResetOpen(false)}
-        title="Վերականգնե՞լ տվյալները"
+        title="Վերականգնե՞լ դեմո տվյալները"
         consequences="Ձեր դեմո գնումները և փոփոխությունները կջնջվեն։ Սկզբնական տվյալները կվերականգնվեն։"
         confirmLabel="Վերականգնել"
         onConfirm={async () => {

@@ -39,7 +39,8 @@ export default function OfflinePassPanel({
     [confirmation, setConfirmation] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [confirm, setConfirm] = useState(false);
+    [confirm, setConfirm] = useState(false),
+    [showPassQr, setShowPassQr] = useState(false);
   const pass = query.data,
     available =
       ticket.status === "Active" &&
@@ -57,6 +58,7 @@ export default function OfflinePassPanel({
   function close() {
     if (busy) return;
     setOpen(false);
+    setShowPassQr(false);
     setPin("");
     setConfirmation("");
     setError("");
@@ -157,7 +159,7 @@ export default function OfflinePassPanel({
       >
         Օֆլայն անցաթուղթ
       </Button>
-      <Dialog open={open} onClose={close} title="Օֆլայն անցաթուղթ">
+      <Dialog className="account-dialog" open={open} onClose={close} title="Հյուրի օֆլայն անցաթուղթ">
         <div className="r04-stack">
           {query.error ? (
             <ReadError error={query.error} retry={query.refresh} />
@@ -179,10 +181,12 @@ export default function OfflinePassPanel({
                     <p>
                       {date(event.startsAt)} · {event.venue}
                     </p>
-                    <QrImage
-                      value={pass.qrText}
-                      alt={"Օֆլայն անցաթուղթ՝ " + pass.guestName}
-                    />
+                    <div className={showPassQr ? "account-offline-qr" : "account-offline-qr is-hidden"}>
+                      <QrImage
+                        value={pass.qrText}
+                        alt={"Օֆլայն անցաթուղթ՝ " + pass.guestName}
+                      />
+                    </div>
                     <p>{place(ticket, event)}</p>
                     <p>
                       {ticket.id} · թողարկում №{pass.issueNo}
@@ -192,6 +196,9 @@ export default function OfflinePassPanel({
                   <div className="r04-actions">
                     <Button variant="primary" loading={busy} onClick={download}>
                       Ներբեռնել PNG
+                    </Button>
+                    <Button onClick={() => setShowPassQr(!showPassQr)}>
+                      {showPassQr ? "Թաքցնել QR-ը" : "Ցույց տալ մուտքի QR-ը"}
                     </Button>
                     <Button onClick={() => window.print()}>Տպել</Button>
                     <Button variant="danger" onClick={() => setConfirm(true)}>
@@ -293,6 +300,7 @@ export default function OfflinePassPanel({
         </div>
       </Dialog>
       <ConfirmDialog
+        className="account-dialog"
         open={confirm}
         onClose={() => setConfirm(false)}
         title="Հետ կանչե՞լ անցաթուղթը"

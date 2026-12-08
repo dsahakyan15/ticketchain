@@ -1,3 +1,4 @@
+import { eventSeatRow } from "@/components/eventSeatRow";
 import type { Event, Ticket, OfflinePass, TicketView } from "@/store/types";
 import {
   Button,
@@ -37,18 +38,20 @@ export const date = (value: number) => {
 };
 export const money = (value: number) =>
   new Intl.NumberFormat("hy-AM").format(value) + " ֏";
-export const place = (ticket: Ticket, event: Event) => {
-  const s = ticket.place,
-    g = event.groups.find((g) => g.id === s.groupId)?.name ?? s.groupId;
-  return event.kind === "ga"
-    ? g + " · №" + (s.unit ?? "—")
-    : g + " · շարք " + s.row + ", տեղ " + s.seat;
+export const seatLabel = (seat: Ticket["place"], eventId?: string) =>
+  seat.unit !== undefined
+    ? "№" + seat.unit
+    : "Շարք " + (seat.row === undefined ? "—" : eventSeatRow(eventId, seat.row)) + " · Տեղ " + seat.seat;
+export const place = (ticket: Pick<Ticket, "place">, event: Pick<Event, "id" | "kind" | "groups">) => {
+  const seat = ticket.place;
+  const group = event.groups.find((g) => g.id === seat.groupId)?.name ?? seat.groupId;
+  return group + " · " + (event.kind === "ga" ? "№" + (seat.unit ?? "—") : seatLabel(seat, event.id));
 };
 export const message = (e: unknown) =>
   e instanceof Error ? e.message : "Գործողությունը հնարավոր չէ կատարել";
 export function ticketState(
-  t: Ticket,
-  e: Event,
+  t: Pick<Ticket, "status" | "refunded">,
+  e: Pick<Event, "endsAt" | "cancelled">,
   p: Pick<OfflinePass, "active" | "blocked"> | null | undefined,
   now: number,
 ) {
@@ -143,7 +146,11 @@ export function EntryState({
 
 export const ticketCode = (id: string) =>
   "TC-" + id.replace(/^TC-/i, "").slice(0, 6).toUpperCase();
-export function TicketStateDetails({ view }: { view: TicketView }) {
+export function TicketStateDetails({
+  view,
+}: {
+  view: Pick<TicketView, "pass" | "usedAt"> & { ticket: Pick<Ticket, "status" | "refunded" | "paid"> };
+}) {
   if (view.ticket.refunded)
     return <p>Վերադարձված է {money(view.ticket.paid)}</p>;
   if (view.ticket.status === "Burned")

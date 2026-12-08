@@ -7,7 +7,7 @@ export default function NewEventPage() {
   const navigate = useNavigate(),
     toast = useToast();
   return (
-    <div className="org-page">
+    <div className="org-page org-create">
       <PageHeader
         title="Նոր միջոցառում"
         back={<Link to="/organizer">← Իմ միջոցառումները</Link>}

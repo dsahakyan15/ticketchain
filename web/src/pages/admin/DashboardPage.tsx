@@ -17,7 +17,7 @@ import {
   Select,
   StatusPill,
 } from "@/components/ui";
-import { AdminNav, QueryState, dateTime, money } from "./shared";
+import { QueryState, dateTime, money } from "./shared";
 const kinds: Record<Tx["kind"], string> = {
   Mint: "Առաջնային վաճառք",
   Resale: "Վերավաճառք",
@@ -128,12 +128,8 @@ export default function DashboardPage() {
     </StatusPill>
   );
   return (
-    <div className="r08">
-      <PageHeader
-        title="Հարթակի եկամուտներ"
-        description="TicketChain · ֆինանսներ և կազմակերպիչներ"
-      />
-      <AdminNav />
+    <div className="r08 r08-finance">
+      <PageHeader title="Հարթակի եկամուտներ" />
       <div className="r08-toolbar">
         <Field label="Ժամանակահատված · Երևան">
           <Select value={period} onChange={(e) => setPeriod(e.target.value)}>
@@ -151,24 +147,28 @@ export default function DashboardPage() {
       {data && !query.error && (
         <>
           <section className="r08-overview" aria-label="Եկամուտների ամփոփում">
-            <div>
-              <p className="r08-muted">Ընդհանուր եկամուտ</p>
-              <p className="r08-total">
-                <Price amount={revenue?.total || 0} />
-              </p>
+            <div className="r08-summary">
+              <div>
+                <p className="r08-muted">Ընդհանուր եկամուտ</p>
+                <p className="r08-total">
+                  <Price amount={revenue?.total || 0} />
+                </p>
+              </div>
               {viewer.platformFees && (
-                <dl className="r08-sources">
-                  {[
-                    ["Առաջնային վաճառք · 10 %", revenue?.primary],
-                    ["Վերավաճառք · 7 %", revenue?.resale],
-                    ["Սպասարկման վճար", revenue?.fees],
-                  ].map(([label, value]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>{money(Number(value || 0))}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <>
+                  <div>
+                    <p className="r08-muted">Առաջնային վաճառք · 10 %</p>
+                    <p className="r08-total">{money(revenue?.primary || 0)}</p>
+                  </div>
+                  <div>
+                    <p className="r08-muted">Վերավաճառք · 7 %</p>
+                    <p className="r08-total">{money(revenue?.resale || 0)}</p>
+                  </div>
+                  <div>
+                    <p className="r08-muted">Սպասարկման վճար</p>
+                    <p className="r08-total">{money(revenue?.fees || 0)}</p>
+                  </div>
+                </>
               )}
             </div>
             <div className="r08-chart">
@@ -213,7 +213,7 @@ export default function DashboardPage() {
             </div>
           </section>
           <div className="r08-context">
-            <Link to="/admin/kyc">Սպասող KYC հայտեր՝ {queue.length} →</Link>
+            <Link to="/admin/kyc">Սպասող հայտեր՝ {queue.length} →</Link>
             <Link to="/admin/users">
               {data.users.length} օգտատեր ·{" "}
               {data.users.filter((u) => u.roles.includes("organizer")).length}{" "}
@@ -343,11 +343,12 @@ export default function DashboardPage() {
         </>
       )}
       <Dialog
+        className="r08-transaction"
         open={!!tx}
         onClose={() => setSelected(undefined)}
         title="Գործարքի տվյալներ"
       >
-        <div className="r08">
+        <div className="r08-transaction-body">
           {tx && (
             <>
               <p>

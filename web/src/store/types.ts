@@ -16,6 +16,8 @@ export interface User {
   wallets: Wallet[];
   activeWallet?: string;
   needsOnboarding?: boolean;
+  emailVerified?: boolean;
+  googleSubject?: string;
   /** Roles whose removal is forbidden for the current viewer. */
   lockedRoles?: Role[];
   /** Inventory owner with authentication disabled. */
@@ -57,10 +59,12 @@ export interface Event {
   cancelled: boolean;
   firstSale: boolean;
   hidden?: boolean;
+  /** Public catalogue inventory; computed from tickets by listEvents. */
+  soldOut?: boolean;
 }
 export type EventDraft = Omit<
   Event,
-  "id" | "organizerId" | "controllerIds" | "cancelled" | "firstSale"
+  "id" | "organizerId" | "controllerIds" | "cancelled" | "firstSale" | "hidden" | "soldOut"
 >;
 export interface EventFilter {
   status?: "upcoming" | "ongoing" | "past";
@@ -110,13 +114,43 @@ export interface Ticket {
   emailToken: string;
   boughtAt: number;
   refunded?: boolean;
+  admissionVersion?: number;
+}
+export type TransferStatus = "pending" | "accepted" | "declined" | "revoked" | "expired";
+export interface TicketTransfer {
+  id: string;
+  ticketId: string;
+  eventId: string;
+  senderId: string;
+  senderName: string;
+  email: string;
+  recipientId?: string;
+  createdAt: number;
+  expiresAt: number;
+  status: TransferStatus;
+  resolvedAt?: number;
+  delivery?: "demo" | "email" | "failed";
+  eventTitle: string;
+  eventVenue: string;
+  eventStartsAt: number;
+  seat: Seat;
 }
 export interface TicketView {
   ticket: Ticket;
   event: Event;
   pass: Pick<OfflinePass, "active" | "blocked" | "guestName"> | null;
   usedAt?: number;
+  transfer?: TicketTransfer;
   qr?: string;
+}
+export type PublicTicketView = Pick<TicketView, "pass" | "usedAt" | "qr"> & {
+  ticket: Pick<Ticket, "id" | "place" | "status" | "paid" | "refunded">;
+  event: Pick<Event, "id" | "type" | "kind" | "title" | "venue" | "startsAt" | "endsAt" | "cancelled" | "groups">;
+};
+export interface SoldTicket {
+  event: Event;
+  place: Seat;
+  price: number;
 }
 export interface Listing {
   id: string;
@@ -283,12 +317,12 @@ export class StoreError extends Error {
 }
 export interface Store {
   getSession(): Promise<User | null>;
-  signInWithGoogle(profile: Profile): Promise<User>;
-  signInWithWallet(address: string, walletName: string): Promise<User>;
-  linkWallet(address: string, walletName: string): Promise<User>;
+  signInWithGoogle(profile: Profile, googleSubject?: string): Promise<User>;
+  signInWithWallet(address: string, walletName: string, verified?: boolean): Promise<User>;
+  linkWallet(address: string, walletName: string, verified?: boolean): Promise<User>;
   unlinkWallet(address: string): Promise<User>;
   setActiveWallet(address: string): Promise<User>;
-  completeProfile(profile: Profile): Promise<User>;
+  completeProfile(profile: Profile, emailVerified?: boolean): Promise<User>;
   signOut(): Promise<void>;
   listDemoAccounts(): Promise<User[]>;
   signInAsDemo(userId: string): Promise<User>;
@@ -330,15 +364,22 @@ export interface Store {
   ): Promise<Quote>;
   pay(holdId: string, options?: PaymentOptions): Promise<Tx>;
   myTickets(): Promise<Ticket[]>;
+  inviteTransfer(ticketId: string, email: string): Promise<TicketTransfer>;
+  getTransfer(id: string): Promise<TicketTransfer>;
+  listTransfers(): Promise<TicketTransfer[]>;
+  acceptTransfer(id: string): Promise<TicketTransfer>;
+  declineTransfer(id: string): Promise<TicketTransfer>;
+  revokeTransfer(id: string): Promise<TicketTransfer>;
   getTicket(id: string): Promise<Ticket>;
   getTicketView(id: string): Promise<TicketView>;
-  getTicketViewByEmailToken(token: string): Promise<TicketView>;
+  getTicketViewByEmailToken(token: string): Promise<PublicTicketView>;
   getQrPayload(ticketId: string): Promise<string>;
   getTicketByEmailToken(token: string): Promise<Ticket>;
   getQrPayloadByEmailToken(token: string): Promise<string>;
   mySouvenirs(): Promise<Souvenir[]>;
   listTicket(ticketId: string, price: number): Promise<Listing>;
   delistTicket(ticketId: string): Promise<void>;
+  getSoldTicket(ticketId: string): Promise<SoldTicket | null>;
   listMarket(
     filter?: EventFilter,
   ): Promise<(Listing & { place: Seat; held: boolean })[]>;

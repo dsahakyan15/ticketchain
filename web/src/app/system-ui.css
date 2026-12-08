@@ -1,0 +1,162 @@
+.system-page {
+  display: grid;
+  justify-items: start;
+  gap: clamp(16px, 2.5vw, 33px);
+  padding-block: clamp(45px, 11vw, 170px) clamp(45px, 9vw, 130px);
+  overflow-wrap: anywhere;
+}
+
+.system-page h1 {
+  font-size: clamp(33px, 5.3vw, 76px);
+  font-weight: 700;
+  line-height: 1.13;
+  letter-spacing: -0.04em;
+}
+
+.system-page > p:not(.system-page-code) {
+  color: var(--muted);
+  font-size: clamp(18px, 2vw, 28px);
+}
+
+.system-page .system-page-code {
+  font-size: clamp(98px, 16vw, 240px);
+  font-weight: 750;
+  line-height: 0.86;
+  letter-spacing: -0.07em;
+}
+
+.system-page-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.system-page .system-page-actions .btn {
+  min-height: 48px;
+  padding-inline: clamp(17px, 2.5vw, 32px);
+  border-radius: 8px;
+  font-size: clamp(15px, 1.5vw, 19px);
+}
+
+.studio-account .user-menu .user-dropdown .nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 10px;
+  text-align: left;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.user-dropdown .user-menu-name {
+  margin: 0 0 6px;
+  padding-block-end: 10px;
+  color: var(--text);
+  border-block-end: 1px solid var(--border);
+}
+
+.user-dropdown .user-menu-name span {
+  display: block;
+  margin-block-start: 3px;
+  color: var(--muted);
+  font-size: var(--fs-small);
+  font-weight: 400;
+}
+
+.user-dropdown .user-menu-nav,
+.user-dropdown .user-menu-options {
+  display: grid;
+}
+
+.user-dropdown .user-menu-options {
+  border-block-start: 1px solid var(--border);
+  margin-block-start: 6px;
+  padding-block-start: 6px;
+}
+
+.user-menu .user-avatar {
+  flex: none;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+
+.user-dropdown .user-unread {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  min-height: 22px;
+  padding-inline: 6px;
+  border-radius: 20px;
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+
+.user-dropdown .theme-toggle[aria-pressed="true"],
+.site-footer .theme-toggle[aria-pressed="true"] {
+  color: var(--accent-ink);
+}
+
+.user-dropdown .theme-toggle::after {
+  content: "";
+  box-sizing: border-box;
+  width: 25px;
+  height: 15px;
+  flex: none;
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  background: radial-gradient(
+    circle at 6px center,
+    var(--muted) 3px,
+    transparent 4px
+  );
+}
+
+.user-dropdown .theme-toggle[aria-pressed="true"]::after {
+  border-color: var(--accent);
+  background: radial-gradient(
+    circle at 17px center,
+    var(--accent) 3px,
+    transparent 4px
+  );
+}
+
+.studio-shell .site-footer .footer-meta {
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.site-footer .footer-utility {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
+}
+
+.site-footer .theme-toggle {
+  padding: 0;
+  min-height: 44px;
+  font-size: inherit;
+}
+
+@media (max-width: 650px) {
+  .system-page {
+    padding-block-start: 48px;
+  }
+
+  .user-menu .user-avatar {
+    font-size: 12px;
+  }
+}
+.system-application {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  max-width: 100%;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}

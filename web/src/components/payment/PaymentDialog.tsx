@@ -80,6 +80,7 @@ export default function PaymentDialog({
     <Dialog
       open
       title="Հաստատել վճարումը"
+      className="studio-payment-dialog"
       onClose={() => {
         if (!locked.current) onClose();
       }}

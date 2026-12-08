@@ -1,10 +1,11 @@
+import { eventSeatRow } from "@/components/eventSeatRow";
 import { StoreError } from "@/store/types";
 import type { Seat } from "@/store/types";
 export const amd = (value: number) =>
   new Intl.NumberFormat("hy-AM").format(value) + " ֏";
-export const seatLabel = (place: Seat, name: string) =>
+export const seatLabel = (place: Seat, name: string, eventId?: string) =>
   place.row !== undefined
-    ? `${name} · շարք ${place.row}, տեղ ${place.seat}`
+    ? `${name} · շարք ${eventSeatRow(eventId, place.row)}, տեղ ${place.seat}`
     : `${name} · ընդհանուր մուտք`;
 export function errorText(error: unknown): string {
   const messages: Record<string, string> = {

@@ -165,3 +165,105 @@
   font-size: clamp(18px, 4.8vw, 28px);
   white-space: nowrap;
 }
+
+.gate-page > .ui-field {
+  max-width: none;
+}
+
+.gate-page .gate-columns {
+  grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: clamp(16px, 3vw, 38px);
+}
+
+.gate-page .gate-sidebar {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
+}
+
+.gate-sidebar .gate-count,
+.gate-page :is(.gate-history, .gate-verdict, .gate-window) {
+  padding: clamp(16px, 2.4vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.gate-sidebar .gate-count,
+.gate-page .gate-verdict--yes {
+  background: var(--accent-soft);
+}
+
+.gate-sidebar .gate-count strong {
+  color: var(--accent-ink);
+  font-size: clamp(30px, 5vw, 60px);
+  line-height: 1.13;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gate-sidebar .gate-count strong span {
+  font-size: inherit;
+  color: inherit;
+}
+
+.gate-page .gate-viewfinder {
+  background: #242623;
+  min-height: clamp(245px, 36vw, 435px);
+}
+
+.gate-page .gate-target {
+  width: min(70%, 285px);
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(#fff, #fff) top left / 34px 2px no-repeat,
+    linear-gradient(#fff, #fff) top left / 2px 34px no-repeat,
+    linear-gradient(#fff, #fff) top right / 34px 2px no-repeat,
+    linear-gradient(#fff, #fff) top right / 2px 34px no-repeat,
+    linear-gradient(#fff, #fff) bottom left / 34px 2px no-repeat,
+    linear-gradient(#fff, #fff) bottom left / 2px 34px no-repeat,
+    linear-gradient(#fff, #fff) bottom right / 34px 2px no-repeat,
+    linear-gradient(#fff, #fff) bottom right / 2px 34px no-repeat;
+}
+
+.gate-page .gate-viewfinder p {
+  color: #fff;
+  background: #242623;
+}
+
+.gate-page .gate-verdict h2,
+.gate-page .ui-result-flash {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.gate-page .gate-window {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  min-height: 240px;
+  background: var(--surface);
+}
+
+.gate-page .gate-window h2 {
+  font-size: clamp(21px, 3vw, 31px);
+  color: var(--text);
+}
+
+.gate-page .gate-pin-sheet {
+  max-width: min(460px, calc(100% - 24px));
+}
+
+@media (min-width: 861px) {
+  .gate-page .gate-pin-sheet {
+    margin: auto;
+  }
+}
+
+@media (max-width: 850px) {
+  .gate-page .gate-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

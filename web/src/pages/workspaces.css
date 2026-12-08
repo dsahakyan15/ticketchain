@@ -1,0 +1,107 @@
+/* Shared visual treatment for the workspaces and access screens. */
+:root[data-theme="light"]
+  :is(.org-page, .r08, .gate-page, .auth-access, .ui-demo) {
+  --ground: #fafaf7;
+  --surface: #fff;
+  --surface-raised: #f2f4ef;
+  --border: #daddd6;
+  --control: #c3c9bf;
+  --text: #191b19;
+  --muted: #535b54;
+  --accent: #245342;
+  --accent-ink: #245342;
+  --accent-soft: #eaf1eb;
+  --accent-track: #dbe7dc;
+  --on-accent: #fff;
+  --positive: #245342;
+  --positive-soft: #eaf1eb;
+  --chart-mark: #245342;
+  --chart-1: #245342;
+  --chart-2: #628471;
+}
+
+:is(.org-page, .r08, .gate-page, .auth-access, .ui-demo) {
+  --radius-control: 8px;
+  --radius-card: 8px;
+  min-width: 0;
+}
+
+:is(.org-page, .r08, .gate-page, .ui-demo) .ui-page-header {
+  margin-block: 0 clamp(22px, 3vw, 36px);
+}
+
+:is(.org-page, .r08, .gate-page, .ui-demo) .ui-page-header h1 {
+  font-size: clamp(27px, 4.1vw, 51px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+:is(.org-page, .r08, .gate-page, .auth-access, .ui-demo)
+  :is(.ui-button--primary, .ui-sticky-action .ui-button--primary) {
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+:is(.org-page, .r08, .gate-page, .auth-access, .ui-demo)
+  :is(.ui-button--secondary, .ui-select, .ui-input) {
+  border-radius: var(--radius-control);
+  color: var(--text);
+}
+
+:is(.org-page, .r08, .gate-page, .auth-access, .ui-demo)
+  :is(input, select, textarea, .ui-button) {
+  min-width: 0;
+}
+
+:is(.org-page, .r08, .gate-page, .auth-access, .ui-demo) .ui-button {
+  white-space: normal;
+}
+
+:is(.org-page, .r08, .gate-page, .ui-demo) .ui-tabs {
+  border-bottom: 1px solid var(--border);
+  gap: clamp(16px, 4vw, 60px);
+  margin-bottom: clamp(20px, 2vw, 30px);
+}
+
+:is(.org-page, .r08, .gate-page, .ui-demo)
+  .ui-tabs
+  button[aria-selected="true"] {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 650;
+}
+
+:is(.org-page, .r08, .gate-page, .auth-access, .ui-demo) .ui-dialog {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: clamp(20px, 3vw, 32px);
+}
+
+:is(.org-page, .r08, .gate-page, .auth-access, .ui-demo) .ui-dialog h2 {
+  font-weight: 700;
+  font-size: clamp(20px, 3vw, 29px);
+  line-height: 1.2;
+  margin: 0;
+}
+
+:is(.org-page, .r08, .gate-page, .auth-access, .ui-demo) .ui-dialog::backdrop {
+  background: #191b1973;
+}
+
+@media (max-width: 640px) {
+  :is(.org-page, .r08, .gate-page, .ui-demo) .ui-page-header {
+    margin-bottom: 20px;
+  }
+  :is(.org-page, .r08, .gate-page, .ui-demo) .ui-page-header-row {
+    align-items: start;
+    flex-direction: column;
+  }
+  :is(.org-page, .r08, .gate-page, .ui-demo) .ui-bottom-sheet {
+    border-radius: 8px 8px 0 0;
+  }
+}

@@ -1,0 +1,156 @@
+.cinema-collection {
+  scroll-margin-top: 32px;
+  margin-block: 0 80px;
+}
+.cinema-posters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 28px;
+}
+.cinema-film {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  cursor: pointer;
+}
+.cinema-film-art {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--raised);
+}
+.cinema-film-art > img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  transition: transform 500ms var(--ease-out);
+}
+.cinema-film:hover .cinema-film-art > img {
+  transform: scale(1.035);
+}
+.cinema-film-heading {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+.cinema-film-heading > strong {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+.cinema-film-heading > span,
+.cinema-film-genre {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cinema-film-genre {
+  display: block;
+  margin-top: 6px;
+}
+.cinema-film-open {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  background: var(--reel-white);
+  color: var(--reel-black);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 22px;
+}
+.cinema-dialog {
+  width: min(780px, calc(100% - 32px));
+  max-width: 780px;
+}
+.cinema-dialog-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 28px;
+}
+.cinema-dialog-content > img {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+}
+.cinema-dialog-content > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+.cinema-dialog-content small {
+  color: var(--muted);
+  margin-top: auto;
+}
+.photo-credits > div {
+  max-height: min(640px, 75svh);
+  overflow-y: auto;
+}
+
+@media (max-width: 1000px) {
+  .cinema-posters {
+    gap: 18px;
+  }
+  .cinema-film-heading {
+    align-items: flex-start;
+    gap: 4px;
+    flex-direction: column;
+  }
+}
+@media (max-width: 600px) {
+  .cinema-collection {
+    margin-bottom: 48px;
+  }
+  .cinema-posters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 14px;
+    margin-top: 22px;
+  }
+  .cinema-film-art {
+    border-radius: 9px;
+  }
+  .cinema-film-heading {
+    flex-direction: row;
+    margin-top: 12px;
+    align-items: baseline;
+  }
+  .cinema-film-heading > strong {
+    font-size: 14px;
+  }
+  .cinema-film-heading > span {
+    font-size: 11px;
+  }
+  .cinema-film-genre {
+    font-size: 11px;
+  }
+  .cinema-film-open {
+    width: 30px;
+    height: 30px;
+    right: 10px;
+    bottom: 10px;
+    font-size: 18px;
+  }
+  .cinema-dialog-content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .cinema-dialog-content > img {
+    width: 65%;
+    max-width: 210px;
+    margin-inline: auto;
+  }
+}

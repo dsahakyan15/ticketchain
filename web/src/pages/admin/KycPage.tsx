@@ -11,10 +11,9 @@ import {
   PageHeader,
   Select,
   StatusPill,
-  StickyActionBar,
   useToast,
 } from "@/components/ui";
-import { AdminNav, QueryState, dateTime, message } from "./shared";
+import { QueryState, dateTime, message } from "./shared";
 const labels = {
   pending: "Սպասում է",
   approved: "Հաստատված",
@@ -68,9 +67,8 @@ export default function KycPage() {
     }
   }
   return (
-    <div className="r08">
-      <PageHeader title="KYC հայտեր" description="Կազմակերպիչների ստուգում" />
-      <AdminNav />
+    <div className="r08 r08-kyc">
+      <PageHeader title={k ? "Հայտի ստուգում" : "Կազմակերպիչների ստուգում"} />
       <QueryState {...query} retry={query.refresh} />
       {!query.loading &&
         !query.error &&
@@ -93,78 +91,88 @@ export default function KycPage() {
                 {labels[k.status]}
               </StatusPill>
             </div>
-            <dl className="r08-facts">
-              <div>
-                <dt>Հայտատու</dt>
-                <dd>
-                  {user?.name || k.userId}
-                  <small>{user?.email}</small>
-                </dd>
-              </div>
-              <div>
-                <dt>ՀՎՀՀ</dt>
-                <dd>{k.taxId}</dd>
-              </div>
-              <div>
-                <dt>Ներկայացված է</dt>
-                <dd>{dateTime(k.createdAt)}</dd>
-              </div>
-              <div>
-                <dt>Կոնտակտ</dt>
-                <dd>{k.contact || "—"}</dd>
-              </div>
-              <div>
-                <dt>Նկարագրություն</dt>
-                <dd>{k.description || "—"}</dd>
-              </div>
-            </dl>
-            <h2>Փաստաթղթեր</h2>
-            {k.documents?.length ? (
-              <List>
-                {k.documents.map((d, i) => (
-                  <ListRow key={i}>
-                    <span className="r08-wrap">{d}</span>
-                  </ListRow>
-                ))}
-              </List>
-            ) : (
-              <p className="r08-muted">Փաստաթղթեր չեն ներկայացվել։</p>
-            )}
-            {k.note && <p>Մերժման պատճառ՝ {k.note}</p>}
-            {k.status === "pending" && (
-              <>
-                <Field
-                  label="Մերժման պատճառ"
-                  hint="Պարտադիր է միայն մերժելիս։"
-                  error={error || undefined}
-                >
-                  <Input
-                    value={note}
-                    disabled={busy}
-                    onChange={(e) => setNote(e.target.value)}
-                  />
-                </Field>
-                <div className="r08-reject">
-                  <Button
-                    variant="danger"
-                    disabled={busy || !note.trim()}
-                    onClick={() => void review(false)}
-                  >
-                    Մերժել հայտը
-                  </Button>
-                </div>
-                <StickyActionBar>
-                  <span>{k.organization}</span>
-                  <Button
-                    variant="primary"
-                    loading={busy}
-                    onClick={() => void review(true)}
-                  >
-                    Հաստատել
-                  </Button>
-                </StickyActionBar>
-              </>
-            )}
+            <div className="r08-application">
+              <section
+                className="r08-panel"
+                aria-label="Կազմակերպության տվյալներ"
+              >
+                <h2>Կազմակերպության տվյալներ</h2>
+                <dl className="r08-facts">
+                  <div>
+                    <dt>Հայտատու</dt>
+                    <dd>
+                      {user?.name || k.userId}
+                      <small>{user?.email}</small>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>ՀՎՀՀ</dt>
+                    <dd>{k.taxId}</dd>
+                  </div>
+                  <div>
+                    <dt>Ներկայացված է</dt>
+                    <dd>{dateTime(k.createdAt)}</dd>
+                  </div>
+                  <div>
+                    <dt>Կոնտակտ</dt>
+                    <dd>{k.contact || "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Նկարագրություն</dt>
+                    <dd>{k.description || "—"}</dd>
+                  </div>
+                </dl>
+                <h2>Փաստաթղթեր</h2>
+                {k.documents?.length ? (
+                  <List>
+                    {k.documents.map((d, i) => (
+                      <ListRow key={i}>
+                        <span className="r08-wrap">{d}</span>
+                      </ListRow>
+                    ))}
+                  </List>
+                ) : (
+                  <p className="r08-muted">Փաստաթղթեր չեն ներկայացվել։</p>
+                )}
+              </section>
+              <section className="r08-panel" aria-label="Որոշում">
+                <h2>Որոշում</h2>
+                {k.status !== "pending" && <p>{labels[k.status]}</p>}
+                {k.note && <p>Մերժման պատճառ՝ {k.note}</p>}
+                {k.status === "pending" && (
+                  <>
+                    <Field
+                      label="Մերժման պատճառ"
+                      hint="Պարտադիր է միայն մերժելիս։"
+                      error={error || undefined}
+                    >
+                      <Input
+                        value={note}
+                        disabled={busy}
+                        onChange={(e) => setNote(e.target.value)}
+                      />
+                    </Field>
+                    <div className="r08-decision-actions">
+                      <Button
+                        variant="danger"
+                        disabled={busy || !note.trim()}
+                        onClick={() => void review(false)}
+                      >
+                        Մերժել հայտը
+                      </Button>
+
+                      <Button
+                        variant="primary"
+                        loading={busy}
+                        onClick={() => void review(true)}
+                      >
+                        Հաստատել
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </section>
+            </div>
           </section>
         ) : (
           <>
@@ -182,42 +190,102 @@ export default function KycPage() {
               </Field>
               <span>{applications.length} հայտ · հնից նոր</span>
             </div>
-            <List>
-              {applications.map((k) => (
-                <ListRow
-                  key={k.id}
-                  trailing={
-                    <Button
-                      aria-label={"Դիտել " + k.organization + " հայտը"}
-                      onClick={() => setSelected(k.id)}
-                    >
-                      Դիտել
-                    </Button>
-                  }
-                >
-                  <strong>{k.organization}</strong>
-                  <small>
-                    ՀՎՀՀ {k.taxId} · {dateTime(k.createdAt)}
-                  </small>
-                  <StatusPill
-                    tone={
-                      k.status === "pending"
-                        ? "warning"
-                        : k.status === "approved"
-                          ? "positive"
-                          : "negative"
+            {applications.length > 0 && (
+              <div className="r08-desktop">
+                <table className="r08-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Կազմակերպություն</th>
+                      <th scope="col">Հայտատու</th>
+                      <th scope="col">Ստացվել է</th>
+                      <th scope="col">Կարգավիճակ</th>
+                      <th scope="col">
+                        <span className="sr-only">Գործողություն</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {applications.map((application) => (
+                      <tr key={application.id}>
+                        <td>
+                          <strong>{application.organization}</strong>
+                          <small>ՀՎՀՀ {application.taxId}</small>
+                        </td>
+                        <td>
+                          {query.data?.users.find(
+                            (u) => u.id === application.userId,
+                          )?.name || application.userId}
+                        </td>
+                        <td>{dateTime(application.createdAt)}</td>
+                        <td>
+                          <StatusPill
+                            tone={
+                              application.status === "approved"
+                                ? "positive"
+                                : application.status === "rejected"
+                                  ? "negative"
+                                  : "warning"
+                            }
+                          >
+                            {labels[application.status]}
+                          </StatusPill>
+                        </td>
+                        <td>
+                          <Button
+                            aria-label={
+                              "Դիտել " + application.organization + " հայտը"
+                            }
+                            variant="ghost"
+                            onClick={() => setSelected(application.id)}
+                          >
+                            Բացել
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div className="r08-mobile">
+              <List>
+                {applications.map((k) => (
+                  <ListRow
+                    key={k.id}
+                    trailing={
+                      <Button
+                        aria-label={"Դիտել " + k.organization + " հայտը"}
+                        variant="ghost"
+                        onClick={() => setSelected(k.id)}
+                      >
+                        Դիտել
+                      </Button>
                     }
                   >
-                    {labels[k.status]}
-                  </StatusPill>
-                </ListRow>
-              ))}
-            </List>
+                    <strong>{k.organization}</strong>
+                    <small>
+                      ՀՎՀՀ {k.taxId} · {dateTime(k.createdAt)}
+                    </small>
+                    <StatusPill
+                      tone={
+                        k.status === "pending"
+                          ? "warning"
+                          : k.status === "approved"
+                            ? "positive"
+                            : "negative"
+                      }
+                    >
+                      {labels[k.status]}
+                    </StatusPill>
+                  </ListRow>
+                ))}
+              </List>
+            </div>
             {!applications.length && (
               <EmptyState
                 title={
                   status === "pending"
-                    ? "Սպասող KYC հայտեր չկան։"
+                    ? "Սպասող հայտեր չկան։"
                     : "Այս կարգավիճակով հայտեր չկան։"
                 }
                 action={

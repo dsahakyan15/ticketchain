@@ -37,13 +37,41 @@ beforeEach(() => {
   store = createLocalStore({ storage, now: () => now });
 });
 describe("local Store lifecycle", () => {
-  it("publishes only the name of a non-demo organizer to signed-out readers", async () => {
-    const user = await store.signInWithGoogle({
-      name: "New Organizer",
-      email: "org@example.com",
+  it("publishes only the name of an organizer mentioned in the public catalogue", async () => {
+    const profile = { name: "New Organizer", email: "org@example.com" };
+    const organizer = await store.signInWithGoogle(profile);
+    const application = await store.submitKyc({
+      organization: profile.name,
+      taxId: "12345678",
+    });
+    await store.signInAsDemo("admin");
+    await store.reviewKyc(application.id, true);
+    await store.signInWithGoogle(profile);
+    const example = await store.getEvent("khach123");
+    await store.createEvent({
+      title: "Public concert",
+      type: example.type,
+      city: example.city,
+      venue: example.venue,
+      kind: example.kind,
+      startsAt: example.startsAt,
+      endsAt: example.endsAt,
+      salesStart: example.salesStart,
+      tone: example.tone,
+      description: "",
+      limit: example.limit,
+      souvenirDiscount: example.souvenirDiscount,
+      groups: example.groups,
+    });
+    const privateUser = await store.signInWithGoogle({
+      name: "Private Participant",
+      email: "participant@example.com",
     });
     await store.signOut();
-    expect(await store.getOrganizerName(user.id)).toBe("New Organizer");
+    expect(await store.getOrganizerName(organizer.id)).toBe(profile.name);
+    await expect(store.getOrganizerName(privateUser.id)).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
     await expect(store.listUsers()).rejects.toBeDefined();
   });
   it("keeps session identity per tab and refresh while sharing purchases", async () => {

@@ -1,6 +1,103 @@
 import { breakdown } from "@/domain/money";
 import { allSeats } from "./local/core";
 import type { State } from "./state";
+import type { Event } from "./types";
+
+const studioTitles = {
+  khach123: ["Խաչատրյան 123. Գայանե և Սպարտակ", "Khachaturian 123: Gayane and Spartacus", "Արամ Խաչատրյան համերգասրահ", "Aram Khachaturian Concert Hall"],
+  jazz: ["Երևանյան ջազ գիշեր", "Yerevan Jazz Night", "Կամերային երաժշտության տուն", "Komitas Chamber Music House"],
+  derby: ["Արարատ-Արմենիա — Փյունիկ", "Ararat-Armenia vs. Pyunik", "Հանրապետական մարզադաշտ", "Republican Stadium"],
+  hamlet: ["Համլետ", "Hamlet", "Սունդուկյանի անվան թատրոն", "Sundukyan Theatre"],
+  gyumri: ["Գյումրու ձմեռային երեկո", "Winter Evening in Gyumri", "Վ. Աճեմյանի անվան դրամատիկական թատրոն", "Vardan Achemyan Drama Theatre"],
+  rock: ["Ձմեռային ռոք փառատոն", "Winter Rock Festival", "Կարեն Դեմիրճյանի անվան համալիր", "Karen Demirchyan Complex"],
+  oldfolk: ["Ազգային պարի երեկո", "Armenian Folk Dance Evening", "Կամերային երաժշտության տուն", "Komitas Chamber Music House"],
+} as const;
+
+const studioDefaults = {
+  organizerId: "yl",
+  city: "Երևան",
+  salesStart: Date.parse("2026-12-01T09:00:00+04:00"),
+  tone: "#245342",
+  limit: 4,
+  souvenirDiscount: 0.15,
+  controllerIds: ["gor"],
+  cancelled: false,
+  firstSale: false,
+};
+
+const studioEvents: Event[] = [
+  {
+    ...studioDefaults,
+    id: "interstellar",
+    title: "Interstellar",
+    type: "Կինո",
+    venue: "Cinema Moscow",
+    kind: "seated",
+    startsAt: Date.parse("2026-12-18T19:30:00+04:00"),
+    endsAt: Date.parse("2026-12-18T22:20:00+04:00"),
+    description: "Քրիստոֆեր Նոլանի գիտաֆանտաստիկ ֆիլմը։ Կուպերն ու հետազոտողների խումբը հեռանում են Երկրից՝ մարդկության համար նոր տուն գտնելու հույսով։",
+    groups: [{ id: "standard", name: "Ստանդարտ", rows: 5, seats: 12, supply: 60, price: 5000, resaleMin: 1100 }],
+  },
+  {
+    ...studioDefaults,
+    id: "swan-lake",
+    title: "Swan Lake",
+    type: "Բալետ",
+    venue: "Armenian National Opera and Ballet Theatre",
+    kind: "seated",
+    startsAt: Date.parse("2027-01-24T19:00:00+04:00"),
+    endsAt: Date.parse("2027-01-24T21:30:00+04:00"),
+    description: "Չայկովսկու դասական բալետը՝ չորս գործողությամբ։",
+    groups: [{ id: "parter", name: "Պարտեր", rows: 7, seats: 16, supply: 112, price: 8500, resaleMin: 1100 }],
+  },
+  {
+    ...studioDefaults,
+    id: "hans-zimmer-live",
+    title: "Hans Zimmer Live",
+    type: "Համերգ",
+    venue: "Karen Demirchyan Complex",
+    kind: "ga",
+    startsAt: Date.parse("2026-12-20T20:00:00+04:00"),
+    endsAt: Date.parse("2026-12-20T22:30:00+04:00"),
+    description: "Հանս Ցիմերի երաժշտությունը կինոյից՝ կենդանի նվագախմբի կատարմամբ։",
+    groups: [
+      { id: "ga", name: "Ընդհանուր մուտք", supply: 160, price: 5000, resaleMin: 1100 },
+      { id: "front", name: "Առջևի գոտի", supply: 40, price: 7500, resaleMin: 1100 },
+    ],
+  },
+];
+
+function freshStudioEvents(now: number): Event[] {
+  if (studioEvents.some((event) => event.startsAt > now)) return studioEvents;
+
+  const day = 86400000;
+  const yerevanOffset = 4 * 3600000;
+  const today = Math.floor((now + yerevanOffset) / day) * day - yerevanOffset;
+  const firstShow = studioEvents[0].startsAt;
+  const originalDay = Math.floor((firstShow + yerevanOffset) / day) * day - yerevanOffset;
+  const shift = today + 9 * day - originalDay;
+
+  return studioEvents.map((event) => ({
+    ...event,
+    salesStart: today,
+    startsAt: event.startsAt + shift,
+    endsAt: event.endsAt + shift,
+  }));
+}
+
+export function mergeStudioSeedEvents(state: State, now = Date.now()): void {
+  const demoAdmin = state.users.find(({ id, demo }) => id === "admin" && demo);
+  if (demoAdmin?.name === "Platform Admin") demoAdmin.name = "Հարթակի կառավարիչ";
+  for (const event of state.events) {
+    const names = studioTitles[event.id as keyof typeof studioTitles];
+    if (names && event.title === names[0]) event.title = names[1];
+    if (names && event.venue === names[2]) event.venue = names[3];
+  }
+  for (const event of freshStudioEvents(now)) {
+    if (!state.events.some(({ id }) => id === event.id))
+      state.events.push(structuredClone(event));
+  }
+}
 const initial: State = {
   version: 1,
   seedInventory: true,
@@ -72,7 +169,7 @@ const initial: State = {
     },
     {
       id: "admin",
-      name: "Platform Admin",
+      name: "Հարթակի կառավարիչ",
       email: "admin@ticketchain.demo",
       roles: ["participant", "admin"],
       wallets: [
@@ -368,6 +465,7 @@ const initial: State = {
   kyc: [],
   txs: [],
   mails: [],
+  transfers: [],
   scans: [],
   payouts: [],
 };
@@ -481,6 +579,8 @@ for (const u of initial.users) {
   u.activeWallet = u.wallets[0].address;
   u.needsOnboarding = false;
 }
-export function seed(): State {
-  return structuredClone(initial);
+export function seed(now = Date.now()): State {
+  const state = structuredClone(initial);
+  mergeStudioSeedEvents(state, now);
+  return state;
 }

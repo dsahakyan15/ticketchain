@@ -1,0 +1,26 @@
+/* The sample controls use the same spacing and surfaces as the workspaces. */
+.ui-demo > section {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(16px, 2.4vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.ui-demo section > h2 {
+  font-size: clamp(20px, 2.4vw, 31px);
+  font-weight: 700;
+  margin: 0;
+}
+
+.ui-demo .ui-demo-form {
+  gap: clamp(12px, 3vw, 32px);
+}
+
+.ui-demo .ui-demo-controls {
+  gap: var(--space-3);
+}
+
+.ui-demo .ui-result-mark {
+  flex: 0 0 auto;
+}

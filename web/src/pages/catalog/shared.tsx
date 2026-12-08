@@ -1,3 +1,4 @@
+import { eventSeatRow } from "@/components/eventSeatRow";
 import { useEffect, useState } from "react";
 import { breakdown } from "@/domain/money";
 import { eventStatus } from "@/domain/lifecycle";
@@ -27,7 +28,7 @@ export function date(n: number) {
 }
 export const seatKey = (s: Seat) => `${s.groupId}:${s.row}:${s.seat}:${s.unit}`;
 export const place = (e: Event, s: Seat) =>
-  `${e.groups.find((g) => g.id === s.groupId)?.name ?? s.groupId}${s.row ? `, ${s.row} շարք, ${s.seat} տեղ` : ""}`;
+  `${e.groups.find((g) => g.id === s.groupId)?.name ?? s.groupId}${s.row ? `, ${eventSeatRow(e.id, s.row)} շարք, ${s.seat} տեղ` : ""}`;
 export function useNow() {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {

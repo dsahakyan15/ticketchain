@@ -1,8 +1,8 @@
-﻿import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
-import type { Event, Hold, Listing, User } from "@/store/types";
+import type { Event, Hold, Listing, Seat, User } from "@/store/types";
 import { moneyVisibility, salesOpen } from "@/domain";
 import { amd, errorText } from "@/components/resale/presentation";
 import {
@@ -21,11 +21,22 @@ import {
 } from "@/components/ui";
 import ResaleCheckout from "./ResaleCheckout";
 import ListingMenu from "./ListingMenu";
+import EventArtwork from "@/components/EventArtwork";
 import "./market.css";
+import "./studio-market.css";
 
 export default function MarketPage() {
   const session = useSession();
-  const [eventId, setEventId] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const eventId = searchParams.get("event") ?? "";
+  function setEventId(next: string) {
+    setSearchParams((params) => {
+      const updated = new URLSearchParams(params);
+      if (next) updated.set("event", next);
+      else updated.delete("event");
+      return updated;
+    }, { replace: true });
+  }
   const [view, setView] = useState("all");
   const [selected, setSelected] = useState("");
   const [busy, setBusy] = useState(false);
@@ -33,7 +44,7 @@ export default function MarketPage() {
   const [now, setNow] = useState(Date.now());
   const [checkout, setCheckout] = useState<{
     hold: Hold;
-    listing: Listing;
+    listing: Listing & { place: Seat };
     event: Event;
     user: User;
   }>();
@@ -96,7 +107,7 @@ export default function MarketPage() {
     }
   }
   return (
-    <div className="resale-market">
+    <div className="resale-market studio-market">
       <PageHeader
         title="Երկրորդային շուկա"
         description={`${rows.length} տոմս վաճառքում`}
@@ -113,6 +124,9 @@ export default function MarketPage() {
             }}
           >
             <option value="">Բոլոր միջոցառումները</option>
+            {eventId && !events.some((e) => e.id === eventId) && (
+              <option value={eventId}>Ընտրված միջոցառումը</option>
+            )}
             {events.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.title}
@@ -245,6 +259,7 @@ export default function MarketPage() {
                 </div>
               }
             >
+              <div className="resale-artwork"><EventArtwork event={event} /></div>
               <ListingMenu
                 listing={listing}
                 event={event}

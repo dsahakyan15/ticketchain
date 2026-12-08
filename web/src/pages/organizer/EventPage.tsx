@@ -86,24 +86,38 @@ export default function EventPage() {
     .filter((t) => t.kind === "Refund" && t.status === "Success")
     .reduce((n, t) => n + t.amount, 0);
   return (
-    <div className="org-page">
-      <PageHeader
-        title={event.title}
-        description={`${dateTime(event.startsAt)} · ${event.venue}`}
-        back={<Link to="/organizer">← Իմ միջոցառումները</Link>}
-        action={<Link to={`/events/${id}`}>Դիտել կատալոգում</Link>}
-      />
-      <StatusPill tone={closed ? "negative" : "neutral"}>
-        {eventStatus(event, Date.now())}
-      </StatusPill>
-      {!closed && event.salesStart > Date.now() && (
-        <p className="org-caption">
-          Վաճառքի մեկնարկ՝ {dateTime(event.salesStart)}
-        </p>
-      )}
-      {closed && (
-        <p role="status">Վերադարձված է {amd(refunded)}։ Տոմսերն անվավեր են։</p>
-      )}
+    <div className="org-page org-event-workspace">
+      <div className="org-event-hero">
+        {event.id === "interstellar" && (
+          <img
+            src="/images/studio/interstellar.jpg"
+            width={480}
+            height={360}
+            alt=""
+          />
+        )}
+        <div>
+          <PageHeader
+            title={event.title}
+            description={`${dateTime(event.startsAt)} · ${event.venue}`}
+            back={<Link to="/organizer">← Իմ միջոցառումները</Link>}
+            action={<Link to={`/events/${id}`}>Դիտել կատալոգում</Link>}
+          />
+          <StatusPill tone={closed ? "negative" : "neutral"}>
+            {eventStatus(event, Date.now())}
+          </StatusPill>
+          {!closed && event.salesStart > Date.now() && (
+            <p className="org-caption">
+              Վաճառքի մեկնարկ՝ {dateTime(event.salesStart)}
+            </p>
+          )}
+          {closed && (
+            <p className="org-caption" role="status">
+              Վերադարձված է {amd(refunded)}։ Տոմսերն անվավեր են։
+            </p>
+          )}
+        </div>
+      </div>
       <Tabs
         label="Միջոցառման կառավարում"
         value={tab}
@@ -122,6 +136,7 @@ export default function EventPage() {
             )}
             {active === "sales" && (
               <>
+                <h2 className="org-sales-title">Վաճառքի ամփոփում</h2>
                 <Metrics stats={stats} />
                 <section>
                   <h2>
@@ -189,7 +204,7 @@ export default function EventPage() {
                 />
               ))}
             {active === "promos" && (
-              <section>
+              <section className="org-promo-panel">
                 <h2>Պրոմոկոդեր</h2>
                 {promos.length ? (
                   <List>
@@ -230,6 +245,7 @@ export default function EventPage() {
                       }, "Պրոմոկոդն ավելացված է");
                     }}
                   >
+                    <h3>Ավելացնել պրոմոկոդ</h3>
                     <fieldset disabled={busy}>
                       <div className="org-fields">
                         <Field
@@ -280,7 +296,7 @@ export default function EventPage() {
               </section>
             )}
             {active === "controllers" && (
-              <section>
+              <section className="org-staff-panel">
                 <h2>Հսկիչներ</h2>
                 {controllers.length ? (
                   <List>
@@ -324,8 +340,9 @@ export default function EventPage() {
                       }, "Հսկիչը կցված է");
                     }}
                   >
+                    <h3>Կցել հսկիչին</h3>
                     <Field
-                      label="Հսկիչի email"
+                      label="Հսկիչի էլ․ փոստ"
                       hint="Հաշիվն արդեն պետք է ունենա Հսկիչի դեր։"
                     >
                       <Input
@@ -347,7 +364,7 @@ export default function EventPage() {
               </section>
             )}
             {active === "danger" && (
-              <section>
+              <section className="org-cancel-panel">
                 <h2>Չեղարկել միջոցառումը</h2>
                 {closed ? (
                   <p>

@@ -3,6 +3,7 @@ import { moneyVisibility } from "@/domain";
 import { useEffect } from "react";
 import type { Event } from "@/store/types";
 import { Button, EmptyState, Price, Skeleton } from "@/components/ui";
+import "../workspaces.css";
 import "./organizer.css";
 export function useLifecycleRefresh(events: Event[], refresh: () => unknown) {
   useEffect(() => {
