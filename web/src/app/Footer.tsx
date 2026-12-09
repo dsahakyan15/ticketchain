@@ -21,7 +21,7 @@ export default function Footer() {
       <div className="footer-meta">
         <span>© {new Date().getFullYear()} TicketChain</span>
         <div className="footer-utility">
-          {!user && <ThemeToggle className="theme-toggle" />}
+          {!user && <ThemeToggle />}
           <PhotoCredits />
         </div>
       </div>
