@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
 import { dateTime } from "@/shared/lib/yerevanDate";
-import { useQuery } from "@/store/react";
+import { useQuery, useSession } from "@/store/react";
+import { RoleRequestActions, RoleRequestCard } from "@/features/role-request";
 import {
   Button,
   EmptyState,
@@ -23,6 +24,13 @@ export default function InboxPage() {
     [filter, setFilter] = useState<"all" | "unread">("all"),
     [busy, setBusy] = useState<string>(),
     [actionError, setActionError] = useState<{ id: string; message: string }>();
+  const { data: user } = useSession();
+  const isAdmin = !!user?.roles.includes("admin");
+  const requests = useQuery(() => store.listRoleRequests(), [user?.id]);
+  const users = useQuery(
+    () => (isAdmin ? store.listUsers() : Promise.resolve([])),
+    [isAdmin],
+  );
   const toast = useToast(),
     navigate = useNavigate(),
     unread = mail?.filter((m) => !m.read).length || 0;
@@ -51,15 +59,18 @@ export default function InboxPage() {
     <div className="auth-page auth-inbox">
       <PageHeader title="Նամակներ" description={unread + " չկարդացված նամակ"} />
       <TransferHistory incomingOnly />
-      <SegmentedControl
-        label="Նամակների զտում"
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { value: "all", label: "Բոլորը" },
-          { value: "unread", label: "Չկարդացված" },
-        ]}
-      />
+      <div className="inbox-toolbar">
+        <SegmentedControl
+          label="Նամակների զտում"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "Բոլորը" },
+            { value: "unread", label: "Չկարդացված" },
+          ]}
+        />
+        {user && <RoleRequestActions user={user} requests={requests.data ?? []} />}
+      </div>
       {loading ? (
         <div role="status" aria-label="Բեռնվում է">
           <Skeleton height={80} />
@@ -121,6 +132,15 @@ export default function InboxPage() {
                     </Button>
                   )}
                 </div>
+                {m.roleRequestId && (() => {
+                  const request = requests.data?.find((r) => r.id === m.roleRequestId);
+                  return request ? (
+                    <RoleRequestCard
+                      request={request}
+                      applicant={users.data?.find((u) => u.id === request.userId)}
+                    />
+                  ) : null;
+                })()}
                 {actionError?.id === m.id && (
                   <p className="auth-error" role="alert">
                     {actionError.message}

@@ -18,7 +18,6 @@ const studioDefaults = {
   city: "Երևան",
   salesStart: Date.parse("2026-12-01T09:00:00+04:00"),
   tone: "#245342",
-  limit: 4,
   souvenirDiscount: 0.15,
   controllerIds: ["gor"],
   cancelled: false,
@@ -335,7 +334,6 @@ const initial: State = {
       tone: "#c6f24e",
       description:
         "Հայաստանի պետական սիմֆոնիկ նվագախումբը նվագում է Արամ Խաչատրյանի «Գայանե» և «Սպարտակ» բալետների սյուիտները։ Տևողությունը՝ 2 ժամ ընդմիջումով։",
-      limit: 4,
       souvenirDiscount: 0.15,
       groups: [
         {
@@ -384,7 +382,6 @@ const initial: State = {
       tone: "#c6f24e",
       description:
         "Չորս տրիո մեկ երեկոյում՝ ստանդարտներ և հայկական ժողովրդական մեղեդիներ ջազային մշակմամբ։",
-      limit: 4,
       souvenirDiscount: 0.15,
       groups: [
         {
@@ -413,7 +410,6 @@ const initial: State = {
       tone: "#c6f24e",
       description:
         "Բարձրագույն խմբի 15-րդ տուր։ Դարպասները բացվում են խաղից 90 րոպե առաջ։",
-      limit: 2,
       souvenirDiscount: 0.15,
       groups: [
         {
@@ -449,7 +445,6 @@ const initial: State = {
       tone: "#c6f24e",
       description:
         "Շեքսպիրի ողբերգությունը Վարդան Մկրտչյանի բեմադրությամբ, 3 ժամ 10 րոպե։",
-      limit: 4,
       souvenirDiscount: 0.15,
       groups: [
         {
@@ -485,7 +480,6 @@ const initial: State = {
       tone: "#c6f24e",
       description:
         "Գյումրեցի դերասանների համերգային ներկայացում։ Վաճառքը կսկսվի կազմակերպչի KYC-ն հաստատելուց հետո։",
-      limit: 4,
       souvenirDiscount: 0.15,
       groups: [
         {
@@ -513,7 +507,6 @@ const initial: State = {
       salesStart: 1793520000000,
       tone: "#c6f24e",
       description: "Ութ խումբ երկու բեմի վրա՝ 18:00-ից մինչև կեսգիշեր։",
-      limit: 4,
       souvenirDiscount: 0.15,
       groups: [
         {
@@ -549,7 +542,6 @@ const initial: State = {
       tone: "#c6f24e",
       description:
         "Չորս տրիո մեկ երեկոյում՝ ստանդարտներ և հայկական ժողովրդական մեղեդիներ ջազային մշակմամբ։",
-      limit: 4,
       souvenirDiscount: 0.15,
       groups: [
         {
@@ -600,6 +592,7 @@ const initial: State = {
   ],
   promos: [],
   kyc: [],
+  roleRequests: [],
   txs: [],
   mails: [],
   transfers: [],

@@ -5,6 +5,7 @@ import type {
   Listing,
   Mail,
   OfflinePass,
+  RoleRequest,
   Promo,
   ScanResult,
   Souvenir,
@@ -36,6 +37,7 @@ export interface State {
   souvenirs: Souvenir[];
   promos: Promo[];
   kyc: KycApplication[];
+  roleRequests: RoleRequest[];
   txs: Tx[];
   mails: Mail[];
   scans: ScanResult[];

@@ -17,14 +17,12 @@ export default function SeatMap({
   event,
   seats,
   selected,
-  limit,
   disabled,
   onToggle,
 }: {
   event: Event;
   seats: SeatAvailability[];
   selected: Seat[];
-  limit: number;
   disabled?: boolean;
   onToggle: (s: Seat) => void;
 }) {
@@ -45,8 +43,7 @@ export default function SeatMap({
   const pitch = Math.min(maxPitch, (width - 40) / columns) * zoom;
   const canToggle = (s: SeatAvailability) =>
     !disabled &&
-    s.status === "free" &&
-    (selectedKeys.has(key(s)) || selected.length < limit);
+    s.status === "free";
   useEffect(() => {
     const node = viewport.current;
     if (!node) return;
@@ -267,11 +264,6 @@ export default function SeatMap({
           </span>
         ))}
       </div>
-      {selected.length >= limit && (
-        <p className="muted" role="status">
-          Տոմսերի լիմիտը՝ {limit}։
-        </p>
-      )}
     </div>
   );
 }

@@ -15,7 +15,7 @@ import {
 } from "@/components/ui";
 import { EventArtwork } from "@/entities/event";
 import { dateTime } from "@/shared/lib/yerevanDate";
-import { MAX_EVENT_GROUPS, MAX_TRANSFER_RECIPIENT_TICKETS } from "@/entities/event/model/limits";
+import { MAX_EVENT_GROUPS } from "@/entities/event/model/limits";
 import { discardEventCover, saveEventCover } from "@/entities/event/model/coverStorage";
 import { prepareEventCover } from "../model/prepareCover";
 import { validateEventSteps } from "../model/validateEventSteps";
@@ -46,7 +46,6 @@ const defaults = (): EventDraft => ({
     .getPropertyValue("--accent")
     .trim(),
   description: "",
-  limit: MAX_TRANSFER_RECIPIENT_TICKETS,
   souvenirDiscount: 0.15,
   groups: [newGroup()],
 });
@@ -87,7 +86,6 @@ export default function EventForm({
           endsAt: event.endsAt,
           salesStart: event.salesStart,
           kind: event.kind,
-          limit: event.limit,
           souvenirDiscount: event.souvenirDiscount,
           groups: event.groups.map((g) => ({ ...g })),
         }
@@ -211,11 +209,6 @@ export default function EventForm({
   ) => (
     <Field
       label={label}
-      hint={
-        key === "limit"
-          ? "1–" + MAX_TRANSFER_RECIPIENT_TICKETS + " տոմս"
-          : undefined
-      }
       error={checked ? invalid[key] : undefined}
     >
       <Input
@@ -474,11 +467,6 @@ export default function EventForm({
                     <div className="org-wide">
                       {field("salesStart", "Վաճառքի մեկնարկ · Երևանի ժամով", "datetime-local")}
                     </div>
-                  )}
-                  {field(
-                    "limit",
-                    "Տոմսերի սահմանաչափը փոխանցում ստացողի համար",
-                    "number",
                   )}
                   <Field
                     label="Հուշանվերի զեղչ, %"

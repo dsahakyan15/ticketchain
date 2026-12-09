@@ -16,11 +16,11 @@ import {
 import { breakdown } from "@/domain";
 import { isCoverId } from "@/entities/event/model/coverId";
 import {
-  MAX_EVENT_CAPACITY, MAX_EVENT_GROUPS, MAX_GROUP_PRICE, MAX_TRANSFER_RECIPIENT_TICKETS,
+  MAX_EVENT_CAPACITY, MAX_EVENT_GROUPS, MAX_GROUP_PRICE,
 } from "@/entities/event/model/limits";
 const draftFields = [
   "title", "type", "city", "venue", "kind", "startsAt", "endsAt", "salesStart",
-  "tone", "description", "coverId", "limit", "souvenirDiscount", "groups",
+  "tone", "description", "coverId", "souvenirDiscount", "groups",
 ] as const satisfies readonly (keyof EventDraft)[];
 
 const validDate = (value: number) =>
@@ -29,7 +29,7 @@ const validDate = (value: number) =>
 export function validateDraft(draft: EventDraft) {
   check(recordInput(draft), "EVENT_INPUT");
   const { title, type, city, venue, kind, startsAt, endsAt, salesStart, tone, description, coverId,
-    limit, souvenirDiscount, groups } = draft;
+    souvenirDiscount, groups } = draft;
   check(
     nonemptyText(title, 180) && nonemptyText(type, 100) &&
       nonemptyText(city, 100) && nonemptyText(venue, 180) &&
@@ -44,7 +44,6 @@ export function validateDraft(draft: EventDraft) {
     "EVENT_DATES",
   );
   check(coverId == null || isCoverId(coverId), "COVER_INPUT", "Շապիկի նկարը չի ճանաչվել։");
-  check(Number.isInteger(limit) && limit >= 1 && limit <= MAX_TRANSFER_RECIPIENT_TICKETS, "LIMIT");
   check(
     Number.isFinite(souvenirDiscount) && souvenirDiscount >= 0 && souvenirDiscount <= 0.9,
     "DISCOUNT",
@@ -76,7 +75,7 @@ export function validateDraft(draft: EventDraft) {
   });
   return {
     title, type, city, venue, kind, startsAt, endsAt, salesStart, tone,
-    description, coverId, limit, souvenirDiscount, groups: zones,
+    description, coverId, souvenirDiscount, groups: zones,
   };
 }
 

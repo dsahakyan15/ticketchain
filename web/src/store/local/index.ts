@@ -60,6 +60,9 @@ export function createLocalStore(
       c.s = raw ? (JSON.parse(raw) as State) : initialState(c.now());
       if (c.s.version !== 1) c.s = initialState(c.now());
       c.s.transfers ??= [];
+      c.s.roleRequests ??= [];
+      // Events saved before purchase caps were removed still carry a limit.
+      for (const e of c.s.events) delete (e as { limit?: number }).limit;
       if (raw) mergeStudioSeedEvents(c.s, c.now());
       if (raw && c.s.seedInventory) {
         const tickets = new Map(seedTickets.map((t) => [t.id, t]));

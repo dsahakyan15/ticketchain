@@ -50,7 +50,7 @@ describe("participant purchase presentation", () => {
       expect(html).not.toContain(hidden);
     expect(html.replace(/\s/g, "")).toContain("17000");
   });
-  it("names each unavailable seat and preserves deselection when the limit is reached", () => {
+  it("names each unavailable seat and keeps the selected seat toggleable", () => {
     const event = {
       groups: [{ id: "vip", name: "VIP", rows: 1, seats: 5 }],
     } as Event;
@@ -62,7 +62,6 @@ describe("participant purchase presentation", () => {
         event={event}
         seats={seats}
         selected={[seats[0]]}
-        limit={1}
         onToggle={() => {}}
       />,
     );

@@ -1,4 +1,12 @@
-import type { KycForm, Range, Role, TxFilter } from "../types";
+import type {
+  KycForm,
+  Range,
+  Role,
+  RoleRequest,
+  RoleRequestForm,
+  TxFilter,
+  User,
+} from "../types";
 import {
   check,
   find,
@@ -11,6 +19,116 @@ import {
   organizerHasSales,
   type Context,
 } from "./core";
+/** The single place roles change, shared by the Users tab and role applications. */
+function applyRole(c: Context, actor: User, u: User, role: Role, enabled: boolean) {
+  check(
+    ["participant", "organizer", "controller", "admin"].includes(role) &&
+      typeof enabled === "boolean",
+    "ROLE",
+  );
+  check(
+    role !== "participant" || enabled,
+    "PARTICIPANT_REQUIRED",
+    "Մասնակից դերը հեռացնել հնարավոր չէ",
+  );
+  if (!enabled && u.roles.includes(role)) {
+    if (role === "admin") {
+      check(
+        actor.id !== u.id,
+        "SELF_DEMOTION",
+        "Չեք կարող հեռացնել ձեր սեփական ադմինիստրատորի դերը",
+      );
+
+      check(
+        !c.adminEmails.includes(u.email.toLowerCase()),
+        "ENV_ADMIN",
+        "Այս ադմինիստրատորի դերը սահմանված է համակարգով",
+      );
+      check(
+        c.s.users.filter((x) => x.roles.includes("admin")).length > 1,
+        "LAST_ADMIN",
+        "Վերջին ադմինիստրատորի դերը հեռացնել հնարավոր չէ",
+      );
+    }
+    if (role === "organizer") {
+      check(
+        !organizerHasSales(c, u.id),
+        "ORGANIZER_HAS_SALES",
+        "Կան չավարտված միջոցառումներ՝ վաճառված տոմսերով",
+      );
+      c.s.events
+        .filter(
+          (e) =>
+            e.organizerId === u.id && e.endsAt > c.now() && !e.cancelled,
+        )
+        .forEach((e) => {
+          e.hidden = true;
+          c.s.holds
+            .filter((h) => h.eventId === e.id && h.status === "Active")
+            .forEach((h) => (h.status = "Released"));
+        });
+    }
+    if (role === "controller")
+      c.s.events.forEach(
+        (e) =>
+          (e.controllerIds = e.controllerIds.filter((x) => x !== u.id)),
+      );
+  }
+  u.roles = u.roles.filter((r) => r !== role);
+  if (enabled) u.roles.push(role);
+}
+const requestableRoles = {
+  organizer: "Կազմակերպիչ",
+  controller: "Հսկիչ",
+} as const;
+const text = (value: unknown, max: number) =>
+  nonemptyText(value, max) && value.trim().length > 0;
+const optionalText = (value: unknown, max: number) =>
+  value === undefined || (typeof value === "string" && value.length <= max);
+function parseRoleRequest(form: RoleRequestForm): RoleRequestForm {
+  check(recordInput(form), "ROLE_REQUEST_INPUT");
+  const { role, firstName, lastName, email, phone } = form;
+  check(
+    Object.hasOwn(requestableRoles, role) &&
+      text(firstName, 80) && text(lastName, 80) &&
+      typeof email === "string" && email.length <= 254 &&
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
+      typeof phone === "string" && /^\+?[\d\s()-]{7,20}$/.test(phone.trim()),
+    "ROLE_REQUEST_INPUT",
+    "Լրացրեք պարտադիր դաշտերը ճիշտ ձևաչափով։",
+  );
+  const base = {
+    role,
+    firstName: firstName.trim(),
+    lastName: lastName.trim(),
+    email: email.trim(),
+    phone: phone.trim(),
+  };
+  if (role === "organizer") {
+    check(
+      text(form.organization, 180) && typeof form.taxId === "string" &&
+        /^\d{8}$/.test(form.taxId.trim()) && text(form.activity, 3000),
+      "ROLE_REQUEST_INPUT",
+      "Լրացրեք կազմակերպության տվյալները։",
+    );
+    return {
+      ...base,
+      organization: form.organization!.trim(),
+      taxId: form.taxId!.trim(),
+      activity: form.activity!.trim(),
+    };
+  }
+  check(
+    text(form.city, 100) && optionalText(form.experience, 3000),
+    "ROLE_REQUEST_INPUT",
+    "Նշեք քաղաքը։",
+  );
+  return {
+    ...base,
+    city: form.city!.trim(),
+    experience: form.experience?.trim() || undefined,
+  };
+}
 export function admin(c: Context) {
   return {
     submitKyc: (form: KycForm) => {
@@ -85,63 +203,88 @@ export function admin(c: Context) {
     },
     setRole: (key: string, role: Role, enabled: boolean) => {
       const actor = me(c, "admin");
-      check(
-        ["participant", "organizer", "controller", "admin"].includes(role) &&
-          typeof enabled === "boolean",
-        "ROLE",
-      );
       const u = find(c.s.users, key);
-      check(
-        role !== "participant" || enabled,
-        "PARTICIPANT_REQUIRED",
-        "Մասնակից դերը հեռացնել հնարավոր չէ",
-      );
-      if (!enabled && u.roles.includes(role)) {
-        if (role === "admin") {
-          check(
-            actor.id !== u.id,
-            "SELF_DEMOTION",
-            "Չեք կարող հեռացնել ձեր սեփական ադմինիստրատորի դերը",
-          );
-
-          check(
-            !c.adminEmails.includes(u.email.toLowerCase()),
-            "ENV_ADMIN",
-            "Այս ադմինիստրատորի դերը սահմանված է համակարգով",
-          );
-          check(
-            c.s.users.filter((x) => x.roles.includes("admin")).length > 1,
-            "LAST_ADMIN",
-            "Վերջին ադմինիստրատորի դերը հեռացնել հնարավոր չէ",
-          );
-        }
-        if (role === "organizer") {
-          check(
-            !organizerHasSales(c, u.id),
-            "ORGANIZER_HAS_SALES",
-            "Կան չավարտված միջոցառումներ՝ վաճառված տոմսերով",
-          );
-          c.s.events
-            .filter(
-              (e) =>
-                e.organizerId === u.id && e.endsAt > c.now() && !e.cancelled,
-            )
-            .forEach((e) => {
-              e.hidden = true;
-              c.s.holds
-                .filter((h) => h.eventId === e.id && h.status === "Active")
-                .forEach((h) => (h.status = "Released"));
-            });
-        }
-        if (role === "controller")
-          c.s.events.forEach(
-            (e) =>
-              (e.controllerIds = e.controllerIds.filter((x) => x !== u.id)),
-          );
-      }
-      u.roles = u.roles.filter((r) => r !== role);
-      if (enabled) u.roles.push(role);
+      applyRole(c, actor, u, role, enabled);
       return userView(c, u);
+    },
+    submitRoleRequest: (form: RoleRequestForm) => {
+      const u = requireProfile(c);
+      const input = parseRoleRequest(form);
+      check(!u.roles.includes(input.role), "ROLE_PRESENT", "Այս դերն արդեն ունեք։");
+      check(
+        !c.s.roleRequests.some(
+          (r) => r.userId === u.id && r.role === input.role && r.status === "pending",
+        ),
+        "ROLE_REQUEST_PENDING",
+        "Այս դերի հայտն արդեն դիտարկվում է։",
+      );
+      const request: RoleRequest = {
+        ...input,
+        id: id(),
+        userId: u.id,
+        status: "pending",
+        createdAt: c.now(),
+      };
+      c.s.roleRequests.push(request);
+      for (const admin of c.s.users.filter(
+        (x) => x.roles.includes("admin") && !x.service,
+      ))
+        c.s.mails.push({
+          id: id(),
+          userId: admin.id,
+          ticketId: "",
+          token: "",
+          read: false,
+          subject: `Հայտ՝ ${requestableRoles[input.role]} դերի համար · ${input.firstName} ${input.lastName}`,
+          createdAt: c.now(),
+          roleRequestId: request.id,
+        });
+      return request;
+    },
+    listRoleRequests: () => {
+      const u = me(c);
+      return u.roles.includes("admin")
+        ? c.s.roleRequests
+        : c.s.roleRequests.filter((r) => r.userId === u.id);
+    },
+    reviewRoleRequest: (key: string, approve: boolean) => {
+      const actor = me(c, "admin");
+      check(typeof approve === "boolean", "ROLE_REQUEST_INPUT");
+      const request = find(c.s.roleRequests, key);
+      check(request.status === "pending", "ROLE_REQUEST_REVIEWED", "Հայտն արդեն դիտարկված է։");
+      const u = find(c.s.users, request.userId);
+      if (approve) {
+        applyRole(c, actor, u, request.role, true);
+        // The organizer profile keeps its legal details as an approved KYC record.
+        if (request.role === "organizer")
+          c.s.kyc.push({
+            id: id(),
+            userId: u.id,
+            organization: request.organization!,
+            taxId: request.taxId!,
+            contact: request.phone + " · " + request.email,
+            description: request.activity,
+            status: "approved",
+            createdAt: c.now(),
+          });
+      }
+      request.status = approve ? "approved" : "rejected";
+      request.resolvedAt = c.now();
+      for (const m of c.s.mails)
+        if (m.roleRequestId === request.id) m.read = true;
+      const name = requestableRoles[request.role];
+      c.s.mails.push({
+        id: id(),
+        userId: u.id,
+        ticketId: "",
+        token: "",
+        read: false,
+        subject: approve
+          ? `Ձեր հայտը հաստատվել է․ ${name} դերը հասանելի է`
+          : `Ձեր ${name} դերի հայտը մերժվել է`,
+        createdAt: c.now(),
+      });
+      return request;
     },
     txLog: (f: TxFilter = {}) => {
       const u = me(c);

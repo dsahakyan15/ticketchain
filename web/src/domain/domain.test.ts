@@ -10,7 +10,6 @@ import {
   validResalePrice,
   amdToUsdc,
   usdcToAmd,
-  remainingLimit,
 } from "./money";
 import {
   canTransition,
@@ -47,7 +46,6 @@ describe("pure domain", () => {
     expect(validResalePrice(27001, { price: 17000 })).toBe(false);
     expect(amdToUsdc(390)).toBe(1);
     expect(usdcToAmd(1)).toBe(390);
-    expect(remainingLimit(4, 2, 1)).toBe(1);
   });
   it("applies exact event boundaries and ticket transitions", () => {
     const e = seed().events[0];

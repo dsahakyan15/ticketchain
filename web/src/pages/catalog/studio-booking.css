@@ -158,6 +158,13 @@
 .studio-event .qty {
   margin: 0;
 }
+.studio-event .studio-qty-input {
+  width: 76px;
+  min-height: 36px;
+  padding-inline: 8px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 .studio-quantity {
   display: flex;
   justify-content: space-between;

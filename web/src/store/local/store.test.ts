@@ -60,7 +60,6 @@ describe("local Store lifecycle", () => {
       salesStart: example.salesStart,
       tone: example.tone,
       description: "",
-      limit: example.limit,
       souvenirDiscount: example.souvenirDiscount,
       groups: example.groups,
     });
@@ -322,19 +321,14 @@ describe("local Store lifecycle", () => {
       (await other.createHold({ eventId: "khach123", seats: [place] })).id,
     ).not.toBe(h.id);
   });
-  it("enforces one hold, a 40-ticket order limit and non-stacking discounts", async () => {
+  it("has no per-person ticket cap, keeps one hold and non-stacking discounts", async () => {
     await buy();
     const seats = (await store.getSeatMap("khach123"))
       .filter((s) => s.status === "free")
-      .slice(0, 41)
+      .slice(0, 45)
       .map(({ groupId, row, seat }) => ({ groupId, row, seat }));
-    await expect(
-      store.createHold({ eventId: "khach123", seats }),
-    ).rejects.toMatchObject({ code: "LIMIT" });
-    const h = await store.createHold({
-      eventId: "khach123",
-      seats: seats.slice(0, 40),
-    });
+    const h = await store.createHold({ eventId: "khach123", seats });
+    expect(h.seats).toHaveLength(45);
     await expect(
       store.createHold({ eventId: "khach123", seats: [seats[1]] }),
     ).rejects.toMatchObject({ code: "ACTIVE_HOLD" });
@@ -342,13 +336,29 @@ describe("local Store lifecycle", () => {
       code: "DISCOUNT_STACK",
     });
   });
-  it("refuses to confirm a restored reservation that exceeds 40 seats", async () => {
+  it("buys more than 40 tickets across orders and an order beyond 40 seats", async () => {
+    await store.signInAsDemo("aram");
+    await store.topUp(10000);
+    const free = (await store.getSeatMap("khach123"))
+      .filter((s) => s.status === "free")
+      .map(({ groupId, row, seat }) => ({ groupId, row, seat }));
+    const first = await store.createHold({ eventId: "khach123", seats: free.slice(0, 41) });
+    expect((await settle(await store.pay(first.id))).status).toBe("Success");
+    await store.signInAsDemo("aram");
+    const second = await store.createHold({ eventId: "khach123", seats: free.slice(41, 46) });
+    expect((await settle(await store.pay(second.id))).status).toBe("Success");
+    await store.signInAsDemo("aram");
+    expect(
+      (await store.myTickets()).filter((t) => t.eventId === "khach123"),
+    ).toHaveLength(46);
+  });
+  it("refuses to confirm a restored reservation that repeats a seat", async () => {
     await store.signInAsDemo("aram");
     const h = await store.createHold({ eventId: "khach123", seats: [place] });
     const saved: State = JSON.parse(storage.getItem(STORAGE_KEY)!);
     saved.holds.find(hold => hold.id === h.id)!.seats = Array(41).fill(place);
     storage.setItem(STORAGE_KEY, JSON.stringify(saved));
-    await expect(store.pay(h.id)).rejects.toMatchObject({ code: "LIMIT" });
+    await expect(store.pay(h.id)).rejects.toMatchObject({ code: "SELECTION" });
     expect((await store.getHold(h.id)).status).toBe("Active");
     expect(await store.myTickets()).toHaveLength(0);
   });
@@ -504,7 +514,7 @@ describe("local Store lifecycle", () => {
     const t = await buy();
     await store.signInAsDemo("yl");
     await expect(
-      store.updateEvent(t.eventId, { limit: 2 }),
+      store.updateEvent(t.eventId, { souvenirDiscount: 0.2 }),
     ).rejects.toMatchObject({ code: "EVENT_LOCKED" });
     await expect(
       store.updateEvent(t.eventId, { title: "Նոր վերնագիր" }),
@@ -555,7 +565,6 @@ describe("local Store lifecycle", () => {
       endsAt: now + 7200000,
       tone: "#ffffff",
       description: "",
-      limit: 4,
       souvenirDiscount: 0.15,
       groups: [
         { id: "ga", name: "Մուտք", supply: 1, price: 3000, resaleMin: 1100 },

@@ -200,6 +200,13 @@
 }
 .profile-links a + a { border-top: 1px solid var(--border); }
 .profile-links a:hover { background: var(--accent-soft); }
+.inbox-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
 .auth-inbox .mail-rows .ui-list-row {
   padding: 14px 0;
   min-height: 64px;

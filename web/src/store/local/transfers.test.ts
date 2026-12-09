@@ -16,7 +16,7 @@ function memory(initial?: State): StorageAdapter {
   };
 }
 
-function fixture(limit = 2) {
+function fixture() {
   const state = seed();
   const event = state.events[0];
   const aram = state.users.find((user) => user.id === "aram")!;
@@ -26,7 +26,6 @@ function fixture(limit = 2) {
   event.salesStart = now - 3600_000;
   event.startsAt = now + 7200_000;
   event.endsAt = now + 14400_000;
-  event.limit = limit;
   state.tickets = [1, 2].map((n) => ({
     id: "ticket-" + n,
     eventId: event.id,
@@ -167,18 +166,16 @@ it("retains owner and releases the reservation when declined, revoked or expired
   expect((await sender.getTicket("ticket-1")).emailToken).toBe("old-1");
 });
 
-it("checks held seats and ownership limits at acceptance with no partial write", async () => {
-  const { sender, recipient, lilit, event } = fixture(1);
+it("accepts transfers whatever the recipient already holds or owns", async () => {
+  const { sender, recipient, lilit, event } = fixture();
   await Promise.all([sender.signInAsDemo("aram"), recipient.signInAsDemo("lilit")]);
   const a = await sender.inviteTransfer("ticket-1", lilit.email);
   const b = await sender.inviteTransfer("ticket-2", lilit.email);
   const hold = await recipient.createHold({ eventId: event.id, seats: [{ groupId: event.groups[0].id, row: 1, seat: 3 }] });
-  await expect(recipient.acceptTransfer(a.id)).rejects.toMatchObject({ code: "LIMIT" });
-  await recipient.releaseHold(hold.id);
-  await recipient.acceptTransfer(a.id);
-  await expect(recipient.acceptTransfer(b.id)).rejects.toMatchObject({ code: "LIMIT" });
-  expect((await sender.getTransfer(b.id)).status).toBe("pending");
-  expect((await sender.getTicket("ticket-2")).emailToken).toBe("old-2");
+  expect((await recipient.acceptTransfer(a.id)).status).toBe("accepted");
+  expect((await recipient.acceptTransfer(b.id)).status).toBe("accepted");
+  expect((await recipient.getHold(hold.id)).status).toBe("Active");
+  expect((await recipient.myTickets()).map((ticket) => ticket.id).sort()).toEqual(["ticket-1", "ticket-2"]);
 });
 
 it("keeps held resale authoritative and exposes only the sale record to the previous seller", async () => {
@@ -199,8 +196,8 @@ it("keeps held resale authoritative and exposes only the sale record to the prev
   expect(await other.getSoldTicket("ticket-1")).toBeNull();
 });
 
-it("buys an exact resale offer even if the buyer already owns the event's transfer allowance", async () => {
-  const { sender, recipient, lilit, event, mutate, advance } = fixture(1);
+it("buys an exact resale offer when the buyer already owns a ticket to the event", async () => {
+  const { sender, recipient, lilit, event, mutate, advance } = fixture();
   mutate((state) => {
     state.tickets[1].ownerId = lilit.id;
     state.tickets[1].ownerAddress = lilit.wallets[0].address;

@@ -35,7 +35,6 @@ describe("store inputs and public inventory", () => {
       endsAt: demoDate + 10 * 3600000,
       tone: "#245342",
       description: "",
-      limit: 1,
       souvenirDiscount: 0,
       groups: [{ id: "ga", name: "Մուտք", supply: 1, price: 5000, resaleMin: 1100 }],
     };

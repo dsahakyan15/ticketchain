@@ -54,7 +54,6 @@ export interface Event {
   description: string;
   /** Opaque IndexedDB reference; the image stays in the publishing browser. */
   coverId?: string | null;
-  limit: number;
   souvenirDiscount: number;
   groups: Zone[];
   controllerIds: string[];
@@ -205,6 +204,29 @@ export interface KycApplication extends KycForm {
   note?: string;
   createdAt: number;
 }
+/** Roles a participant may apply for from the inbox; an admin grants them. */
+export type RequestableRole = "organizer" | "controller";
+export interface RoleRequestForm {
+  role: RequestableRole;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  /** Organizer: the legal entity, its 8-digit tax ID and what it organizes. */
+  organization?: string;
+  taxId?: string;
+  activity?: string;
+  /** Controller: the city where they can check tickets at the gate, and experience. */
+  city?: string;
+  experience?: string;
+}
+export interface RoleRequest extends RoleRequestForm {
+  id: string;
+  userId: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: number;
+  resolvedAt?: number;
+}
 export interface PaymentOptions {
   promoCode?: string;
   souvenirId?: string;
@@ -253,6 +275,8 @@ export interface Mail {
   token: string;
   read: boolean;
   createdAt: number;
+  /** Admin copy of a role application, decided from the inbox. */
+  roleRequestId?: string;
 }
 export type ScanCode =
   | "GRANTED"
@@ -336,6 +360,10 @@ export interface Store {
     approve: boolean,
     note?: string,
   ): Promise<KycApplication>;
+  submitRoleRequest(form: RoleRequestForm): Promise<RoleRequest>;
+  /** Admins see every application; other users only their own. */
+  listRoleRequests(): Promise<RoleRequest[]>;
+  reviewRoleRequest(id: string, approve: boolean): Promise<RoleRequest>;
   listUsers(): Promise<User[]>;
   setRole(userId: string, role: Role, enabled: boolean): Promise<User>;
   getOrganizerName(userId: string): Promise<string>;

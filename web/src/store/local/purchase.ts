@@ -1,5 +1,4 @@
 import type { Hold, HoldInput, PaymentOptions, Quote, Seat, Tx } from "../types";
-import { MAX_TICKETS_PER_ORDER } from "@/entities/ticket/orderLimit";
 import { amdToUsdc, applyDiscount, resale, salesOpen } from "@/domain";
 import {
   address,
@@ -29,33 +28,13 @@ function checkNoPendingPayment(c: Context, holdId: string) {
     "Վճարումն ընթացքում է։",
   );
 }
-/** Email transfers retain the organizer's recipient allowance. Purchases use the per-order limit. */
-export function assertLimit(
-  c: Context,
-  userId: string,
-  eventId: string,
-  qty: number,
-) {
-  const e = find(c.s.events, eventId);
-  const owned = c.s.tickets.filter(
-    (t) => t.ownerId === userId && t.eventId === eventId && !t.refunded,
-  ).length;
-  const held = c.s.holds
-    .filter(
-      (h) =>
-        h.userId === userId &&
-        h.eventId === eventId &&
-        h.status === "Active",
-    )
-    .reduce((n, h) => n + h.seats.length, 0);
-  check(owned + held + qty <= e.limit, "LIMIT", "Տոմսերի լիմիտը գերազանցված է");
-}
+/** Orders have no per-person cap: only real inventory limits a purchase. */
 function checkOrderSize(quantity: number) {
-  check(
-    Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= MAX_TICKETS_PER_ORDER,
-    "LIMIT",
-    `Մեկ պատվերով կարող եք գնել առավելագույնը ${MAX_TICKETS_PER_ORDER} տոմս։`,
-  );
+  check(Number.isSafeInteger(quantity) && quantity >= 1, "SELECTION");
+}
+function checkDistinctSeats(seats: Seat[]) {
+  checkOrderSize(seats.length);
+  check(new Set(seats.map(seatIdentity)).size === seats.length, "SELECTION");
 }
 function parsePaymentOptions(input: PaymentOptions): PaymentOptions {
   check(recordInput(input), "PAYMENT_INPUT");
@@ -79,7 +58,7 @@ export function makeQuote(
   h: Hold,
   options: PaymentOptions = {},
 ): Quote {
-  checkOrderSize(h.seats.length);
+  checkDistinctSeats(h.seats);
   options = parsePaymentOptions(options);
   const e = find(c.s.events, h.eventId);
   check(

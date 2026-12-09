@@ -10,7 +10,6 @@ import {
   requireProfile,
   type Context,
 } from "./core";
-import { assertLimit } from "./purchase";
 
 const inviteLifetime = 24 * 60 * 60 * 1_000;
 
@@ -93,7 +92,6 @@ export function transfers(c: Context) {
         "TRANSFER_UNAVAILABLE",
         "Այս տոմսն այլևս հնարավոր չէ փոխանցել։",
       );
-      assertLimit(c, user.id, event.id, 1);
 
       const ownerAddress = activeWallet(user).address;
       const emailToken = id();

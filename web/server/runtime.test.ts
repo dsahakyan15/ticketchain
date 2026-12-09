@@ -94,7 +94,6 @@ it("delivers the invite through SMTP and transfers a purchased ticket between in
       startsAt: now + 86400000,
       endsAt: now + 90000000,
       salesStart: now - 1000,
-      limit: 4,
       souvenirDiscount: 0,
       groups: [
         { id: "ga", name: "Մուտք", supply: 4, price: 5000, resaleMin: 1100 },

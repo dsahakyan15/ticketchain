@@ -3,11 +3,11 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Seat } from "@/store/types";
-import { MAX_TICKETS_PER_ORDER } from "@/entities/ticket/orderLimit";
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin, Minus, Plus } from "lucide-react";
 import { salesOpen } from "@/domain/lifecycle";
 import {
   Button,
+  Input,
   PageHeader,
   Price,
   useToast,
@@ -79,14 +79,13 @@ function EventContent({ id }: { id: string }) {
     );
   const { event: e, seats, organizer } = query.data;
   const held = seats.filter((s) => s.status === "heldByMe").length;
-  const limit = MAX_TICKETS_PER_ORDER;
   const available = seats.filter((s) => s.status === "free");
-  const validSelection = selected
-    .filter((s) => available.some((a) => seatKey(a) === seatKey(s)))
-    .slice(0, limit);
+  const validSelection = selected.filter((s) =>
+    available.some((a) => seatKey(a) === seatKey(s)),
+  );
   const group = e.groups.find((g) => g.id === groupId) ?? e.groups[0];
   const capacity = available.filter((s) => s.groupId === group.id).length;
-  const quantity = Math.min(qty, capacity, limit);
+  const quantity = Math.max(1, Math.min(qty, capacity));
   const open = salesOpen(e, now);
   const chosen = !open
     ? []
@@ -164,11 +163,24 @@ function EventContent({ id }: { id: string }) {
             >
               <Minus aria-hidden="true" size={18} />
             </Button>
-            <span>{quantity}</span>
+            <Input
+              className="studio-qty-input"
+              type="number"
+              inputMode="numeric"
+              aria-label="Տոմսերի քանակ"
+              min={1}
+              max={capacity}
+              value={quantity}
+              disabled={!open || busy || capacity < 1}
+              onChange={(event) => {
+                const next = Math.floor(Number(event.target.value));
+                if (Number.isFinite(next)) setQty(Math.max(1, Math.min(next, capacity)));
+              }}
+            />
             <Button
               variant="secondary"
               aria-label="Ավելացնել"
-              disabled={!open || quantity >= Math.min(limit, capacity) || busy}
+              disabled={!open || quantity >= capacity || busy}
               onClick={() => setQty(quantity + 1)}
             >
               <Plus aria-hidden="true" size={18} />
@@ -183,7 +195,6 @@ function EventContent({ id }: { id: string }) {
         <p className="muted">Ընտրեք ազատ տեղը։</p>
       )}
       {chosen.length > 0 && <PriceLines value={selectionPrice(e, chosen)} />}
-      <p className="faint">Կարող եք ընտրել ևս {Math.max(0, limit - chosen.length)} տեղ</p>
       {held > 0 && (
         <p role="status">
           Դուք արդեն ունեք ամրագրում։ Ավարտեք կամ փակեք վճարումը։
@@ -226,7 +237,6 @@ function EventContent({ id }: { id: string }) {
               event={e}
               seats={seats}
               selected={validSelection}
-              limit={limit}
               disabled={busy}
               onToggle={(s) =>
                 setSelected(

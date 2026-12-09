@@ -6,7 +6,7 @@ const group = { id: "floor", name: "Floor", supply: 15000, price: 5000, resaleMi
 const draft: EventDraft = {
   title: "Rehearsal", type: "Concert", city: "Yerevan", venue: "Hall",
   kind: "ga", startsAt: 2000, endsAt: 3000, salesStart: 1000,
-  tone: "#245342", description: "", limit: 40, souvenirDiscount: 0,
+  tone: "#245342", description: "", souvenirDiscount: 0,
   groups: [group],
 };
 const options = { creating: true, locked: false, nowSales: true };

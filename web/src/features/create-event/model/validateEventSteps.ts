@@ -2,7 +2,6 @@ import type { EventDraft } from "@/store/types";
 import {
   MAX_EVENT_CAPACITY,
   MAX_GROUP_PRICE,
-  MAX_TRANSFER_RECIPIENT_TICKETS,
 } from "@/entities/event/model/limits";
 
 type FieldErrors = Record<string, string>;
@@ -51,8 +50,6 @@ export function validateEventSteps(
   const salesStart = nowSales ? now : draft.salesStart;
   if (!Number.isFinite(salesStart) || salesStart > draft.startsAt)
     sale.salesStart = "Վաճառքը՝ ոչ ուշ, քան սկիզբը";
-  if (!Number.isInteger(draft.limit) || draft.limit < 1 || draft.limit > MAX_TRANSFER_RECIPIENT_TICKETS)
-    sale.limit = "Ընտրեք 1–" + MAX_TRANSFER_RECIPIENT_TICKETS + " տոմս";
   if (!Number.isFinite(draft.souvenirDiscount) || draft.souvenirDiscount < 0 || draft.souvenirDiscount > 0.9)
     sale.souvenirDiscount = "Ընտրեք 0–90%";
 

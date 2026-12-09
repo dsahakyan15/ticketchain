@@ -44,5 +44,3 @@ export function applyDiscount(fin: number, promo = 0, souvenir = 0) {
 }
 export const amdToUsdc = (amd: number) => amd / USDC_RATE;
 export const usdcToAmd = (usdc: number) => Math.round(usdc * USDC_RATE);
-export const remainingLimit = (limit: number, owned: number, held = 0) =>
-  Math.max(0, limit - owned - held);
