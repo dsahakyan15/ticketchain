@@ -53,6 +53,17 @@ export default function TicketTearHero() {
   const root = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [effectsEnabled, setEffectsEnabled] = useState(false);
+  const [dark, setDark] = useState(
+    () => document.documentElement.dataset.theme === "dark",
+  );
+  useEffect(() => {
+    const html = document.documentElement;
+    const observer = new MutationObserver(() =>
+      setDark(html.dataset.theme === "dark"),
+    );
+    observer.observe(html, { attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     const scene = root.current!,
       surface = canvas.current!;
@@ -294,9 +305,11 @@ export default function TicketTearHero() {
           {effectsEnabled && (
             <Suspense fallback={null}>
               <MagicRings
-                color="#783cff"
+                // The shader is compiled per theme, so remount on a theme switch.
+                key={dark ? "dark" : "light"}
+                color={dark ? "#8f5cff" : "#783cff"}
                 colorTwo="#da79ff"
-                theme="light"
+                theme={dark ? "dark" : "light"}
                 ringCount={4}
                 speed={0.42}
                 lineThickness={4.2}

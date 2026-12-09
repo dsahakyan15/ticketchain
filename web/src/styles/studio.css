@@ -233,6 +233,20 @@ html {
   mix-blend-mode: multiply;
   mask-image: radial-gradient(ellipse 80% 90% at 50% 50%, #000 55%, transparent 100%);
 }
+:root[data-theme="dark"] .studio-intro {
+  background: #0d0d12;
+}
+:root[data-theme="dark"] .studio-light {
+  background:
+    radial-gradient(ellipse at 8% 54%, #16201b, transparent 58%),
+    radial-gradient(ellipse at 91% 29%, #1d1626, transparent 70%), #0f0f13;
+}
+:root[data-theme="dark"] .ticket-ring-layer {
+  mix-blend-mode: screen;
+}
+:root[data-theme="dark"] .studio-stage > .ticket-tear-canvas {
+  filter: drop-shadow(0 6px 18px #0009);
+}
 .ticket-fallback {
   width: min(77vw, 1320px);
   height: auto;
