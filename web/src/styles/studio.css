@@ -79,11 +79,6 @@ html {
   position: fixed;
   inset: 0 0 auto;
 }
-.studio-mast-hidden {
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
 .studio-header {
   margin: auto;
   max-width: var(--studio-max);
@@ -191,7 +186,7 @@ html {
   color: var(--muted);
 }
 .studio-intro {
-  height: 205svh;
+  height: 100svh;
   position: relative;
   background: #ecf0e8;
 }
@@ -232,17 +227,11 @@ html {
 }
 .ticket-ring-layer {
   position: absolute;
-  inset: 0 auto auto 0;
-  width: 0;
-  height: 0;
+  inset: 0;
+  z-index: -1;
   pointer-events: none;
-  overflow: hidden;
   mix-blend-mode: multiply;
-  opacity: 0.65;
-  mask-image: radial-gradient(ellipse at 69% 53%, #000 20%, transparent 70%);
-}
-.ticket-ring-layer .magic-rings {
-  transform: translateX(19%);
+  mask-image: radial-gradient(ellipse 80% 90% at 50% 50%, #000 55%, transparent 100%);
 }
 .ticket-fallback {
   width: min(77vw, 1320px);
