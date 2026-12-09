@@ -13,7 +13,8 @@ const mendDuration = 650;
 // Start the page flip while the stub is still falling, so the gesture feels immediate.
 const advanceAt = 0.72;
 const gestureThreshold = 6;
-const scrollKeys = new Set(["ArrowDown", "PageDown", " ", "Spacebar"]);
+const downKeys = new Set(["ArrowDown", "PageDown", " ", "Spacebar"]);
+const upKeys = new Set(["ArrowUp", "PageUp"]);
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const ease = (n: number) => {
   const t = clamp(n);
@@ -74,92 +75,176 @@ export default function TicketTearHero() {
     let sheets: HTMLCanvasElement[] | undefined;
     let request = 0,
       disposed = false;
-    // Progress runs 0 -> 1 while tearing and back to 0 when the visitor returns.
+    // Progress runs 0 -> 1 while tearing and back to 0 while mending.
     let progress = 0,
       target = 0,
       lastTime: number | undefined;
-    let advanced = true;
-    let locked = false;
-    let unlockTimer = 0;
-    let touchY: number | undefined;
-    let lastScroll = window.scrollY;
+    // Where the page is being carried: down to the next section, up to the
+    // very top, or nowhere while the visitor scrolls natively.
+    let heading: "down" | "up" | null = null;
+    let flipPending = false;
+    let glideTimer = 0,
+      glideRetries = 0,
+      idleTimer = 0;
+    let swallowDirection = 0,
+      swallowUntil = 0;
+    let touchY: number | undefined,
+      touchTravel = 0,
+      touching = false;
+    let lastScroll = window.scrollY,
+      lastDirection = 0;
     let skippingToSection = false;
-    const atTop = () => scene.getBoundingClientRect().top >= -2;
-    const canTear = () =>
-      !reduced.matches && !locked && target === 0 && atTop();
+    // Scroll position where the next section sits right under the header.
+    const flipStop = () => {
+      const about = document.getElementById("platform");
+      if (!about) return scene.offsetHeight;
+      const mast = document.querySelector<HTMLElement>(".studio-mast");
+      return Math.max(
+        0,
+        window.scrollY + about.getBoundingClientRect().top - (mast?.offsetHeight ?? 0),
+      );
+    };
     function syncAnchor() {
       const anchor = document.getElementById(location.hash.slice(1));
       skippingToSection = !!anchor && !scene.contains(anchor);
     }
-    function unlock() {
-      locked = false;
-      clearTimeout(unlockTimer);
-      window.removeEventListener("scrollend", unlock);
+    function destination() {
+      return heading === "up" ? 0 : flipStop();
     }
-    function startTear() {
-      target = 1;
-      advanced = false;
-      locked = true;
+    function glide() {
+      clearTimeout(glideTimer);
+      const top = destination();
+      if (Math.abs(window.scrollY - top) <= 2) return settle();
+      window.scrollTo({ top, behavior: "smooth" });
+      // A touch can interrupt a smooth scroll and not every browser fires
+      // scrollend: retry, then hand the page back to native scrolling.
+      glideTimer = window.setTimeout(() => {
+        if (heading && glideRetries++ < 2) glide();
+        else settle();
+      }, 1200);
+    }
+    function settle() {
+      clearTimeout(glideTimer);
+      if (!heading || flipPending) return;
+      // Trackpad momentum keeps firing in the same direction after arrival.
+      swallowDirection = heading === "down" ? 1 : -1;
+      swallowUntil = performance.now() + 350;
+      heading = null;
+    }
+    function carry(to: "down" | "up") {
+      heading = to;
+      glideRetries = 0;
+      clearTimeout(idleTimer);
+      if (to === "up") {
+        target = 0;
+        flipPending = false;
+        glide();
+      } else {
+        target = 1;
+        // Let the tear start before the page moves; go at once if it has.
+        flipPending = progress < advanceAt;
+        if (!flipPending) glide();
+      }
       schedule();
     }
-    function advance() {
-      advanced = true;
-      const about = document.getElementById("platform");
-      if (!about) return unlock();
-      const mast = document.querySelector<HTMLElement>(".studio-mast");
-      const top =
-        about.getBoundingClientRect().top - (mast?.offsetHeight ?? 0);
-      if (top <= 2) return unlock();
-      window.addEventListener("scrollend", unlock);
-      unlockTimer = window.setTimeout(unlock, 1100);
-      window.scrollTo({ top: window.scrollY + top, behavior: "smooth" });
+    /** One gesture step: 1 is toward the next section, -1 toward the top. */
+    function intent(direction: 1 | -1, event: Event) {
+      if (reduced.matches || skippingToSection) return false;
+      const y = window.scrollY,
+        stop = flipStop();
+      const swallowed =
+        swallowDirection === direction && performance.now() < swallowUntil;
+      if (direction > 0) {
+        if (heading === "down" || swallowed) {
+          event.preventDefault();
+          return true;
+        }
+        if (y >= stop - 2) return false;
+      } else {
+        if (heading === "up") {
+          event.preventDefault();
+          return true;
+        }
+        // At the top with an intact ticket there is nothing to undo.
+        if (y <= 2 && target === 0 && !heading) return false;
+        if (y > stop + 2 || swallowed) return false;
+      }
+      event.preventDefault();
+      carry(direction > 0 ? "down" : "up");
+      return true;
     }
     function onWheel(event: WheelEvent) {
-      if (locked) return event.preventDefault();
-      if (event.deltaY > 0 && canTear()) {
-        event.preventDefault();
-        startTear();
-      }
+      if (event.deltaY) intent(event.deltaY > 0 ? 1 : -1, event);
     }
     function onTouchStart(event: TouchEvent) {
+      touching = true;
       touchY = event.touches[0]?.clientY;
+      touchTravel = 0;
     }
     function onTouchMove(event: TouchEvent) {
-      if (locked) return event.preventDefault();
       const y = event.touches[0]?.clientY;
-      if (touchY === undefined || y === undefined || !canTear()) return;
-      if (touchY - y > 0) event.preventDefault();
-      if (touchY - y > gestureThreshold) startTear();
+      if (touchY === undefined || y === undefined || reduced.matches) return;
+      const step = touchY - y;
+      touchY = y;
+      if (!step) return;
+      // The finger may reverse at any moment: count travel per direction.
+      if (Math.sign(step) !== Math.sign(touchTravel)) touchTravel = 0;
+      touchTravel += step;
+      const direction = step > 0 ? 1 : -1;
+      const scroll = window.scrollY,
+        stop = flipStop();
+      const held =
+        heading !== null ||
+        scroll < stop - 2 ||
+        (direction < 0 && scroll <= stop + 2);
+      if (!held || skippingToSection) return;
+      if (direction < 0 && scroll <= 2 && target === 0 && !heading) return;
+      if (Math.abs(touchTravel) >= gestureThreshold) intent(direction, event);
+      else if (event.cancelable) event.preventDefault();
+    }
+    function onTouchEnd() {
+      touching = false;
+      touchY = undefined;
+      // A touch may have stopped the glide halfway: finish the journey.
+      if (heading && !flipPending) glide();
     }
     function onKey(event: KeyboardEvent) {
-      if (!scrollKeys.has(event.key) || event.shiftKey || event.altKey) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       const el = event.target as HTMLElement | null;
       if (el?.closest("input, textarea, select, button, [contenteditable]")) return;
-      if (locked) return event.preventDefault();
-      if (canTear()) {
-        event.preventDefault();
-        startTear();
-      }
+      const up = upKeys.has(event.key) || (event.key === " " && event.shiftKey);
+      if (up) intent(-1, event);
+      else if (downKeys.has(event.key)) intent(1, event);
+    }
+    function snap() {
+      // Native scrolling (scrollbar, momentum, Home) left the page inside the
+      // first section: finish the move in the direction it was going.
+      if (heading || touching || skippingToSection || reduced.matches) return;
+      const y = window.scrollY;
+      if (y > 2 && y < flipStop() - 2) carry(lastDirection > 0 ? "down" : "up");
     }
     function onScroll() {
-      const scroll = window.scrollY;
-      const down = scroll - lastScroll;
-      lastScroll = scroll;
-      if (down < 0) skippingToSection = false;
-      if (reduced.matches || locked) return;
-      // The scrollbar cannot be intercepted: a small drag still starts the flip.
-      if (
-        down > 0 && target === 0 && !skippingToSection &&
-        scroll - down <= 2 && scroll < scene.offsetHeight * 0.5
-      ) {
-        startTear();
-        return;
-      }
-      // Coming back to the first section mends the ticket for the next flip.
-      if (target === 1 && advanced && atTop()) {
+      const y = window.scrollY;
+      const delta = y - lastScroll;
+      lastScroll = y;
+      if (delta) lastDirection = Math.sign(delta);
+      if (delta < 0) skippingToSection = false;
+      if (reduced.matches) return;
+      const stop = flipStop();
+      if (heading === "down" && !flipPending && y >= stop - 2) settle();
+      else if (heading === "up" && y <= 2) settle();
+      if (heading || y >= stop - 2) return;
+      // Follow native movement through the first section in either direction.
+      // The rubber band at the very top (y <= 2) never counts as moving down.
+      if (delta < 0 && target === 1) {
         target = 0;
         schedule();
+      } else if (delta > 0 && y > 2 && target === 0 && !skippingToSection) {
+        target = 1;
+        schedule();
       }
+      clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(snap, 160);
     }
     function draw(time: number) {
       request = 0;
@@ -176,7 +261,10 @@ export default function TicketTearHero() {
         lastTime = progress === target ? undefined : time;
         if (progress !== target) schedule();
       }
-      if (!advanced && progress >= advanceAt) advance();
+      if (heading === "down" && flipPending && progress >= advanceAt) {
+        flipPending = false;
+        glide();
+      }
       const p = progress;
       scene.dataset.progress = p.toFixed(3);
       scene.dataset.ticketPhase =
@@ -270,9 +358,15 @@ export default function TicketTearHero() {
     window.addEventListener("wheel", onWheel, active);
     window.addEventListener("touchstart", onTouchStart, { passive: true });
     window.addEventListener("touchmove", onTouchMove, active);
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchcancel", onTouchEnd, { passive: true });
     window.addEventListener("keydown", onKey);
     function updateMotionPreference() {
-      if (reduced.matches) unlock();
+      if (reduced.matches) {
+        heading = null;
+        flipPending = false;
+        clearTimeout(glideTimer);
+      }
       setEffectsEnabled(!reduced.matches);
       schedule();
     }
@@ -281,13 +375,16 @@ export default function TicketTearHero() {
     return () => {
       disposed = true;
       cancelAnimationFrame(request);
-      unlock();
+      clearTimeout(glideTimer);
+      clearTimeout(idleTimer);
       observer.disconnect();
       window.removeEventListener("hashchange", syncAnchor);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
       window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchEnd);
       window.removeEventListener("keydown", onKey);
       reduced.removeEventListener("change", updateMotionPreference);
     };
