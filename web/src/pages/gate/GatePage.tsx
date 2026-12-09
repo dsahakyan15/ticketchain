@@ -3,6 +3,7 @@ import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Event, ScanCode, ScanResult } from "@/store/types";
 import { scanningOpen, scanDayEnd } from "@/domain";
+import { clockTime, dateTime } from "@/shared/lib/yerevanDate";
 import {
   BottomSheet,
   Button,
@@ -19,7 +20,7 @@ import {
   StatusPill,
   StickyActionBar,
   useToast,
-} from "@/components/ui";
+} from "@/shared/ui";
 import QrScanner from "@/components/scanner/QrScanner";
 import { scanFeedback } from "@/components/scanner/feedback";
 import "../workspaces.css";
@@ -43,12 +44,6 @@ const reasons: Record<ScanCode, string> = {
   PIN_INVALID: "PIN-ը սխալ է",
   PASS_BLOCKED: "Անցաթուղթն արգելափակված է",
 };
-const date = (at: number) =>
-  new Date(at).toLocaleString("hy-AM", {
-    timeZone: "Asia/Yerevan",
-    dateStyle: "short",
-    timeStyle: "short",
-  });
 const place = (r: ScanResult) =>
   [
     r.category,
@@ -206,7 +201,7 @@ function EventGate({ event }: { event: Event }) {
                   : "Մուտքը փակ է"}
           </StatusPill>
           <p>
-            {event.venue} · {date(event.startsAt)}
+            {event.venue} · {dateTime(event.startsAt)}
           </p>
         </div>
       </div>
@@ -246,9 +241,9 @@ function EventGate({ event }: { event: Event }) {
               {!event.cancelled && (
                 <p>
                   {now < event.startsAt - 10800000
-                    ? "Կբացվի՝ " + date(event.startsAt - 10800000)
+                    ? "Կբացվի՝ " + dateTime(event.startsAt - 10800000)
                     : "Փակվել է՝ " +
-                      date(Math.min(event.endsAt, scanDayEnd(event)))}
+                      dateTime(Math.min(event.endsAt, scanDayEnd(event)))}
                 </p>
               )}
             </div>
@@ -333,10 +328,7 @@ function EventGate({ event }: { event: Event }) {
                     key={r.id}
                     trailing={
                       <time dateTime={new Date(r.at).toISOString()}>
-                        {new Date(r.at).toLocaleTimeString("hy-AM", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {clockTime(r.at)}
                       </time>
                     }
                   >

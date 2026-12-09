@@ -200,25 +200,29 @@ const studioEvents: Event[] = [
 
 ];
 
-function freshStudioEvents(now: number): Event[] {
-  if (studioEvents.some((event) => event.startsAt > now)) return studioEvents;
+function freshStudioEvents(now: number, rehearsal: boolean): Event[] {
+  // A fresh rehearsal needs the entire programme, including its opening film.
+  const needsNewDates = rehearsal
+    ? studioEvents[0].startsAt <= now
+    : studioEvents.every((event) => event.startsAt <= now);
+  if (!needsNewDates && !rehearsal) return studioEvents;
 
   const day = 86400000;
   const yerevanOffset = 4 * 3600000;
   const today = Math.floor((now + yerevanOffset) / day) * day - yerevanOffset;
   const firstShow = studioEvents[0].startsAt;
   const originalDay = Math.floor((firstShow + yerevanOffset) / day) * day - yerevanOffset;
-  const shift = today + 9 * day - originalDay;
+  const shift = needsNewDates ? today + 9 * day - originalDay : 0;
 
   return studioEvents.map((event) => ({
     ...event,
-    salesStart: today,
+    salesStart: rehearsal ? Math.min(now - 60000, event.salesStart + shift) : today,
     startsAt: event.startsAt + shift,
     endsAt: event.endsAt + shift,
   }));
 }
 
-export function mergeStudioSeedEvents(state: State, now = Date.now()): void {
+export function mergeStudioSeedEvents(state: State, now = Date.now(), { rehearsal = false } = {}): void {
   const demoAdmin = state.users.find(({ id, demo }) => id === "admin" && demo);
   if (demoAdmin?.name === "Platform Admin") demoAdmin.name = "Հարթակի կառավարիչ";
   for (const event of state.events) {
@@ -226,7 +230,7 @@ export function mergeStudioSeedEvents(state: State, now = Date.now()): void {
     if (names && event.title === names[0]) event.title = names[1];
     if (names && event.venue === names[2]) event.venue = names[3];
   }
-  for (const event of freshStudioEvents(now)) {
+  for (const event of freshStudioEvents(now, rehearsal)) {
     if (!state.events.some(({ id }) => id === event.id))
       state.events.push(structuredClone(event));
   }
@@ -712,8 +716,8 @@ for (const u of initial.users) {
   u.activeWallet = u.wallets[0].address;
   u.needsOnboarding = false;
 }
-export function seed(now = Date.now()): State {
+export function seed(now = Date.now(), options = { rehearsal: false }): State {
   const state = structuredClone(initial);
-  mergeStudioSeedEvents(state, now);
+  mergeStudioSeedEvents(state, now, options);
   return state;
 }
