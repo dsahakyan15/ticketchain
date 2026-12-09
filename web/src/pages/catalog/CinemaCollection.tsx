@@ -62,19 +62,20 @@ export default function CinemaCollection() {
               <p className="muted">
                 {selected.year} · {selected.genre}
               </p>
-              <p>{selected.description}</p>
               <p className="muted">Ռեժիսոր՝ {selected.director}</p>
+              <p>{selected.description}</p>
               <div className="cinema-dialog-actions">
                 <Link className="ui-button ui-button--primary" to={"/events/" + selected.id}>
                   Դիտել ցուցադրությունը <ArrowUpRight size={17} aria-hidden="true" />
                 </Link>
                 <a
                   className="ui-button ui-button--secondary"
-                  href={selected.source}
+                  href={selected.trailer ?? selected.source}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Ֆիլմի պաշտոնական էջը <ArrowUpRight size={17} aria-hidden="true" />
+                  {selected.trailer ? "Դիտել թրեյլերը" : "Ֆիլմի պաշտոնական էջը"}
+                  <ArrowUpRight size={17} aria-hidden="true" />
                 </a>
               </div>
             </div>

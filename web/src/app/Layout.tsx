@@ -7,6 +7,7 @@ import { ToastViewport } from "@/shared/ui";
 export default function Layout() {
   const { pathname, search, hash } = useLocation();
   const filters = new URLSearchParams(search);
+  const profileSection = pathname === "/profile" ? filters.get("section") : null;
   const intro =
     pathname === "/" &&
     !["q", "city", "type", "period", "status"].some((key) => filters.has(key));
@@ -20,19 +21,25 @@ export default function Layout() {
       return () => cancelAnimationFrame(frame);
     }
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [pathname, hash]);
+  }, [pathname, hash, profileSection]);
   useEffect(() => {
     if (!intro) return;
+    let revealAt = 0;
     function sync() {
       const scene = document.getElementById("ticket-tear");
-      setPastIntro(!!scene && scene.getBoundingClientRect().bottom <= 82);
+      setPastIntro(!!scene && scene.getBoundingClientRect().bottom <= revealAt);
     }
-    sync();
+    function measure() {
+      const padding = getComputedStyle(document.documentElement).scrollPaddingTop;
+      revealAt = Math.ceil(parseFloat(padding) || 0) + 1;
+      sync();
+    }
+    measure();
     window.addEventListener("scroll", sync, { passive: true });
-    window.addEventListener("resize", sync);
+    window.addEventListener("resize", measure);
     return () => {
       window.removeEventListener("scroll", sync);
-      window.removeEventListener("resize", sync);
+      window.removeEventListener("resize", measure);
     };
   }, [intro]);
   return (

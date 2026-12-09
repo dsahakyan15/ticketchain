@@ -8,6 +8,7 @@ export interface CinemaFilm {
   coverSubject?: string;
   description: string;
   source: string;
+  trailer?: string;
 }
 
 export const cinemaFilms: CinemaFilm[] = [
@@ -21,6 +22,7 @@ export const cinemaFilms: CinemaFilm[] = [
     description:
       "Դենիս Վիլնյովի եռագրության եզրափակիչ մասը՝ Փոլ Ատրեյդեսի ընտրությունների հետևանքների մասին։",
     source: "https://www.dunemovie.com/",
+    trailer: "https://www.youtube.com/watch?v=uJqaGLmZpGo",
   },
   {
     id: "interstellar",

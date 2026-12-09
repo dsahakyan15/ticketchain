@@ -64,14 +64,45 @@ export default function TicketTearHero() {
     let request = 0,
       disposed = false,
       startedAt: number | undefined;
+    let lastScroll = window.scrollY;
+    let startOnPaint = false;
+    let advanceAfterTear = false;
+    let skippingToSection = false;
+    function syncAnchor() {
+      const target = document.getElementById(location.hash.slice(1));
+      skippingToSection = !!target && !scene.contains(target);
+      if (skippingToSection) advanceAfterTear = false;
+    }
+    function onScroll() {
+      const scroll = window.scrollY;
+      const down = scroll - lastScroll;
+      lastScroll = scroll;
+      if (down < 0) {
+        advanceAfterTear = false;
+        skippingToSection = false;
+      }
+      if (down > 0 && !skippingToSection && !introStarted && !reduced.matches) {
+        const bounds = scene.getBoundingClientRect();
+        const offset = -bounds.top;
+        const threshold = initialScrollHold(surface.clientHeight);
+        // A link to the programme skips the intro. Crossing here by wheel,
+        // swipe, keyboard or scrollbar leaves native scrolling in control.
+        if (offset - down < threshold && offset >= threshold && bounds.bottom >= surface.clientHeight) {
+          introStarted = true;
+          startOnPaint = true;
+          advanceAfterTear = true;
+        }
+      }
+      schedule();
+    }
     function draw(time: number) {
       request = 0;
       if (!sheets || !ctx) return;
       const box = scene.getBoundingClientRect();
       const vw = surface.clientWidth,
         vh = surface.clientHeight;
-      if (!introStarted && !reduced.matches && -box.top >= initialScrollHold(vh)) {
-        introStarted = true;
+      if (startOnPaint) {
+        startOnPaint = false;
         startedAt = time;
       }
       const p = reduced.matches
@@ -90,7 +121,9 @@ export default function TicketTearHero() {
           startedAt = undefined;
           const about = document.getElementById("platform");
           const top = about?.getBoundingClientRect().top ?? 0;
-          if (top > 2) window.scrollTo({ top: window.scrollY + top, behavior: "smooth" });
+          if (advanceAfterTear && top > 2) {
+            window.scrollTo({ top: window.scrollY + top, behavior: "smooth" });
+          }
         }
       }
       if (box.bottom < 0 || box.top > vh) return;
@@ -174,9 +207,14 @@ export default function TicketTearHero() {
     image.src = artwork;
     const observer = new ResizeObserver(schedule);
     observer.observe(surface);
-    window.addEventListener("scroll", schedule, { passive: true });
+    syncAnchor();
+    window.addEventListener("hashchange", syncAnchor);
+    window.addEventListener("scroll", onScroll, { passive: true });
     function updateMotionPreference() {
-      if (reduced.matches) startedAt = undefined;
+      if (reduced.matches) {
+        startOnPaint = false;
+        startedAt = undefined;
+      }
       setEffectsEnabled(!reduced.matches);
       schedule();
     }
@@ -186,7 +224,8 @@ export default function TicketTearHero() {
       disposed = true;
       cancelAnimationFrame(request);
       observer.disconnect();
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("hashchange", syncAnchor);
+      window.removeEventListener("scroll", onScroll);
       reduced.removeEventListener("change", updateMotionPreference);
     };
   }, []);
@@ -203,7 +242,7 @@ export default function TicketTearHero() {
           className="ticket-fallback"
           src={artwork}
           alt="Interstellar · Cinema Moscow · 18.12.2026 · 19:30 · Շարք B, տեղ 12"
-          fetchPriority="high"
+          loading="eager"
         />
         <canvas ref={canvas} className="ticket-tear-canvas" aria-hidden="true" />
         <div ref={ringLayer} className="ticket-ring-layer" aria-hidden="true">

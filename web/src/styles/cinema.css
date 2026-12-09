@@ -73,28 +73,66 @@
   font-size: 22px;
 }
 .cinema-dialog {
-  width: min(780px, calc(100% - 32px));
-  max-width: 780px;
+  width: min(1030px, calc(100% - 32px));
+  padding: clamp(18px, 2.4vw, 38px) clamp(16px, 2vw, 30px);
+}
+.cinema-dialog::backdrop {
+  background: rgb(0 0 0 / 35%);
+}
+.cinema-dialog header h2 {
+  font-size: clamp(26px, 3.1vw, 48px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -.04em;
 }
 .cinema-dialog-content {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 28px;
+  gap: 16px;
 }
 .cinema-dialog-content > img {
   width: 100%;
   height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  object-position: center 34%;
   border-radius: 10px;
 }
 .cinema-dialog-content > div {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 20px;
+  gap: 12px;
+  font-size: clamp(16px, 1.3vw, 20px);
 }
-.cinema-dialog-content small {
-  color: var(--muted);
-  margin-top: auto;
+@media (min-width: 760px) {
+  .cinema-dialog[open] {
+    display: grid;
+    grid-template-columns: minmax(0, .82fr) minmax(0, 1fr);
+    gap: 12px clamp(18px, 2.2vw, 34px);
+  }
+  .cinema-dialog > header {
+    grid-area: 1 / 2;
+    align-self: end;
+    margin: 0;
+    padding-right: 30px;
+  }
+  .cinema-dialog > header button {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+  }
+  .cinema-dialog-content {
+    display: contents;
+  }
+  .cinema-dialog-content > img {
+    grid-area: 1 / 1 / 3;
+    align-self: center;
+    aspect-ratio: 1.2;
+  }
+  .cinema-dialog-content > div {
+    grid-area: 2 / 2;
+    align-self: start;
+  }
 }
 .photo-credits > div {
   max-height: min(640px, 75svh);
@@ -143,15 +181,6 @@
     right: 10px;
     bottom: 10px;
     font-size: 18px;
-  }
-  .cinema-dialog-content {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 22px;
-  }
-  .cinema-dialog-content > img {
-    width: 65%;
-    max-width: 210px;
-    margin-inline: auto;
   }
 }
 
