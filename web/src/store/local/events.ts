@@ -15,13 +15,14 @@ import {
 } from "./core";
 import { breakdown } from "@/domain";
 import { isCoverId } from "@/entities/event/model/coverId";
-import { MAX_TRANSFER_RECIPIENT_TICKETS } from "@/entities/event/model/limits";
+import {
+  MAX_EVENT_CAPACITY, MAX_EVENT_GROUPS, MAX_GROUP_PRICE, MAX_TRANSFER_RECIPIENT_TICKETS,
+} from "@/entities/event/model/limits";
 const draftFields = [
   "title", "type", "city", "venue", "kind", "startsAt", "endsAt", "salesStart",
   "tone", "description", "coverId", "limit", "souvenirDiscount", "groups",
 ] as const satisfies readonly (keyof EventDraft)[];
 
-const maxVenueCapacity = 20_000;
 const validDate = (value: number) =>
   Number.isSafeInteger(value) && value >= 0 && value <= 8.64e15;
 
@@ -48,7 +49,7 @@ export function validateDraft(draft: EventDraft) {
     Number.isFinite(souvenirDiscount) && souvenirDiscount >= 0 && souvenirDiscount <= 0.9,
     "DISCOUNT",
   );
-  check(Array.isArray(groups) && groups.length > 0 && groups.length <= 100, "GROUPS");
+  check(Array.isArray(groups) && groups.length > 0 && groups.length <= MAX_EVENT_GROUPS, "GROUPS");
 
   let capacity = 0;
   const zoneIds = new Set<string>();
@@ -58,19 +59,19 @@ export function validateDraft(draft: EventDraft) {
     check(nonemptyText(id, 128) && nonemptyText(name, 120) && !zoneIds.has(id), "GROUPS");
     zoneIds.add(id);
     check(
-      Number.isSafeInteger(price) && price >= 1100 && price <= 100_000_000 &&
+      Number.isSafeInteger(price) && price >= 1100 && price <= MAX_GROUP_PRICE &&
         Number.isSafeInteger(resaleMin) && resaleMin >= 1100 && resaleMin <= price + 10000,
       "PRICE",
     );
-    check(Number.isSafeInteger(supply) && supply > 0 && supply <= maxVenueCapacity, "CAPACITY");
+    check(Number.isSafeInteger(supply) && supply > 0 && supply <= MAX_EVENT_CAPACITY, "CAPACITY");
     const bounded = (count: number | undefined) =>
-      count !== undefined && Number.isSafeInteger(count) && count > 0 && count <= maxVenueCapacity;
+      count !== undefined && Number.isSafeInteger(count) && count > 0 && count <= MAX_EVENT_CAPACITY;
     if (kind === "seated")
       check(bounded(rows) && bounded(seats) && supply === rows! * seats!, "SEATS");
     else
       check((rows === undefined || bounded(rows)) && (seats === undefined || bounded(seats)), "SEATS");
     capacity += supply;
-    check(capacity <= maxVenueCapacity, "CAPACITY");
+    check(capacity <= MAX_EVENT_CAPACITY, "CAPACITY");
     return { id, name, rows, seats, supply, price, resaleMin };
   });
   return {

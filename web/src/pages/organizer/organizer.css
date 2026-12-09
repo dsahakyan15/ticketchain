@@ -45,6 +45,10 @@
 .org-fields > .org-wide {
   grid-column: 1 / -1;
 }
+.org-fields > .org-venue {
+  grid-column: 1 / -1;
+  width: calc((100% - var(--space-4)) / 2);
+}
 .org-form fieldset {
   border: 0;
   margin: 0;
@@ -108,6 +112,9 @@
 @media (max-width: 640px) {
   .org-fields {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .org-fields > .org-venue {
+    width: 100%;
   }
   .org-metrics {
     grid-template-columns: minmax(0, 1fr);
@@ -279,6 +286,16 @@
 .org-group .org-fields {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
 }
+@supports (grid-template-rows: subgrid) {
+  .org-group .org-fields > .ui-field {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-items: start;
+  }
+}
+.org-sale-settings .org-fields > .ui-field:first-child {
+  grid-column: 1 / -1;
+}
 
 .org-page .org-step-label {
   display: grid;
@@ -305,6 +322,75 @@
   margin-inline: auto;
   max-width: 920px;
   width: 100%;
+}
+.org-create .org-preview > h2 {
+  text-align: center;
+  font-size: clamp(22px, 2.6vw, 36px);
+}
+.org-preview .org-event > h3,
+.org-step-summary > h3 {
+  font-size: clamp(20px, 2.1vw, 32px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.org-preview .org-event :is(p, span) {
+  overflow-wrap: anywhere;
+}
+.org-step-summary {
+  margin-block-start: var(--space-5);
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.org-step-summary > p {
+  margin-block: var(--space-2);
+}
+.org-availability {
+  display: grid;
+  gap: var(--space-3);
+  margin-block: var(--space-3) 0;
+}
+.org-availability > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.org-availability dt {
+  color: var(--muted);
+}
+.org-availability dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 920px) {
+  .org-create :is(.org-seat-settings, .org-sale-settings) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(200px, 1fr);
+    column-gap: clamp(24px, 3vw, 48px);
+  }
+  .org-create :is(.org-seat-settings, .org-sale-settings) > :is(h2, fieldset) {
+    grid-column: 1;
+  }
+  .org-step-summary {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+    border-block: 0;
+    border-inline-start: 1px solid var(--border);
+    padding-block: 0;
+    padding-inline-start: clamp(18px, 2vw, 32px);
+    align-self: start;
+  }
+  .org-seat-settings .org-availability > div:first-child {
+    display: grid;
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border);
+  }
+  .org-seat-settings .org-availability > div:first-child dd {
+    font-size: clamp(24px, 2.7vw, 38px);
+  }
 }
 
 .org-preview .org-event img {

@@ -1,6 +1,8 @@
 ﻿import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import type { Event, EventDraft, Zone } from "@/store/types";
+import { store } from "@/store";
+import { useQuery } from "@/store/react";
 import { breakdown, moneyVisibility } from "@/domain";
 import {
   Button,
@@ -13,9 +15,10 @@ import {
 } from "@/components/ui";
 import { EventArtwork } from "@/entities/event";
 import { dateTime } from "@/shared/lib/yerevanDate";
-import { MAX_TRANSFER_RECIPIENT_TICKETS } from "@/entities/event/model/limits";
-import { saveEventCover } from "@/entities/event/model/coverStorage";
+import { MAX_EVENT_GROUPS, MAX_TRANSFER_RECIPIENT_TICKETS } from "@/entities/event/model/limits";
+import { discardEventCover, saveEventCover } from "@/entities/event/model/coverStorage";
 import { prepareEventCover } from "../model/prepareCover";
+import { validateEventSteps } from "../model/validateEventSteps";
 import EventCoverField from "./EventCoverField";
 const localDate = (n: number) =>
   Number.isFinite(n)
@@ -58,6 +61,10 @@ const swatches = [
   "#a9bdb7",
 ];
 const stages = ["Հիմնական", "Տեղեր", "Վաճառք", "Նախադիտում"];
+const suggestedFields = ["type", "city", "venue"] as const;
+const textLengths: Partial<Record<keyof EventDraft, number>> = {
+  title: 180, venue: 180, city: 100, type: 100,
+};
 export default function EventForm({
   event,
   onSave,
@@ -65,6 +72,7 @@ export default function EventForm({
   event?: Event;
   onSave: (draft: EventDraft) => Promise<void>;
 }) {
+  const catalogue = useQuery(() => store.listEvents());
   const [draft, setDraft] = useState<EventDraft>(() =>
     event
       ? {
@@ -101,7 +109,6 @@ export default function EventForm({
     activeHeading.current?.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [step]);
-  const interstellar = draft.title.trim().toLowerCase() === "interstellar";
   const locked = !!event?.firstSale,
     inactive = !!event?.cancelled;
   const set = <K extends keyof EventDraft>(key: K, value: EventDraft[K]) =>
@@ -133,70 +140,26 @@ export default function EventForm({
         return next;
       }),
     }));
-  const invalid: Record<string, string> = {};
-  const required = "Լրացրեք դաշտը";
-  for (const k of ["title", "venue", "city", "type"] as const)
-    if (!draft[k].trim()) invalid[k] = required;
-  if (
-    !Number.isFinite(draft.startsAt) ||
-    (!event && draft.startsAt <= Date.now())
-  )
-    invalid.startsAt = "Ընտրեք ապագա ժամը";
-  if (!Number.isFinite(draft.endsAt) || draft.endsAt <= draft.startsAt)
-    invalid.endsAt = "Ավարտը պետք է լինի սկզբից հետո";
-  if (
-    !nowSales &&
-    (!Number.isFinite(draft.salesStart) || draft.salesStart > draft.startsAt)
-  )
-    invalid.salesStart = "Վաճառքը՝ ոչ ուշ, քան սկիզբը";
-  if (
-    !Number.isInteger(draft.limit) ||
-    draft.limit < 1 ||
-    draft.limit > MAX_TRANSFER_RECIPIENT_TICKETS
-  )
-    invalid.limit = "Ընտրեք 1–" + MAX_TRANSFER_RECIPIENT_TICKETS + " տոմս";
-  if (
-    !Number.isFinite(draft.souvenirDiscount) ||
-    draft.souvenirDiscount < 0 ||
-    draft.souvenirDiscount > 0.9
-  )
-    invalid.souvenirDiscount = "Ընտրեք 0–90%";
-  draft.groups.forEach((g) => {
-    if (!g.name.trim()) invalid[g.id + "name"] = required;
-    for (const k of (draft.kind === "seated"
-      ? ["rows", "seats"]
-      : ["supply"]) as (keyof Zone)[])
-      if (!Number.isInteger(g[k]) || Number(g[k]) < 1)
-        invalid[g.id + k] = "Մուտքագրեք դրական ամբողջ թիվ";
-    if (!Number.isInteger(g.price) || g.price < 1100)
-      invalid[g.id + "price"] = "Նվազագույնը՝ 1 100 ֏";
-    if (
-      !Number.isInteger(g.resaleMin) ||
-      g.resaleMin < 1100 ||
-      g.resaleMin > g.price + 10000
-    )
-      invalid[g.id + "resaleMin"] = "1 100 ֏-ից մինչև գին + 10 000 ֏";
-  });
+  const validation = { creating: !event, locked, nowSales };
+  const invalid: Record<string, string> = checked
+    ? Object.assign({}, ...validateEventSteps(draft, validation, Date.now()))
+    : {};
   const visible = (n: number) => !!event || step === n;
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (coverLoading || busy) return;
     setChecked(true);
     setError("");
-    const keys = Object.keys(invalid).filter((k) => !locked || k === "title");
-    const stageKeys = keys.filter((k) =>
-      step === 0
-        ? ["title", "venue", "city", "type", "startsAt", "endsAt"].includes(k)
-        : step === 1
-          ? draft.groups.some((g) => k.startsWith(g.id))
-          : step === 2
-            ? ["salesStart", "limit", "souvenirDiscount"].includes(k)
-            : true,
+    const now = Date.now();
+    const errors = validateEventSteps(draft, validation, now);
+    const invalidStep = errors.findIndex((fields, index) =>
+      (event || step === 3 || index === step) && Object.keys(fields).length > 0,
     );
-    if ((event ? keys : stageKeys).length) {
+    if (invalidStep >= 0) {
       const form = e.currentTarget;
+      if (!event) setStep(invalidStep);
       requestAnimationFrame(() =>
-        form?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
       );
       return;
     }
@@ -205,23 +168,37 @@ export default function EventForm({
       setChecked(false);
       return;
     }
-    if (keys.length) {
-      setError("Ստուգեք լրացված դաշտերը");
-      return;
-    }
     setBusy(true);
+    let savedCover: string | undefined;
     try {
-      if (cover && !locked) await saveEventCover(cover.id, cover.image);
+      if (cover && !locked && cover.id !== event?.coverId) {
+        await saveEventCover(cover.id, cover.image);
+        savedCover = cover.id;
+      }
       await onSave({
         ...draft,
         title: draft.title.trim(),
         city: draft.city.trim(),
         venue: draft.venue.trim(),
         type: draft.type.trim(),
-        salesStart: nowSales ? Date.now() : draft.salesStart,
+        salesStart: nowSales ? now : draft.salesStart,
       });
+      if (event) setCover(undefined);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Գործողությունը չհաջողվեց");
+      let message = err instanceof Error ? err.message : "Գործողությունը չհաջողվեց։";
+      if (err instanceof DOMException && err.name === "QuotaExceededError") {
+        message = "Դիտարկիչի պահոցը լիքն է։ Ազատեք տարածք և կրկին փորձեք։";
+      }
+      // A rejected local write has no event referencing the new image. A shared
+      // endpoint can commit before its response reaches the browser.
+      if (savedCover && import.meta.env.MODE === "demo") {
+        try {
+          await discardEventCover(savedCover);
+        } catch {
+          message += " Չհաջողվեց մաքրել չօգտագործված շապիկը։";
+        }
+      }
+      setError(message);
     } finally {
       setBusy(false);
     }
@@ -244,6 +221,8 @@ export default function EventForm({
       <Input
         type={type}
         disabled={disabled}
+        maxLength={textLengths[key]}
+        list={suggestedFields.some((name) => name === key) ? "event-options-" + key : undefined}
         value={
           type === "datetime-local"
             ? localDate(Number(draft[key]))
@@ -262,18 +241,31 @@ export default function EventForm({
       />
     </Field>
   );
+  const capacity = draft.groups.reduce((sum, group) => sum + group.supply, 0);
+  const startingPrice = Math.min(...draft.groups.map((group) => group.price));
+  const availability = (
+    <dl className="org-availability">
+      <div><dt>Ընդամենը</dt><dd>{capacity.toLocaleString("hy-AM")} տեղ</dd></div>
+      <div><dt>Սկսած</dt><dd><Price amount={startingPrice} /></dd></div>
+    </dl>
+  );
   return (
     <form noValidate onSubmit={submit} className="org-form">
+      {suggestedFields.map((name) => (
+        <datalist key={name} id={"event-options-" + name}>
+          {[...new Set((catalogue.data ?? []).map((item) => item[name]))].map((value) => (
+            <option key={value} value={value} />
+          ))}
+        </datalist>
+      ))}
       {!event && (
-        <>
-          <div className="org-step-label" aria-label="Ստեղծման փուլեր">
-            {stages.map((s, i) => (
-              <span key={s} aria-current={i === step ? "step" : undefined}>
-                {s}
-              </span>
-            ))}
-          </div>
-        </>
+        <div className="org-step-label" aria-label="Ստեղծման փուլեր">
+          {stages.map((s, i) => (
+            <span key={s} aria-current={i === step ? "step" : undefined}>
+              {s}
+            </span>
+          ))}
+        </div>
       )}
       {locked && (
         <p id="edit-lock" className="org-caption">
@@ -289,12 +281,13 @@ export default function EventForm({
                 Հիմնական տվյալներ
               </h2>
               <div className="org-fields">
-                {field("title", "Անվանում")}
+                <div className="org-wide">{field("title", "Անվանում")}</div>
                 <div className="org-wide org-description">
                   <label htmlFor="event-description">Նկարագրություն</label>
                   <textarea
                     id="event-description"
                     rows={4}
+                    maxLength={6000}
                     value={draft.description}
                     onChange={(e) => set("description", e.target.value)}
                   />
@@ -341,7 +334,7 @@ export default function EventForm({
                 <div className="org-fields">
                   {field("type", "Միջոցառման տեսակ")}
                   {field("city", "Քաղաք")}
-                  {field("venue", "Վայր")}
+                  <div className="org-venue">{field("venue", "Վայր")}</div>
                   {field("startsAt", "Սկիզբ · Երևանի ժամով", "datetime-local")}
                   {field("endsAt", "Ավարտ · Երևանի ժամով", "datetime-local")}
                 </div>
@@ -349,7 +342,7 @@ export default function EventForm({
             </section>
           )}
           {visible(1) && (
-            <section>
+            <section className="org-seat-settings">
               <h2 ref={activeHeading} tabIndex={-1}>
                 Տեղեր և գներ
               </h2>
@@ -414,6 +407,7 @@ export default function EventForm({
                             error={checked ? invalid[g.id + k] : undefined}
                           >
                             <Input
+                              maxLength={k === "name" ? 120 : undefined}
                               type={k === "name" ? "text" : "number"}
                               value={g[k] ?? ""}
                               onChange={(e) =>
@@ -448,15 +442,17 @@ export default function EventForm({
                   ))}
                 </div>
                 <Button
+                  disabled={draft.groups.length >= MAX_EVENT_GROUPS}
                   onClick={() => set("groups", [...draft.groups, newGroup()])}
                 >
                   Ավելացնել {draft.kind === "seated" ? "գոտի" : "կատեգորիա"}
                 </Button>
               </fieldset>
+              {!event && <aside className="org-step-summary" aria-label="Տեղերի ամփոփում">{availability}</aside>}
             </section>
           )}
           {visible(2) && (
-            <section>
+            <section className="org-sale-settings">
               <h2 ref={activeHeading} tabIndex={-1}>
                 Վաճառքի կարգավորումներ
               </h2>
@@ -465,7 +461,7 @@ export default function EventForm({
                 aria-describedby={locked ? "edit-lock" : undefined}
               >
                 <div className="org-fields">
-                  <Field label="Վաճառքի մեկնարկ">
+                  <Field label="Վաճառքի մեկնարկ" error={nowSales ? invalid.salesStart : undefined}>
                     <Select
                       value={nowSales ? "now" : "scheduled"}
                       onChange={(e) => setNowSales(e.target.value === "now")}
@@ -474,12 +470,11 @@ export default function EventForm({
                       <option value="scheduled">Նշված ժամին</option>
                     </Select>
                   </Field>
-                  {!nowSales &&
-                    field(
-                      "salesStart",
-                      "Վաճառքի մեկնարկ · Երևանի ժամով",
-                      "datetime-local",
-                    )}
+                  {!nowSales && (
+                    <div className="org-wide">
+                      {field("salesStart", "Վաճառքի մեկնարկ · Երևանի ժամով", "datetime-local")}
+                    </div>
+                  )}
                   {field(
                     "limit",
                     "Տոմսերի սահմանաչափը փոխանցում ստացողի համար",
@@ -499,6 +494,14 @@ export default function EventForm({
                   </Field>
                 </div>
               </fieldset>
+              {!event && (
+                <aside className="org-step-summary" aria-label="Միջոցառման ամփոփում">
+                  <h3>{draft.title}</h3>
+                  <p>{draft.venue}</p>
+                  <p>{dateTime(draft.startsAt)}</p>
+                  {availability}
+                </aside>
+              )}
             </section>
           )}
           {!event && step === 3 && (
@@ -507,23 +510,16 @@ export default function EventForm({
                 Մասնակցի նախադիտում
               </h2>
               <Card className="org-event">
-                {(draft.coverId || interstellar) && (
-                  <EventArtwork
-                    event={{
-                      id: interstellar ? "interstellar" : "",
-                      type: draft.type,
-                      coverId: draft.coverId,
-                    }}
-                    draftImage={cover?.image}
-                    alt="Միջոցառման շապիկի նախադիտում"
-                    eager
-                  />
-                )}
+                <EventArtwork
+                  event={{ id: "", type: draft.type, coverId: draft.coverId }}
+                  draftImage={cover?.image}
+                  alt="Միջոցառման շապիկի նախադիտում"
+                  eager
+                />
                 <h3>{draft.title}</h3>
-                <span>
-                  {dateTime(draft.startsAt)} · {draft.city} · {draft.venue}
-                </span>
-                <p>{draft.description}</p>
+                <span>{draft.venue} · {draft.city}</span>
+                <span>{dateTime(draft.startsAt)}</span>
+                {draft.description && <p>{draft.description}</p>}
                 {draft.groups.map((g) => (
                   <div className="org-inline" key={g.id}>
                     <span>

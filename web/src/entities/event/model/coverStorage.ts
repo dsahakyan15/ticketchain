@@ -33,16 +33,24 @@ export async function readEventCover(id: string): Promise<Blob | undefined> {
   }
 }
 
-export async function saveEventCover(id: string, image: Blob): Promise<void> {
+async function writeCover(change: (table: IDBObjectStore) => void): Promise<void> {
   const database = await openCovers();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(coverTable, "readwrite");
       transaction.oncomplete = () => resolve();
       transaction.onabort = () => reject(transaction.error);
-      transaction.objectStore(coverTable).put(image, id);
+      change(transaction.objectStore(coverTable));
     });
   } finally {
     database.close();
   }
+}
+
+export function saveEventCover(id: string, image: Blob): Promise<void> {
+  return writeCover((table) => table.put(image, id));
+}
+
+export function discardEventCover(id: string): Promise<void> {
+  return writeCover((table) => table.delete(id));
 }
