@@ -14,7 +14,6 @@ import {
   Badge, Button, Dialog, EmptyState, Field, List, ListRow, PageHeader, Price,
   SegmentedControl, Select, Skeleton, StickyActionBar,
 } from "@/shared/ui";
-import { EventArtwork } from "@/entities/event";
 import "./studio-market.css";
 
 type OfferRow = { listing: MarketOffer; event: Event };
@@ -206,7 +205,6 @@ export default function MarketPage() {
                   </div>
                 }
               >
-                <div className="resale-artwork"><EventArtwork event={event} /></div>
                 <ListingMenu
                   listing={listing}
                   event={event}

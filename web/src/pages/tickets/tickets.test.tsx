@@ -15,6 +15,7 @@ describe("ticket entry presentation", () => {
     event = { endsAt: 20000, cancelled: false } as Event;
   it("prioritizes refunds, used tickets, event closure and pass locks", () => {
     expect(ticketState(ticket, event, null, 0)).toBe("Հաստատված է");
+    expect(ticketState(ticket, event, null, 0, true)).toBe("Փոխանցման հրավերն ուղարկված է");
     expect(ticketState({ ...ticket, status: "Burned" }, event, null, 0)).toBe(
       "Օգտագործված",
     );

@@ -2,6 +2,7 @@ import { Armchair, ArrowUpRight, CalendarDays, ChevronDown, Ticket } from "lucid
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/shared/ui";
+import { EventArtwork } from "@/entities/event";
 import { date, place } from "@/entities/ticket";
 import type { Event } from "@/store/types";
 import type { MarketOffer } from "../model/presentation";
@@ -69,7 +70,7 @@ export default function ListingMenu({
       <button
         ref={trigger}
         type="button"
-        className="resale-identity resale-ticket-trigger"
+        className="resale-ticket-trigger"
         aria-label={`${event.title} · ${seat} · Տոմսի ընտրանքներ`}
         aria-haspopup="menu"
         aria-expanded={expanded}
@@ -85,16 +86,19 @@ export default function ListingMenu({
           }
         }}
       >
-        <span className="resale-ticket-heading">
-          <strong>{event.title}</strong>
-          <ChevronDown size={16} aria-hidden="true" />
+        <span className="resale-artwork"><EventArtwork event={event} /></span>
+        <span className="resale-identity">
+          <span className="resale-ticket-heading">
+            <strong>{event.title}</strong>
+            <ChevronDown size={16} aria-hidden="true" />
+          </span>
+          <span>{event.venue}</span>
+          <span className="resale-offer-meta">
+            <span><CalendarDays size={17} aria-hidden="true" />{date(event.startsAt)}</span>
+            <span><Armchair size={17} aria-hidden="true" />{seat}</span>
+          </span>
+          {own && <Badge>Ձեր հայտարարությունը</Badge>}
         </span>
-        <span>{event.venue}</span>
-        <span className="resale-offer-meta">
-          <span><CalendarDays size={17} aria-hidden="true" />{date(event.startsAt)}</span>
-          <span><Armchair size={17} aria-hidden="true" />{seat}</span>
-        </span>
-        {own && <Badge>Ձեր հայտարարությունը</Badge>}
       </button>
       <div
         id={id}

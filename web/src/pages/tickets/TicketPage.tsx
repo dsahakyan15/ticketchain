@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { Armchair, ArrowLeft, ArrowRight, CalendarDays, Info, QrCode } from "lucide-react";
+import { Armchair, ArrowLeft, ArrowRight, CalendarDays, QrCode } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { store, StoreError, type SoldTicket } from "@/store";
+import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
 import { useNow } from "@/components/Countdown";
 import { salesOpen, windowIndex } from "@/domain";
 import {
-  Button, ConfirmDialog, Dialog, Input, PageHeader, Price, StatusPill, useToast,
+  Button, Dialog, Input, PageHeader, Price, StatusPill, useToast,
 } from "@/shared/ui";
-import { ListTicketPanel, ResaleBreakdown } from "@/features/resale";
+import { ListTicketPanel } from "@/features/resale";
+import { ListedTicketView, SoldTicketView } from "./ResaleTicketStatus";
 import LiveQr from "./LiveQr";
 import OfflinePassPanel from "./OfflinePassPanel";
 import { EventArtwork } from "@/entities/event";
@@ -20,11 +21,14 @@ import "./account.css";
 
 export default function TicketPage() {
   const { id = "" } = useParams();
+  return <TicketDetails key={id} id={id} />;
+}
+
+function TicketDetails({ id }: { id: string }) {
   const now = useNow();
   const toast = useToast();
   const [actions, setActions] = useState(false);
   const [resaleOpen, setResaleOpen] = useState(false);
-  const [delist, setDelist] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
   const [fallback, setFallback] = useState(false);
   const query = useQuery(async () => {
@@ -61,8 +65,10 @@ export default function TicketPage() {
 
   const { view, listing } = query.data;
   const { ticket, event, pass, transfer } = view;
-  const listed = ticket.status === "Listed";
-  const label = transfer ? "Փոխանցման հրավերն ուղարկված է" : ticketState(ticket, event, pass, now);
+  if (ticket.status === "Listed" && !ticket.refunded && !event.cancelled && now < event.startsAt) {
+    return <ListedTicketView ticket={ticket} event={event} listing={listing} />;
+  }
+  const label = ticketState(ticket, event, pass, now, !!transfer);
   const available =
     ticket.status === "Active" && !ticket.refunded && !event.cancelled && now < event.endsAt;
   const canTransfer = available && now < event.startsAt && !pass?.active && !transfer;
@@ -88,7 +94,9 @@ export default function TicketPage() {
           back={<Button variant="ghost" onClick={() => setResaleOpen(false)}><ArrowLeft size={19} aria-hidden="true" /> Վերադառնալ տոմսին</Button>}
         />
         <div className="account-columns">
-          <section className="account-panel"><ListTicketPanel ticketId={id} /></section>
+          <section className="account-panel">
+            <ListTicketPanel ticketId={id} seat={ticket.place} event={event} onClose={() => setResaleOpen(false)} />
+          </section>
           <section className="account-panel account-ticket-summary">
             <EventArtwork event={event} className="account-transfer-cover" />
             <h2>{event.title}</h2>
@@ -103,7 +111,7 @@ export default function TicketPage() {
 
   return (
     <div className="account-screen">
-      <PageHeader title={listed ? "Տոմսը վաճառքում է" : "Տոմսի մանրամասները"} back={back} />
+      <PageHeader title="Տոմսի մանրամասները" back={back} />
       <div className="account-ticket-detail">
         <EventArtwork event={event} className="account-detail-cover" eager />
         <section className="account-panel account-ticket-summary">
@@ -123,12 +131,6 @@ export default function TicketPage() {
             </StatusPill>
           </div>
           <TicketStateDetails view={view} />
-          {listing && <ResaleBreakdown price={listing.price} />}
-          {listed && (
-            <p className="account-ticket-meta">
-              <Info size={18} aria-hidden="true" />Տոմսը ժամանակավորապես չի գործում։
-            </p>
-          )}
           {transfer && (
             <Link className="r04-link account-icon-link" to={"/transfer/" + encodeURIComponent(transfer.id)}>
               Դիտել փոխանցման հրավերը <ArrowRight size={17} aria-hidden="true" />
@@ -139,11 +141,6 @@ export default function TicketPage() {
               <p>Վերավաճառքի կամ փոխանցման համար նախ հետ կանչեք օֆլայն անցաթուղթը։</p>
               <OfflinePassPanel ticket={ticket} event={event} now={now} />
             </>
-          )}
-          {listed && !event.cancelled && now < event.startsAt && (
-            <Button disabled={listing?.held} onClick={() => setDelist(true)}>
-              {listing?.held ? "Ամրագրված է գնորդի կողմից" : "Հանել վաճառքից"}
-            </Button>
           )}
           {ticket.status === "Burned" && (
             <Link className="account-button account-icon-link" to="/souvenirs">Դիտել հուշանվերը <ArrowRight size={17} aria-hidden="true" /></Link>
@@ -156,20 +153,6 @@ export default function TicketPage() {
           </div>
         </section>
       </div>
-      <ConfirmDialog
-        className="account-dialog"
-        open={delist && listed}
-        onClose={() => setDelist(false)}
-        title="Հանե՞լ վաճառքից"
-        consequences="Հայտարարությունը կհեռացվի, և տոմսը նորից ակտիվ կլինի։"
-        confirmLabel="Հանել վաճառքից"
-        danger={false}
-        onConfirm={async () => {
-          await store.delistTicket(id);
-          setResaleOpen(false);
-          toast({ message: "Տոմսը հանված է վաճառքից", tone: "positive" });
-        }}
-      />
       <Dialog
         className="account-dialog"
         open={qrOpen && usable}
@@ -194,27 +177,6 @@ export default function TicketPage() {
           )}
         </div>
       </Dialog>
-    </div>
-  );
-}
-
-function SoldTicketView({ sold }: { sold: SoldTicket }) {
-  const { event, price } = sold;
-  return (
-    <div className="account-screen">
-      <PageHeader title="Տոմսը վաճառվել է" back={<Link className="r04-link account-icon-link" to="/tickets"><ArrowLeft size={18} aria-hidden="true" /> Իմ տոմսերը</Link>} />
-      <div className="account-ticket-detail">
-        <EventArtwork event={event} className="account-detail-cover" eager />
-        <section className="account-panel account-ticket-summary">
-          <h2>{event.title}</h2>
-          <p>{event.venue}</p>
-          <p>{date(event.startsAt)}</p>
-          <p>{place(sold, event)}</p>
-          <ResaleBreakdown price={price} />
-          <p>Տոմսն այժմ գնորդի հաշվին է։</p>
-          <Link className="account-button" to="/tickets">Իմ տոմսերը</Link>
-        </section>
-      </div>
     </div>
   );
 }

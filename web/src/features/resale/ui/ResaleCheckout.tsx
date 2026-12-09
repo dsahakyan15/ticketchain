@@ -190,7 +190,7 @@ export default function ResaleCheckout({
                 <>
                   <p>{error}</p>
                   <Button onClick={() => void dismiss()}>Վերադառնալ շուկա</Button>
-                  <Link to="/profile">Լիցքավորել հաշվեկշիռը</Link>
+                  <Link to="/profile?section=balance">Լիցքավորել հաշվեկշիռը</Link>
                 </>
               )}
             </div>

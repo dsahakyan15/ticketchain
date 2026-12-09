@@ -194,9 +194,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-4);
   padding-top: var(--space-3);
+}
+.resale-sell-actions > .ui-button {
+  flex: 1 1 130px;
 }
 .resale-sell h2 {
   font-size: var(--fs-section);

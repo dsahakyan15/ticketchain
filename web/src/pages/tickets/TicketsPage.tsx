@@ -9,12 +9,16 @@ import { date, groupTickets, place, ticketState, type TicketPeriod } from "@/ent
 import { EmptyState, PageHeader, Price, SegmentedControl, StatusPill } from "@/shared/ui";
 import { EventArtwork } from "@/entities/event";
 import { LoadingTicket, ReadError } from "./shared";
-import TransferHistory from "./TransferHistory";
+import { TransferHistoryRows } from "./TransferHistory";
 import "./account.css";
 
 export default function TicketsPage() {
   const now = useNow();
   const [tab, setTab] = useState<TicketPeriod>("upcoming");
+  const history = useQuery(() => store.listTransfers());
+  const pendingTransfers = new Set(
+    history.data?.filter((transfer) => transfer.status === "pending").map((transfer) => transfer.ticketId),
+  );
   const query = useQuery(async () => {
     const tickets = await store.myTickets();
     const eventQueries = new Map(
@@ -90,8 +94,8 @@ export default function TicketsPage() {
                         </span>
                         <small><Price amount={ticket.paid} /></small>
                       </div>
-                      <StatusPill tone={tab === "upcoming" && ticket.status === "Active" && !pass?.active ? "positive" : "neutral"}>
-                        {ticketState(ticket, event, pass, now)}
+                      <StatusPill tone={tab === "upcoming" && ticket.status === "Active" && !pass?.active && !pendingTransfers.has(ticket.id) ? "positive" : "neutral"}>
+                        {ticketState(ticket, event, pass, now, pendingTransfers.has(ticket.id))}
                       </StatusPill>
                       <Link
                         className="account-button account-button--primary"
@@ -111,7 +115,9 @@ export default function TicketsPage() {
       <Link className="r04-link account-ticket-secondary" to="/souvenirs">
         Իմ հուշանվերները <ArrowRight size={17} aria-hidden="true" />
       </Link>
-      <TransferHistory />
+      {history.error
+        ? <ReadError error={history.error} retry={history.refresh} />
+        : history.data && <TransferHistoryRows transfers={history.data} />}
     </div>
   );
 }

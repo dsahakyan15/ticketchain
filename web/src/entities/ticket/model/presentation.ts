@@ -22,6 +22,7 @@ export function ticketState(
   e: Pick<Event, "endsAt" | "cancelled">,
   p: Pick<OfflinePass, "active" | "blocked"> | null | undefined,
   now: number,
+  transferring = false,
 ) {
   if (t.refunded) return "Գումարը վերադարձված է";
   if (e.cancelled) return "Միջոցառումը չեղարկված է";
@@ -30,6 +31,7 @@ export function ticketState(
   if (t.status === "Listed") return "Վաճառքում է";
   if (p?.active)
     return p.blocked ? "Անցաթուղթն արգելափակված է" : "Օֆլայն անցաթուղթ ակտիվ է";
+  if (transferring) return "Փոխանցման հրավերն ուղարկված է";
   return "Հաստատված է";
 }
 

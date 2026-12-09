@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { StatusPill } from "@/shared/ui";
-import { store, type TransferStatus } from "@/store";
+import { store, type TicketTransfer, type TransferStatus } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import { date, ReadError } from "./shared";
 import "./account.css";
@@ -15,12 +15,21 @@ export const transferLabels: Record<TransferStatus, string> = {
 };
 
 export default function TransferHistory({ incomingOnly = false }: { incomingOnly?: boolean }) {
-  const user = useSession();
   const query = useQuery(() => store.listTransfers());
   if (query.error) return <ReadError error={query.error} retry={query.refresh} />;
-  if (!user.data || !query.data) return null;
+  if (!query.data) return null;
+  return <TransferHistoryRows transfers={query.data} incomingOnly={incomingOnly} />;
+}
 
-  const rows = query.data.filter((item) => !incomingOnly || item.senderId !== user.data?.id);
+export function TransferHistoryRows({
+  transfers, incomingOnly = false,
+}: {
+  transfers: TicketTransfer[];
+  incomingOnly?: boolean;
+}) {
+  const user = useSession();
+  if (!user.data) return null;
+  const rows = transfers.filter((item) => !incomingOnly || item.senderId !== user.data?.id);
   if (!rows.length) return null;
   return (
     <section id="transfers" className="account-transfer-history">
