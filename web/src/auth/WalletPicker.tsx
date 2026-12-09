@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
-import {
-  connect,
-  listSolanaWallets,
-  subscribeWallets,
-  type SolanaWallet,
-} from "./wallet";
+import { useState } from "react";
+import { connect, findBrandWallet, walletBrands, type WalletBrand } from "./wallet";
 import AuthDialog from "./AuthDialog";
-import { Button, EmptyState, Skeleton } from "@/components/ui";
+import { Button } from "@/components/ui";
+
+type Problem =
+  | { kind: "missing"; brand: WalletBrand; install: string }
+  | { kind: "error"; message: string };
+
 export default function WalletPicker({
   close,
   onConnect,
@@ -14,31 +14,32 @@ export default function WalletPicker({
   close: () => void;
   onConnect: (address: string, name: string) => Promise<unknown>;
 }) {
-  const [wallets, setWallets] = useState<SolanaWallet[]>(),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
-    [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let live = true;
-    const refresh = () => {
-      void listSolanaWallets()
-        .then((w) => {
-          if (live) {
-            setWallets(w);
-            setError("");
-          }
-        })
-        .catch(() => {
-          if (live) setError("Դրամապանակների ցանկը չի բեռնվել");
-        });
-    };
-    refresh();
-    const off = subscribeWallets(refresh);
-    return () => {
-      live = false;
-      off();
-    };
-  }, [retry]);
+  const [busy, setBusy] = useState<WalletBrand>(),
+    [problem, setProblem] = useState<Problem>();
+  async function choose(brand: WalletBrand, install: string) {
+    setProblem(undefined);
+    // Check only the chosen extension, at the moment of the click: wallets
+    // register asynchronously and either one may be absent.
+    const name = findBrandWallet(brand);
+    if (!name) {
+      setProblem({ kind: "missing", brand, install });
+      return;
+    }
+    setBusy(brand);
+    try {
+      const r = await connect(name);
+      await onConnect(r.address, r.walletName);
+      close();
+    } catch (e) {
+      setProblem({
+        kind: "error",
+        message:
+          e instanceof Error ? e.message : "Դրամապանակը չմիացվեց․ փորձեք կրկին։",
+      });
+    } finally {
+      setBusy(undefined);
+    }
+  }
   return (
     <AuthDialog
       title="Միացնել դրամապանակ"
@@ -46,72 +47,33 @@ export default function WalletPicker({
         if (!busy) close();
       }}
     >
-      <div className="auth-form">
-        {!wallets && !error && (
-          <div role="status" aria-label="Բեռնվում է">
-            <Skeleton height={100} />
-          </div>
-        )}
-        {wallets?.length === 0 && (
-          <>
-            <EmptyState title="Solana դրամապանակ չի գտնվել" />
-            <div className="auth-actions">
-              <a
-                href="https://phantom.com/download"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Տեղադրել Phantom
-              </a>
-              <a
-                href="https://metamask.io/download"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Տեղադրել MetaMask
-              </a>
-            </div>
-          </>
-        )}
-        {wallets?.map((w) => (
+      <div className="auth-form wallet-picker">
+        {walletBrands.map(({ name, install }) => (
           <Button
             variant="secondary"
-            loading={busy}
-            key={w.name}
-            onClick={async () => {
-              setBusy(true);
-              setError("");
-              try {
-                const r = await connect(w.name);
-                await onConnect(r.address, r.walletName);
-                close();
-              } catch (e) {
-                setError(
-                  e instanceof Error
-                    ? e.message
-                    : "Դրամապանակը չմիացվեց․ փորձեք կրկին։",
-                );
-              } finally {
-                setBusy(false);
-              }
-            }}
+            key={name}
+            loading={busy === name}
+            disabled={!!busy}
+            onClick={() => void choose(name, install)}
           >
-            {w.name}
+            {name}
           </Button>
         ))}
-        {busy && <span role="status">Հաստատեք դրամապանակում…</span>}
-        {error && (
-          <p role="alert" className="auth-error">
-            {error}
+        {busy && <span role="status">Հաստատեք {busy}-ում…</span>}
+        {problem?.kind === "missing" && (
+          <p role="alert" className="auth-error wallet-missing">
+            {problem.brand}-ը տեղադրված չէ այս դիտարկիչում։{" "}
+            <a href={problem.install} target="_blank" rel="noreferrer">
+              Տեղադրել {problem.brand}
+            </a>
+            ։ Տեղադրելուց հետո թարմացրեք էջը։
           </p>
         )}
-        <Button
-          variant="ghost"
-          disabled={busy}
-          onClick={() => setRetry((n) => n + 1)}
-        >
-          Թարմացնել ցանկը
-        </Button>
+        {problem?.kind === "error" && (
+          <p role="alert" className="auth-error">
+            {problem.message}
+          </p>
+        )}
       </div>
     </AuthDialog>
   );

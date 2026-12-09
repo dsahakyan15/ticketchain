@@ -26,6 +26,17 @@ export async function listSolanaWallets(): Promise<SolanaWallet[]> {
     address: w.accounts.find(isSolana)?.address,
   }));
 }
+/** The two wallets offered on sign-in, each with its official download page. */
+export const walletBrands = [
+  { name: "MetaMask", install: "https://metamask.io/download/" },
+  { name: "Phantom", install: "https://phantom.com/download" },
+] as const;
+export type WalletBrand = (typeof walletBrands)[number]["name"];
+/** The registered Solana wallet of this brand, or undefined when its extension is absent. */
+export function findBrandWallet(brand: WalletBrand): string | undefined {
+  const key = brand.toLowerCase();
+  return wallets().find((w) => w.name.toLowerCase().includes(key))?.name;
+}
 export function subscribeWallets(callback: () => void) {
   const registry = getWallets();
   const off = [
@@ -38,7 +49,7 @@ export async function connect(
   name: string,
 ): Promise<{ address: string; walletName: string }> {
   const wallet = wallets().find((w) => w.name === name);
-  if (!wallet) throw new Error("Դրամապանակը հասանելի չէ․ թարմացրեք ցանկը");
+  if (!wallet) throw new Error("Դրամապանակը հասանելի չէ։ Թարմացրեք էջը և կրկին փորձեք։");
   const result = await (
     wallet.features["standard:connect"] as ConnectFeature
   ).connect();
