@@ -130,7 +130,7 @@ export default function UserMenu() {
             ))}
           </div>
           <div className="user-menu-options">
-            <ThemeToggle caption="Թեմա" />
+            <ThemeToggle />
             <Button
               variant="ghost"
               className="nav-item"
