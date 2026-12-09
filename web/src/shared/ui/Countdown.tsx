@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ProgressRing } from "@/components/ui";
+import { ProgressRing } from "@/shared/ui";
 export function useNow() {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {

@@ -15,7 +15,7 @@ import {
   useToast,
 } from "@/shared/ui";
 import { EventArtwork } from "@/entities/event";
-import PaymentDialog from "@/components/payment/PaymentDialog";
+import PaymentDialog from "@/features/payment/ui/PaymentDialog";
 import "./studio-booking.css";
 import {
   date,

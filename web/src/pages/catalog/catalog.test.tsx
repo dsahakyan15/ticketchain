@@ -1,7 +1,7 @@
 ﻿import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PriceLines, saleNotice } from "./shared";
-import SeatMap from "@/components/SeatMap";
+import SeatMap from "@/widgets/seat-map/ui/SeatMap";
 import type { Event, SeatAvailability } from "@/store/types";
 
 describe("participant purchase presentation", () => {

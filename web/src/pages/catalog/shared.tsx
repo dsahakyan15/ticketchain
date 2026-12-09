@@ -1,11 +1,11 @@
-import { eventSeatRow } from "@/components/eventSeatRow";
+import { eventSeatRow } from "@/entities/event/model/eventSeatRow";
 import { useEffect, useState } from "react";
 import { breakdown } from "@/domain/money";
 import { eventStatus } from "@/domain/lifecycle";
 import type { Event, Quote, Seat } from "@/store/types";
 import { moneyVisibility } from "@/domain/moneyVisibility";
 import { dateTime as date } from "@/shared/lib/yerevanDate";
-import { Button, Price, Skeleton } from "@/components/ui";
+import { Button, Price, Skeleton } from "@/shared/ui";
 import "./catalog.css";
 export const money = (n: number) =>
   `${new Intl.NumberFormat("hy-AM").format(n)} ֏`;

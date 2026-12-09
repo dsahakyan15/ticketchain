@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import Brand from "@/components/Brand";
-import { cinemaFilms } from "@/pages/catalog/cinema";
+import Brand from "@/shared/ui/Brand";
+import { cinemaFilms } from "@/entities/event/model/cinema";
 import { useSession } from "@/store/react";
-import ThemeToggle from "./ThemeToggle";
-import "./system-ui.css";
+import ThemeToggle from "@/features/theme-toggle/ui/ThemeToggle";
+import "@/shared/styles/system-ui.css";
 
 export default function Footer() {
   const { data: user } = useSession();

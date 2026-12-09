@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
-import PaymentDialog from "@/components/payment/PaymentDialog";
+import PaymentDialog from "@/features/payment/ui/PaymentDialog";
 import type { Event, Hold, Listing, Seat, User } from "@/store/types";
 import { moneyVisibility } from "@/domain";
 import { errorText } from "../model/presentation";

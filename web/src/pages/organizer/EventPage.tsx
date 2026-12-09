@@ -20,7 +20,7 @@ import {
   StickyActionBar,
   Tabs,
   useToast,
-} from "@/components/ui";
+} from "@/shared/ui";
 import { EventForm } from "@/features/create-event";
 import {
   amd,

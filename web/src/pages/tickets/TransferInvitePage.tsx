@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Button, Dialog, Field, Input, PageHeader, Price } from "@/shared/ui";
-import { useNow } from "@/components/Countdown";
+import { useNow } from "@/shared/ui/Countdown";
 import { normalizeTransferEmail, transferEmailError } from "@/domain/transfer";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";

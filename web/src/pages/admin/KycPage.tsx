@@ -13,7 +13,7 @@ import {
   Select,
   StatusPill,
   useToast,
-} from "@/components/ui";
+} from "@/shared/ui";
 import { QueryState, dateTime, message } from "./shared";
 const labels = {
   pending: "Սպասում է",

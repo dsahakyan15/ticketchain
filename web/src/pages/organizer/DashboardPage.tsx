@@ -1,14 +1,14 @@
 ﻿import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
-import { BarChart } from "@/components/charts";
+import { BarChart } from "@/shared/ui/charts";
 import {
   Button,
   EmptyState,
   PageHeader,
   ProgressBar,
   StatusPill,
-} from "@/components/ui";
+} from "@/shared/ui";
 import { eventStatus } from "@/domain";
 import {
   dateTime,

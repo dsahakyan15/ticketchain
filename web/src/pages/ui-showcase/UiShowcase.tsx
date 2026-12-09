@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
-import "../pages/workspaces.css";
+import "@/shared/styles/workspaces.css";
 import "./ui-showcase.css";
 import {
   Badge,
@@ -28,7 +28,7 @@ import {
   StickyActionBar,
   Tabs,
   useToast,
-} from "@/components/ui";
+} from "@/shared/ui";
 export default function UiShowcase() {
   const [tab, setTab] = useState("active"),
     [period, setPeriod] = useState("week"),

@@ -4,16 +4,16 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { User } from "@/store/types";
-import { hasGoogleClientId, renderGoogleButton } from "@/auth/google";
-import { connectVerifiedWallet, requestGoogleChallenge, signInWithCredential } from "@/auth/sharedIdentity";
+import { hasGoogleClientId, renderGoogleButton } from "@/features/auth/model/google";
+import { connectVerifiedWallet, requestGoogleChallenge, signInWithCredential } from "@/features/auth/model/sharedIdentity";
 import { isHosted } from "@/store/shared";
 import {
   clearDestination,
   destination,
   rememberDestination,
-} from "@/auth/flow";
-import AuthDialog from "@/auth/AuthDialog";
-import WalletPicker from "@/auth/WalletPicker";
+} from "@/features/auth/model/flow";
+import AuthDialog from "@/features/auth/ui/AuthDialog";
+import WalletPicker from "@/features/auth/ui/WalletPicker";
 import {
   Button,
   Field,
@@ -24,8 +24,8 @@ import {
   Skeleton,
   EmptyState,
   useToast,
-} from "@/components/ui";
-import "../workspaces.css";
+} from "@/shared/ui";
+import "@/shared/styles/workspaces.css";
 import "./auth.css";
 const roles = {
   participant: "Մասնակից",

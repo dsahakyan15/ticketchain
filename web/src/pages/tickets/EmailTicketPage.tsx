@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
 import { windowIndex } from "@/domain";
-import { useNow } from "@/components/Countdown";
+import { useNow } from "@/shared/ui/Countdown";
 import { Button, Dialog, PageHeader, Price } from "@/shared/ui";
 import { EventArtwork } from "@/entities/event";
 import LiveQr from "./LiveQr";

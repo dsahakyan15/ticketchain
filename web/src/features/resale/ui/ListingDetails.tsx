@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button, Dialog, Price } from "@/shared/ui";
-import { eventSeatRow } from "@/components/eventSeatRow";
+import { eventSeatRow } from "@/entities/event/model/eventSeatRow";
 import type { Event } from "@/store/types";
 import type { MarketOffer } from "../model/presentation";
 import { calendarDate, clockTime } from "@/shared/lib/yerevanDate";

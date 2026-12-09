@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Dialog } from "@/components/ui";
+import { Dialog } from "@/shared/ui";
 export default function AuthDialog({
   title,
   close,

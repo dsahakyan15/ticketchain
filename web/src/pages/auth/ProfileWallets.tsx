@@ -2,9 +2,9 @@ import { useState } from "react";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import type { User } from "@/store/types";
-import WalletPicker from "@/auth/WalletPicker";
-import { connectVerifiedWallet } from "@/auth/sharedIdentity";
-import { disconnect } from "@/auth/wallet";
+import WalletPicker from "@/features/auth/ui/WalletPicker";
+import { connectVerifiedWallet } from "@/features/auth/model/sharedIdentity";
+import { disconnect } from "@/features/auth/model/wallet";
 import { Button, ConfirmDialog, EmptyState, Field, List, ListRow, Select, StatusPill, useToast } from "@/shared/ui";
 
 export default function ProfileWallets({ user }: { user: User }) {

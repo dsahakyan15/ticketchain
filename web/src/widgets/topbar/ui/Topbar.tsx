@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-import Brand from "@/components/Brand";
+import Brand from "@/shared/ui/Brand";
 import UserMenu from "./UserMenu";
 import type { User } from "@/store/types";
 

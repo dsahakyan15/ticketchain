@@ -1,5 +1,5 @@
-import QrImage from "@/components/QrImage";
-import { useNow, secondsRemaining } from "@/components/Countdown";
+import QrImage from "@/shared/ui/QrImage";
+import { useNow, secondsRemaining } from "@/shared/ui/Countdown";
 import { ProgressRing } from "@/shared/ui";
 export default function LiveQr({ value }: { value: string }) {
   const left = secondsRemaining(useNow());

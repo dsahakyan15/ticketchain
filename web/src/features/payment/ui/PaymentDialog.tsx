@@ -1,10 +1,10 @@
 import { useRef, useState } from "react";
-import { confirmPayment } from "@/auth/wallet";
+import { confirmPayment } from "@/features/auth/model/wallet";
 import { usdcToAmd } from "@/domain/money";
 import { store } from "@/store";
 import { useSession } from "@/store/react";
 import type { Quote, Tx } from "@/store/types";
-import { Button, Dialog, Price } from "@/components/ui";
+import { Button, Dialog, Price } from "@/shared/ui";
 import "./payment.css";
 
 export default function PaymentDialog({

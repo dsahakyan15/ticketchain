@@ -1,6 +1,6 @@
 import type { Store } from "./types";
 import { StoreError } from "./types";
-import { takeIdentityProof } from "@/auth/sharedIdentity";
+import { takeIdentityProof } from "@/features/auth/model/sharedIdentity";
 
 const prefix = "/api/studio";
 const tokenKey = "ticketchain:studio-session";

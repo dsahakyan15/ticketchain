@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
-import { StatusPill } from "@/components/ui";
+import { StatusPill } from "@/shared/ui";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
-import "./system-ui.css";
+import "@/shared/styles/system-ui.css";
 
 export default function SystemPage({
   status,

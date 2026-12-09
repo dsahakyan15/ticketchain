@@ -3,7 +3,7 @@ import { Armchair, ArrowRight, CalendarDays } from "lucide-react";
 import { Link } from "react-router-dom";
 import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
-import { useNow } from "@/components/Countdown";
+import { useNow } from "@/shared/ui/Countdown";
 import { windowIndex } from "@/domain";
 import { date, groupTickets, place, ticketState, type TicketPeriod } from "@/entities/ticket";
 import { EmptyState, PageHeader, Price, SegmentedControl, StatusPill } from "@/shared/ui";

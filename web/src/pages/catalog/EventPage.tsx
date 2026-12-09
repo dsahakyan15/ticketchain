@@ -13,7 +13,7 @@ import {
   useToast,
 } from "@/shared/ui";
 import { StoreError } from "@/store/types";
-import SeatMap from "@/components/SeatMap";
+import SeatMap from "@/widgets/seat-map/ui/SeatMap";
 import { EventArtwork } from "@/entities/event";
 import "./studio-booking.css";
 import {

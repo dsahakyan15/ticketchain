@@ -1,9 +1,9 @@
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { clearDestination, destination } from "@/auth/flow";
+import { clearDestination, destination } from "@/features/auth/model/flow";
 import { PageHeader, Skeleton } from "@/shared/ui";
 import { useSession } from "@/store/react";
 import ProfileForm from "./ProfileForm";
-import "../workspaces.css";
+import "@/shared/styles/workspaces.css";
 import "./auth.css";
 
 export default function OnboardingPage() {

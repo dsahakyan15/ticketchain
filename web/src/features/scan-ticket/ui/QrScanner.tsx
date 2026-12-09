@@ -6,7 +6,7 @@ import {
   Field,
   Input,
   StickyActionBar,
-} from "@/components/ui";
+} from "@/shared/ui";
 import "./scanner.css";
 
 export default function QrScanner({

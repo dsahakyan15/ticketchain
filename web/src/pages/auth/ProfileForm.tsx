@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Button, Field, Input, useToast } from "@/shared/ui";
 import type { User } from "@/store/types";
 import { isHosted } from "@/store/shared";
-import { completeVerifiedProfile, requestEmailChallenge } from "@/auth/sharedIdentity";
+import { completeVerifiedProfile, requestEmailChallenge } from "@/features/auth/model/sharedIdentity";
 
 interface ProfileFormProps {
   user: User;

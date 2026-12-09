@@ -12,7 +12,7 @@ import {
   Select,
   Price,
   StickyActionBar,
-} from "@/components/ui";
+} from "@/shared/ui";
 import { EventArtwork } from "@/entities/event";
 import { dateTime } from "@/shared/lib/yerevanDate";
 import { MAX_EVENT_GROUPS } from "@/entities/event/model/limits";

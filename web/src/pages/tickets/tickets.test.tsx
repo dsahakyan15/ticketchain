@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import QRCode from "qrcode";
 import jsQR from "jsqr";
 import { signQr } from "@/domain";
-import { secondsRemaining } from "@/components/Countdown";
+import { secondsRemaining } from "@/shared/ui/Countdown";
 import { ticketState, ticketCode } from "./shared";
 import type { Ticket, Event, OfflinePass } from "@/store/types";
 describe("ticket entry presentation", () => {

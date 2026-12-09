@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Event, Seat, SeatAvailability } from "@/store/types";
 import { Minus, Plus } from "lucide-react";
-import { Button, Price, Select } from "@/components/ui";
-import { eventSeatRow } from "./eventSeatRow";
+import { Button, Price, Select } from "@/shared/ui";
+import { eventSeatRow } from "@/entities/event/model/eventSeatRow";
 import "./SeatMap.css";
 const key = (s: Seat) => `${s.groupId}:${s.row}:${s.seat}`;
 const labels = {

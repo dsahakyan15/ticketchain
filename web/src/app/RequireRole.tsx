@@ -1,5 +1,5 @@
 import { Button, Skeleton } from "@/shared/ui";
-import SystemPage from "./SystemPage";
+import SystemPage from "@/pages/system/SystemPage";
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import type { Role } from "@/store/types";

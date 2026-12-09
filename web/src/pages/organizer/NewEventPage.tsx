@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
-import { PageHeader, useToast } from "@/components/ui";
+import { PageHeader, useToast } from "@/shared/ui";
 import { EventForm } from "@/features/create-event";
 import "./shared";
 export default function NewEventPage() {

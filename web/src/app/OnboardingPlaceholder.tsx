@@ -1,4 +1,4 @@
-﻿import { PageHeader } from "@/components/ui";
+﻿import { PageHeader } from "@/shared/ui";
 // R02 owns the profile form. This placeholder cannot bypass the guard.
 export default function OnboardingPlaceholder() {
   return (

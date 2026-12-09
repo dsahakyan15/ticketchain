@@ -3,7 +3,7 @@ import QRCode from "qrcode";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import type { Event, Ticket } from "@/store/types";
-import QrImage from "@/components/QrImage";
+import QrImage from "@/shared/ui/QrImage";
 import {
   Button,
   Dialog,
@@ -12,7 +12,7 @@ import {
   Input,
   useToast,
   ProgressBar,
-} from "@/components/ui";
+} from "@/shared/ui";
 import {
   date,
   message,

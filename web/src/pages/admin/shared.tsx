@@ -1,6 +1,6 @@
-﻿import { Button, Skeleton } from "@/components/ui";
+﻿import { Button, Skeleton } from "@/shared/ui";
 import type { Role } from "@/store/types";
-import "../workspaces.css";
+import "@/shared/styles/workspaces.css";
 import "./admin.css";
 export const money = (n: number) =>
   new Intl.NumberFormat("hy-AM", { maximumFractionDigits: 0 }).format(n) + " ֏";

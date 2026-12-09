@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Dialog } from "@/components/ui";
+import { Dialog } from "@/shared/ui";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
-import { cinemaFilms, type CinemaFilm } from "./cinema";
+import { cinemaFilms, type CinemaFilm } from "@/entities/event/model/cinema";
 
 export default function CinemaCollection() {
   const [selected, setSelected] = useState<CinemaFilm>();

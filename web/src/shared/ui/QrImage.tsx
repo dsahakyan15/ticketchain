@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Skeleton } from "@/components/ui";
+import { Skeleton } from "@/shared/ui";
 export interface QrImageProps {
   value: string;
   size?: number;

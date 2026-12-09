@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { IconButton } from "@/components/ui";
+import { IconButton } from "@/shared/ui";
 
 /** One borderless button: the moon switches to dark, the sun back to light. */
 export default function ThemeToggle({ className }: { className?: string }) {

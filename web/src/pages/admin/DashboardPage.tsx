@@ -5,7 +5,7 @@ import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import type { Tx } from "@/store/types";
 import { moneyVisibility } from "@/domain";
-import { LineChart } from "@/components/charts";
+import { LineChart } from "@/shared/ui/charts";
 import {
   Button,
   Dialog,
@@ -17,7 +17,7 @@ import {
   Price,
   Select,
   StatusPill,
-} from "@/components/ui";
+} from "@/shared/ui";
 import { QueryState, dateTime, money } from "./shared";
 const kinds: Record<Tx["kind"], string> = {
   Mint: "Առաջնային վաճառք",

@@ -1,4 +1,4 @@
-import { eventSeatRow } from "@/components/eventSeatRow";
+import { eventSeatRow } from "@/entities/event/model/eventSeatRow";
 import type { Event, OfflinePass, Ticket } from "@/store/types";
 
 export { dateTime as date } from "@/shared/lib/yerevanDate";

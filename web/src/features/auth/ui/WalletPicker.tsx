@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { connect, findBrandWallet, walletBrands, type WalletBrand } from "./wallet";
+import { connect, findBrandWallet, walletBrands, type WalletBrand } from "../model/wallet";
 import AuthDialog from "./AuthDialog";
-import { Button } from "@/components/ui";
+import { Button } from "@/shared/ui";
 
 type Problem =
   | { kind: "missing"; brand: WalletBrand; install: string }

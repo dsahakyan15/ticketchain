@@ -1,6 +1,6 @@
 # TicketChain shared UI — R01b
 
-Import named components and exported prop types from `@/components/ui`.
+Import named components and exported prop types from `@/shared/ui`.
 No UI kit or runtime dependency was added. `/dev/ui` is an interactive development-only reference.
 The application router installs `ToastProvider`; do not nest another provider in pages.
 

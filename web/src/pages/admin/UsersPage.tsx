@@ -12,7 +12,7 @@ import {
   Input,
   PageHeader,
   useToast,
-} from "@/components/ui";
+} from "@/shared/ui";
 import { QueryState, message, roleNames } from "./shared";
 const editable = ["organizer", "controller", "admin"] as const;
 const consequences: Record<string, string> = {

@@ -3,7 +3,7 @@ import { Armchair, ArrowLeft, ArrowRight, CalendarDays, QrCode } from "lucide-re
 import { Link, useParams } from "react-router-dom";
 import { store, StoreError } from "@/store";
 import { useQuery } from "@/store/react";
-import { useNow } from "@/components/Countdown";
+import { useNow } from "@/shared/ui/Countdown";
 import { salesOpen, windowIndex } from "@/domain";
 import {
   Button, Dialog, Input, PageHeader, Price, StatusPill, useToast,

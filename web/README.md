@@ -49,7 +49,7 @@ npm run demo
 
 | Что изменить | Где и как |
 | --- | --- |
-| Цвет кнопки | В `src/styles/studio.css` внутри `:root[data-theme="light"]` замените `--primary: #245342;` на `--primary: #3e4481;`. Сохраните и откройте страницу Dune: Part Three в светлой теме. Кнопка выбора места станет синей. Верните исходный цвет после репетиции. |
+| Цвет кнопки | В `src/app/styles/studio.css` внутри `:root[data-theme="light"]` замените `--primary: #245342;` на `--primary: #3e4481;`. Сохраните и откройте страницу Dune: Part Three в светлой теме. Кнопка выбора места станет синей. Верните исходный цвет после репетиции. |
 | Текст | В `src/pages/tickets/TicketPage.tsx` измените подпись кнопки `Դնել վաճառքի`. |
 | Иконку | В `src/pages/catalog/CheckoutPage.tsx` замените `ArrowLeft` на `ChevronLeft` в импорте из `lucide-react` и в ссылке возврата. |
 | Поле формы | В `src/features/create-event/ui/EventForm.tsx` измените подпись `field("venue", "Վայր")` на `field("venue", "Միջոցառման վայր")`. Ключ `venue` сохраняет связь с местом проведения. |

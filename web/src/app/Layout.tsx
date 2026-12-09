@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import Topbar from "./Topbar";
-import Footer from "./Footer";
+import Topbar from "@/widgets/topbar/ui/Topbar";
+import Footer from "@/widgets/footer/ui/Footer";
 import { ToastViewport } from "@/shared/ui";
 
 export default function Layout() {

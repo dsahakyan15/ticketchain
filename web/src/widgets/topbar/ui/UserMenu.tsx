@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery, useSession } from "@/store/react";
-import { disconnect } from "@/auth/wallet";
-import { googleSignOut } from "@/auth/google";
-import { Button, ConfirmDialog, useToast } from "@/components/ui";
-import { clearDestination, rememberDestination } from "@/auth/flow";
-import ThemeToggle from "./ThemeToggle";
-import "./system-ui.css";
+import { disconnect } from "@/features/auth/model/wallet";
+import { googleSignOut } from "@/features/auth/model/google";
+import { Button, ConfirmDialog, useToast } from "@/shared/ui";
+import { clearDestination, rememberDestination } from "@/features/auth/model/flow";
+import ThemeToggle from "@/features/theme-toggle/ui/ThemeToggle";
+import "@/shared/styles/system-ui.css";
 export default function UserMenu() {
   const { data: user } = useSession();
   const { data: mail } = useQuery(() => store.inbox());

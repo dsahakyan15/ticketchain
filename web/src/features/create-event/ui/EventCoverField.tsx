@@ -1,6 +1,6 @@
 import { useId, useRef } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui";
+import { Button } from "@/shared/ui";
 import { useCoverUrl } from "@/entities/event/model/useCoverUrl";
 
 export default function EventCoverField({

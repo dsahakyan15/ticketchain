@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { store, StoreError } from "@/store";
 import { useQuery, useSession } from "@/store/react";
 import type { Event, Hold, User } from "@/store/types";
-import { useNow } from "@/components/Countdown";
+import { useNow } from "@/shared/ui/Countdown";
 import { moneyVisibility, salesOpen } from "@/domain";
 import { money } from "@/entities/ticket";
 import {

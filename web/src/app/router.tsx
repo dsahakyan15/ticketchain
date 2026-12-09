@@ -1,11 +1,11 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import UiShowcase from "./UiShowcase";
+import UiShowcase from "@/pages/ui-showcase/UiShowcase";
 import OnboardingPlaceholder from "@/pages/auth/OnboardingPage";
-import { ToastProvider } from "@/components/ui";
+import { ToastProvider } from "@/shared/ui";
 import Layout from "./Layout";
 import RequireRole from "./RequireRole";
-import SystemPage from "./SystemPage";
+import SystemPage from "@/pages/system/SystemPage";
 import AuthLoginPage from "@/pages/auth/LoginPage";
 import AuthProfilePage from "@/pages/auth/ProfilePage";
 import AuthInboxPage from "@/pages/auth/InboxPage";

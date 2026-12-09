@@ -21,9 +21,9 @@ import {
   StickyActionBar,
   useToast,
 } from "@/shared/ui";
-import QrScanner from "@/components/scanner/QrScanner";
-import { scanFeedback } from "@/components/scanner/feedback";
-import "../workspaces.css";
+import QrScanner from "@/features/scan-ticket/ui/QrScanner";
+import { scanFeedback } from "@/features/scan-ticket/lib/feedback";
+import "@/shared/styles/workspaces.css";
 import "./gate.css";
 
 const reasons: Record<ScanCode, string> = {
