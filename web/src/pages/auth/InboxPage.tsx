@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { store } from "@/store";
@@ -12,9 +13,8 @@ import {
   SegmentedControl,
   Skeleton,
   StatusPill,
-  StickyActionBar,
   useToast,
-} from "@/components/ui";
+} from "@/shared/ui";
 import type { Mail } from "@/store/types";
 import "./auth.css";
 import TransferHistory from "../tickets/TransferHistory";
@@ -48,7 +48,7 @@ export default function InboxPage() {
     }
   };
   return (
-    <div className="auth-page">
+    <div className="auth-page auth-inbox">
       <PageHeader title="Նամակներ" description={unread + " չկարդացված նամակ"} />
       <TransferHistory incomingOnly />
       <SegmentedControl
@@ -89,10 +89,10 @@ export default function InboxPage() {
           }
         />
       ) : (
-        <List>
+        <List className="mail-rows">
           {messages.map((m) => (
             <ListRow key={m.id}>
-              <div className="auth-break">
+              <div className="mail-row">
                 <b>{m.subject}</b>
                 <span className="auth-meta">
                   {dateTime(m.createdAt)}
@@ -103,12 +103,12 @@ export default function InboxPage() {
                 <div className="auth-actions">
                   {m.token && (
                     <Button
-                      variant="secondary"
+                      variant="primary"
                       disabled={!!busy}
                       loading={busy === m.id}
                       onClick={() => void read(m, true)}
                     >
-                      Բացել Email հղումը
+                      Բացել տոմսը
                     </Button>
                   )}
                   {!m.read && (
@@ -131,11 +131,9 @@ export default function InboxPage() {
           ))}
         </List>
       )}
-      <StickyActionBar>
-        <Button variant="primary" onClick={() => navigate("/tickets")}>
-          Իմ տոմսերը
-        </Button>
-      </StickyActionBar>
+      <Link className="inbox-tickets" to="/tickets">
+        Իմ տոմսերը <ArrowRight size={16} aria-hidden="true" />
+      </Link>
     </div>
   );
 }

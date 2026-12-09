@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui";
+import { Button, Skeleton } from "@/shared/ui";
 import SystemPage from "./SystemPage";
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
@@ -11,8 +11,9 @@ export default function RequireRole({
   role?: Role;
   children: ReactNode;
 }) {
-  const { data: user, loading } = useSession(),
+  const { data: user, loading, error, refresh } = useSession(),
     location = useLocation();
+  const from = location.pathname + location.search + location.hash;
   if (loading)
     return (
       <div role="status" aria-label="Բեռնվում է">
@@ -20,14 +21,20 @@ export default function RequireRole({
         <Skeleton height={120} />
       </div>
     );
+  if (error) return (
+    <section role="alert">
+      <p>{error.message}</p>
+      <Button onClick={refresh}>Կրկին փորձել</Button>
+    </section>
+  );
   if (!user)
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    return <Navigate to="/login" state={{ from }} replace />;
   if (
     (user as typeof user & { needsOnboarding?: boolean }).needsOnboarding &&
     location.pathname !== "/onboarding"
   )
     return (
-      <Navigate to="/onboarding" state={{ from: location.pathname }} replace />
+      <Navigate to="/onboarding" state={{ from }} replace />
     );
   if (role && !user.roles.includes(role))
     return (
