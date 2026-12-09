@@ -66,7 +66,7 @@ export default function TicketsPage() {
           <EmptyState
             title={query.data?.length ? "Այս բաժնում տոմսեր չկան" : "Դեռ տոմս չունեք"}
             action={
-              <Link className="account-button account-button--primary" to="/">
+              <Link className="account-button account-button--primary" to="/#all-events">
                 Դիտել միջոցառումները <ArrowRight size={17} aria-hidden="true" />
               </Link>
             }

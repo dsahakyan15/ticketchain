@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Topbar from "./Topbar";
 import Footer from "./Footer";
@@ -12,10 +12,17 @@ export default function Layout() {
     pathname === "/" &&
     !["q", "city", "type", "period", "status"].some((key) => filters.has(key));
   const bare = pathname.startsWith("/t/");
+  const shownPath = useRef<string | null>(null);
   useEffect(() => {
+    // Arriving from another page lands on the anchor at once; an anchor on
+    // the same page keeps the smooth scroll.
+    const arrived = shownPath.current !== pathname;
+    shownPath.current = pathname;
     if (hash) {
       const frame = requestAnimationFrame(() =>
-        document.getElementById(hash.slice(1))?.scrollIntoView(),
+        document.getElementById(hash.slice(1))?.scrollIntoView(
+          arrived ? { behavior: "instant", block: "start" } : undefined,
+        ),
       );
       return () => cancelAnimationFrame(frame);
     }
