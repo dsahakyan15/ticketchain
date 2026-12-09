@@ -29,6 +29,7 @@ it("preserves the reservation when balance is insufficient and accepts an inline
   expect(await store.txLog({ userId: user.id })).toHaveLength(0);
   await store.topUp((await store.quote(hold.id)).usdc);
   const tx = await store.pay(hold.id);
+  await expect(store.releaseHold(hold.id)).rejects.toMatchObject({ code: "PAYMENT_PENDING" });
   now += 1600;
   expect((await store.getHold(hold.id)).status).toBe("Paid");
   expect(
@@ -62,6 +63,7 @@ it("allows a new account to top up and buy resale once without losing its reserv
   ).toBe(true);
   await store.topUp((await store.quote(hold.id)).usdc);
   await store.payListing(hold.id);
+  await expect(store.releaseHold(hold.id)).rejects.toMatchObject({ code: "PAYMENT_PENDING" });
   await expect(store.payListing(hold.id)).rejects.toMatchObject({
     code: "PAYMENT_PENDING",
   });

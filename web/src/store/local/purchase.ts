@@ -22,6 +22,13 @@ export function ownHold(c: Context, key: string) {
   check(h.userId === me(c).id, "FORBIDDEN");
   return h;
 }
+function checkNoPendingPayment(c: Context, holdId: string) {
+  check(
+    !c.s.txs.some((tx) => tx.holdId === holdId && tx.status === "Pending"),
+    "PAYMENT_PENDING",
+    "Վճարումն ընթացքում է։",
+  );
+}
 /** Email transfers retain the organizer's recipient allowance. Purchases use the per-order limit. */
 export function assertLimit(
   c: Context,
@@ -156,10 +163,7 @@ export function beginPay(
   const user = requireProfile(c);
   const h = ownHold(c, key);
   check(!!h.listingId === listing, "HOLD_KIND");
-  check(
-    !c.s.txs.some((t) => t.holdId === key && t.status === "Pending"),
-    "PAYMENT_PENDING",
-  );
+  checkNoPendingPayment(c, key);
   options = parsePaymentOptions(options);
   const q = makeQuote(c, h, options);
   check(
@@ -377,6 +381,7 @@ export function purchase(c: Context) {
     releaseHold: (key: string) => {
       const h = ownHold(c, key);
       check(h.status !== "Paid", "HOLD_PAID");
+      checkNoPendingPayment(c, key);
       h.status = "Released";
     },
     quote: (key: string, promoCode?: string, souvenirId?: string) =>
