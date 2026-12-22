@@ -39,7 +39,7 @@ export default function ProfileOrganizer({ user }: { user: User }) {
       <p>Ներկայացված է · {dateTime(latest.createdAt)}</p>
       {latest.note && <p>Մերժման պատճառ՝ {latest.note}</p>}
       {latest.status !== "pending" && (
-        <Button variant="primary" onClick={() => setEditing(true)}>Ներկայացնել նոր KYC հայտ</Button>
+        <Button variant="primary" onClick={() => setEditing(true)}>Ներկայացնել նոր հայտ</Button>
       )}
     </section>
   );
@@ -60,7 +60,7 @@ export default function ProfileOrganizer({ user }: { user: User }) {
             description: String(f.get("description")).trim(),
           });
           setEditing(false);
-          toast({ message: "KYC հայտը ներկայացված է։", tone: "positive" });
+          toast({ message: "Կազմակերպչի հայտը ներկայացված է։", tone: "positive" });
         } catch (e) {
           setError(
             e instanceof Error ? e.message : "Փորձեք կրկին",
@@ -70,7 +70,7 @@ export default function ProfileOrganizer({ user }: { user: User }) {
         }
       }}
     >
-      <h2>KYC հայտ</h2>
+      <h2>Կազմակերպչի հայտ</h2>
       <Field label="Կազմակերպության անուն">
         <Input name="organization" defaultValue={latest?.organization} required pattern=".*\S.*" autoFocus />
       </Field>
@@ -101,7 +101,7 @@ export default function ProfileOrganizer({ user }: { user: User }) {
         </p>
       )}
       <Button variant="primary" type="submit" loading={busy}>
-        Ներկայացնել KYC հայտ
+        Ներկայացնել հայտ
       </Button>
     </form>
   );

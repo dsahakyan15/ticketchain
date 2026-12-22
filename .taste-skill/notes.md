@@ -1,4 +1,4 @@
-# Notes — TicketChain MVP (app screens)
+# Notes — Eventra MVP (app screens)
 
 Kind: community (events). Two styles dealt, one per theme, switchable on the site:
 - dark  = true-black-flat (seed 32939241): Inter, #000 ground, lime #c6f24e on data only, white pill primary.

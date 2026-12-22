@@ -38,6 +38,34 @@ beforeEach(() => {
   store = createLocalStore({ storage, now: () => now });
 });
 describe("local Store lifecycle", () => {
+  it("keeps existing sessions, tickets and pending invitations after the rename", async () => {
+    const ticket = await buy();
+    const invite = await store.inviteTransfer(ticket.id, "gor@ticketchain.demo");
+    const saved: State = JSON.parse(storage.getItem(STORAGE_KEY)!);
+    saved.users.find((u) => u.id === "gor")!.email = invite.email;
+    saved.users.find((u) => u.id === "yl")!.email = "custom@example.test";
+    saved.resetId = "existing";
+    const data = new Map([
+      ["ticketchain:store:v1", JSON.stringify(saved)],
+      ["ticketchain:session:v1", JSON.stringify("gor")],
+      ["ticketchain:session:v1:reset", saved.resetId],
+    ]);
+    const previous = {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => data.set(k, v),
+    };
+    const reopened = createLocalStore({ storage: previous, sessionStorage: previous, now: () => now });
+    try {
+      expect((await reopened.getSession())?.email).toBe("gor@eventra.demo");
+      await reopened.acceptTransfer(invite.id);
+      expect(await reopened.myTickets()).toContainEqual(expect.objectContaining({ id: ticket.id }));
+      expect((await reopened.signInAsDemo("yl")).email).toBe("custom@example.test");
+      expect(data.has(STORAGE_KEY)).toBe(false);
+    } finally {
+      reopened.dispose();
+    }
+  });
+
   it("publishes only the name of an organizer mentioned in the public catalogue", async () => {
     const profile = { name: "New Organizer", email: "org@example.com" };
     const organizer = await store.signInWithGoogle(profile);
@@ -451,7 +479,7 @@ describe("local Store lifecycle", () => {
     await store.signInAsDemo("gor");
     expect((await store.verifyScan(e.id, signed())).code).toBe("LISTED");
     await store.signInAsDemo("yl");
-    await store.unassignController(e.id, "gor@ticketchain.demo");
+    await store.unassignController(e.id, "gor@eventra.demo");
     await store.signInAsDemo("gor");
     expect((await store.verifyScan(e.id, signed())).code).toBe("FORBIDDEN");
   });
@@ -660,7 +688,7 @@ describe("organizer reporting access", () => {
     expect(txs.every((t) => t.eventId === ticket.eventId)).toBe(true);
     const controllers = await store.listEventControllers(ticket.eventId);
     expect(controllers).toEqual([
-      { name: "Գոռ Սարգսյան", email: "gor@ticketchain.demo" },
+      { name: "Գոռ Սարգսյան", email: "gor@eventra.demo" },
     ]);
     expect(controllers[0]).not.toHaveProperty("balance");
     await store.signInWithGoogle({

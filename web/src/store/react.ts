@@ -44,4 +44,3 @@ export function useQuery<T>(
   return { data, error, loading, refresh };
 }
 export const useSession = () => useQuery(() => store.getSession());
-export const useStore = useQuery;

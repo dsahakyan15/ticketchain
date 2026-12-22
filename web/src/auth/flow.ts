@@ -1,5 +1,6 @@
 import type { User } from "@/store/types";
-const key = "ticketchain.auth.return";
+const key = "eventra.auth.return";
+const previousKey = "ticketchain.auth.return";
 export function safeDestination(v: unknown): v is string {
   return (
     typeof v === "string" &&
@@ -13,7 +14,7 @@ export function rememberDestination(v: unknown) {
   if (safeDestination(v)) sessionStorage.setItem(key, v);
 }
 export function destination(u: User, requested?: unknown) {
-  const v = requested ?? sessionStorage.getItem(key);
+  const v = requested ?? sessionStorage.getItem(key) ?? sessionStorage.getItem(previousKey);
   return safeDestination(v)
     ? v
     : u.roles.includes("admin")
@@ -26,4 +27,5 @@ export function destination(u: User, requested?: unknown) {
 }
 export function clearDestination() {
   sessionStorage.removeItem(key);
+  sessionStorage.removeItem(previousKey);
 }

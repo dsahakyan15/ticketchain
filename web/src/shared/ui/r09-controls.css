@@ -1,33 +1,3 @@
-.r09-filter-trigger {
-  white-space: nowrap;
-  flex-shrink: 0;
-  gap: var(--space-2);
-}
-.r09-filter-trigger[data-active="true"] {
-  background: var(--text);
-  color: var(--ground);
-}
-.r09-filter-popover {
-  position: fixed;
-  margin: 0;
-  width: 240px;
-  max-height: min(360px, 65vh);
-  overflow-y: auto;
-  padding: var(--space-2);
-  border: 1px solid var(--control); /* taste-skill-ignore: operational popover boundary */
-  border-radius: var(--radius-card);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--shadow-float); /* taste-skill-ignore: floating overlay */
-}
-.r09-filter-popover .ui-button {
-  width: 100%;
-  justify-content: space-between;
-  text-align: left;
-}
-.r09-filter-popover [aria-pressed="true"] {
-  background: var(--raised);
-}
 .r09-role-control {
   position: relative;
 }

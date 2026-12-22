@@ -255,7 +255,7 @@ export function createIdentity(options: IdentityOptions) {
         const address = body.address as string;
         rate(limits);
         const message = [
-          "TicketChain wallet verification",
+          "Eventra wallet verification",
           "Origin: " + origin,
           "Address: " + address,
           "Action: " + action,

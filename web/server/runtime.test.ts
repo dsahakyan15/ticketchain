@@ -50,7 +50,7 @@ async function client(origin: string) {
 }
 
 it("delivers the invite through SMTP and transfers a purchased ticket between independent sessions after a restart", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "ticketchain-runtime-"));
+  const dir = await mkdtemp(join(tmpdir(), "eventra-runtime-"));
   let recipient = "",
     mail = "";
   let refuseMail = false;
@@ -176,7 +176,7 @@ it("delivers the invite through SMTP and transfers a purchased ticket between in
 }, 45000);
 
 it("requires proof and disables demo role switching on the hosted runtime", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "ticketchain-hosted-"));
+  const dir = await mkdtemp(join(tmpdir(), "eventra-hosted-"));
   const app = await start({
     TC_DATA_DIR: dir,
     TC_PUBLIC_ORIGIN: "https://tickets.example.test",

@@ -13,7 +13,7 @@ server.listen(
   () => {
     const address = server.address();
     console.log(
-      "TicketChain listening on " + address.address + ":" + address.port,
+      "Eventra listening on " + address.address + ":" + address.port,
     );
   },
 );

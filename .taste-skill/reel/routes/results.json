@@ -1,0 +1,554 @@
+[
+  {
+    "name": "market",
+    "path": "/market",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Երկրորդային շուկա",
+    "broken": []
+  },
+  {
+    "name": "market",
+    "path": "/market",
+    "width": 768,
+    "scroll": 768,
+    "title": "Երկրորդային շուկա",
+    "broken": []
+  },
+  {
+    "name": "market",
+    "path": "/market",
+    "width": 390,
+    "scroll": 390,
+    "title": "Երկրորդային շուկա",
+    "broken": []
+  },
+  {
+    "name": "login",
+    "path": "/login",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Մուտք",
+    "broken": []
+  },
+  {
+    "name": "login",
+    "path": "/login",
+    "width": 768,
+    "scroll": 768,
+    "title": "Մուտք",
+    "broken": []
+  },
+  {
+    "name": "login",
+    "path": "/login",
+    "width": 390,
+    "scroll": 390,
+    "title": "Մուտք",
+    "broken": []
+  },
+  {
+    "name": "profile",
+    "path": "/profile",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Պրոֆիլ",
+    "broken": []
+  },
+  {
+    "name": "profile",
+    "path": "/profile",
+    "width": 768,
+    "scroll": 768,
+    "title": "Պրոֆիլ",
+    "broken": []
+  },
+  {
+    "name": "profile",
+    "path": "/profile",
+    "width": 390,
+    "scroll": 390,
+    "title": "Պրոֆիլ",
+    "broken": []
+  },
+  {
+    "name": "inbox",
+    "path": "/inbox",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Նամակներ",
+    "broken": []
+  },
+  {
+    "name": "inbox",
+    "path": "/inbox",
+    "width": 768,
+    "scroll": 768,
+    "title": "Նամակներ",
+    "broken": []
+  },
+  {
+    "name": "inbox",
+    "path": "/inbox",
+    "width": 390,
+    "scroll": 390,
+    "title": "Նամակներ",
+    "broken": []
+  },
+  {
+    "name": "tickets",
+    "path": "/tickets",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Իմ տոմսերը",
+    "broken": []
+  },
+  {
+    "name": "tickets",
+    "path": "/tickets",
+    "width": 768,
+    "scroll": 768,
+    "title": "Իմ տոմսերը",
+    "broken": []
+  },
+  {
+    "name": "tickets",
+    "path": "/tickets",
+    "width": 390,
+    "scroll": 390,
+    "title": "Իմ տոմսերը",
+    "broken": []
+  },
+  {
+    "name": "souvenirs",
+    "path": "/souvenirs",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Իմ հուշանվերները",
+    "broken": []
+  },
+  {
+    "name": "souvenirs",
+    "path": "/souvenirs",
+    "width": 768,
+    "scroll": 768,
+    "title": "Իմ հուշանվերները",
+    "broken": []
+  },
+  {
+    "name": "souvenirs",
+    "path": "/souvenirs",
+    "width": 390,
+    "scroll": 390,
+    "title": "Իմ հուշանվերները",
+    "broken": []
+  },
+  {
+    "name": "event",
+    "path": "/events/khach123",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "event",
+    "path": "/events/khach123",
+    "width": 768,
+    "scroll": 768,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "event",
+    "path": "/events/khach123",
+    "width": 390,
+    "scroll": 390,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "checkout",
+    "path": "/checkout/4ac5331b-f001-4119-9339-4653640b06de",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Վճարում",
+    "broken": []
+  },
+  {
+    "name": "checkout",
+    "path": "/checkout/4ac5331b-f001-4119-9339-4653640b06de",
+    "width": 768,
+    "scroll": 768,
+    "title": "Վճարում",
+    "broken": []
+  },
+  {
+    "name": "checkout",
+    "path": "/checkout/4ac5331b-f001-4119-9339-4653640b06de",
+    "width": 390,
+    "scroll": 390,
+    "title": "Վճարում",
+    "broken": []
+  },
+  {
+    "name": "tickets-populated",
+    "path": "/tickets",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Իմ տոմսերը",
+    "broken": []
+  },
+  {
+    "name": "tickets-populated",
+    "path": "/tickets",
+    "width": 768,
+    "scroll": 768,
+    "title": "Իմ տոմսերը",
+    "broken": []
+  },
+  {
+    "name": "tickets-populated",
+    "path": "/tickets",
+    "width": 390,
+    "scroll": 390,
+    "title": "Իմ տոմսերը",
+    "broken": []
+  },
+  {
+    "name": "inbox-populated",
+    "path": "/inbox",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Նամակներ",
+    "broken": []
+  },
+  {
+    "name": "inbox-populated",
+    "path": "/inbox",
+    "width": 768,
+    "scroll": 768,
+    "title": "Նամակներ",
+    "broken": []
+  },
+  {
+    "name": "inbox-populated",
+    "path": "/inbox",
+    "width": 390,
+    "scroll": 390,
+    "title": "Նամակներ",
+    "broken": []
+  },
+  {
+    "name": "ticket",
+    "path": "/tickets/TC-9befd414-563f-4301-821a-63f3402b42c2",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "ticket",
+    "path": "/tickets/TC-9befd414-563f-4301-821a-63f3402b42c2",
+    "width": 768,
+    "scroll": 768,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "ticket",
+    "path": "/tickets/TC-9befd414-563f-4301-821a-63f3402b42c2",
+    "width": 390,
+    "scroll": 390,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "email-ticket",
+    "path": "/t/e8d034c8-0701-4e05-b301-97290583b569",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "email-ticket",
+    "path": "/t/e8d034c8-0701-4e05-b301-97290583b569",
+    "width": 768,
+    "scroll": 768,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "email-ticket",
+    "path": "/t/e8d034c8-0701-4e05-b301-97290583b569",
+    "width": 390,
+    "scroll": 390,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "market-populated",
+    "path": "/market",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Երկրորդային շուկա",
+    "broken": []
+  },
+  {
+    "name": "market-populated",
+    "path": "/market",
+    "width": 768,
+    "scroll": 768,
+    "title": "Երկրորդային շուկա",
+    "broken": []
+  },
+  {
+    "name": "market-populated",
+    "path": "/market",
+    "width": 390,
+    "scroll": 390,
+    "title": "Երկրորդային շուկա",
+    "broken": []
+  },
+  {
+    "name": "organizer",
+    "path": "/organizer",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Իմ միջոցառումները",
+    "broken": []
+  },
+  {
+    "name": "organizer",
+    "path": "/organizer",
+    "width": 768,
+    "scroll": 768,
+    "title": "Իմ միջոցառումները",
+    "broken": []
+  },
+  {
+    "name": "organizer",
+    "path": "/organizer",
+    "width": 390,
+    "scroll": 390,
+    "title": "Իմ միջոցառումները",
+    "broken": []
+  },
+  {
+    "name": "new-event",
+    "path": "/organizer/events/new",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Նոր միջոցառում",
+    "broken": []
+  },
+  {
+    "name": "new-event",
+    "path": "/organizer/events/new",
+    "width": 768,
+    "scroll": 768,
+    "title": "Նոր միջոցառում",
+    "broken": []
+  },
+  {
+    "name": "new-event",
+    "path": "/organizer/events/new",
+    "width": 390,
+    "scroll": 390,
+    "title": "Նոր միջոցառում",
+    "broken": []
+  },
+  {
+    "name": "organizer-event",
+    "path": "/organizer/events/khach123",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "organizer-event",
+    "path": "/organizer/events/khach123",
+    "width": 768,
+    "scroll": 768,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "organizer-event",
+    "path": "/organizer/events/khach123",
+    "width": 390,
+    "scroll": 390,
+    "title": "Խաչատրյան 123. Գայանե և Սպարտակ",
+    "broken": []
+  },
+  {
+    "name": "gate",
+    "path": "/gate",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Մուտքի ստուգում",
+    "broken": []
+  },
+  {
+    "name": "gate",
+    "path": "/gate",
+    "width": 768,
+    "scroll": 768,
+    "title": "Մուտքի ստուգում",
+    "broken": []
+  },
+  {
+    "name": "gate",
+    "path": "/gate",
+    "width": 390,
+    "scroll": 390,
+    "title": "Մուտքի ստուգում",
+    "broken": []
+  },
+  {
+    "name": "admin",
+    "path": "/admin",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Հարթակի եկամուտներ",
+    "broken": []
+  },
+  {
+    "name": "admin",
+    "path": "/admin",
+    "width": 768,
+    "scroll": 768,
+    "title": "Հարթակի եկամուտներ",
+    "broken": []
+  },
+  {
+    "name": "admin",
+    "path": "/admin",
+    "width": 390,
+    "scroll": 390,
+    "title": "Հարթակի եկամուտներ",
+    "broken": []
+  },
+  {
+    "name": "kyc",
+    "path": "/admin/kyc",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "KYC հայտեր",
+    "broken": []
+  },
+  {
+    "name": "kyc",
+    "path": "/admin/kyc",
+    "width": 768,
+    "scroll": 768,
+    "title": "KYC հայտեր",
+    "broken": []
+  },
+  {
+    "name": "kyc",
+    "path": "/admin/kyc",
+    "width": 390,
+    "scroll": 390,
+    "title": "KYC հայտեր",
+    "broken": []
+  },
+  {
+    "name": "users",
+    "path": "/admin/users",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Օգտատերեր",
+    "broken": []
+  },
+  {
+    "name": "users",
+    "path": "/admin/users",
+    "width": 768,
+    "scroll": 768,
+    "title": "Օգտատերեր",
+    "broken": []
+  },
+  {
+    "name": "users",
+    "path": "/admin/users",
+    "width": 390,
+    "scroll": 390,
+    "title": "Օգտատերեր",
+    "broken": []
+  },
+  {
+    "name": "onboarding",
+    "path": "/onboarding",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Ձեր տվյալները",
+    "broken": []
+  },
+  {
+    "name": "onboarding",
+    "path": "/onboarding",
+    "width": 768,
+    "scroll": 768,
+    "title": "Ձեր տվյալները",
+    "broken": []
+  },
+  {
+    "name": "onboarding",
+    "path": "/onboarding",
+    "width": 390,
+    "scroll": 390,
+    "title": "Ձեր տվյալները",
+    "broken": []
+  },
+  {
+    "name": "light-onboarding",
+    "path": "/onboarding",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Ձեր տվյալները",
+    "broken": []
+  },
+  {
+    "name": "light-onboarding",
+    "path": "/onboarding",
+    "width": 768,
+    "scroll": 768,
+    "title": "Ձեր տվյալները",
+    "broken": []
+  },
+  {
+    "name": "light-onboarding",
+    "path": "/onboarding",
+    "width": 390,
+    "scroll": 390,
+    "title": "Ձեր տվյալները",
+    "broken": []
+  },
+  {
+    "name": "light-home",
+    "path": "/?theme=light",
+    "width": 1440,
+    "scroll": 1440,
+    "title": "Ապրիր քո հաջորդ պահը։",
+    "broken": []
+  },
+  {
+    "name": "light-home",
+    "path": "/?theme=light",
+    "width": 768,
+    "scroll": 768,
+    "title": "Ապրիր քո հաջորդ պահը։",
+    "broken": []
+  },
+  {
+    "name": "light-home",
+    "path": "/?theme=light",
+    "width": 390,
+    "scroll": 390,
+    "title": "Ապրիր քո հաջորդ պահը։",
+    "broken": []
+  }
+]

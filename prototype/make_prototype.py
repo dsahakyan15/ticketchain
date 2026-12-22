@@ -1,4 +1,4 @@
-"""TicketChain: кликабельный PDF-прототип экранов (по образцу music_licensing_screens_v2.pdf).
+"""Eventra: кликабельный PDF-прототип экранов (по образцу music_licensing_screens_v2.pdf).
 
 Каждая страница PDF — один экран или состояние. Пункты меню, кнопки, строки таблиц и коды S1…S21
 ведут на соответствующие страницы (внутренние ссылки PDF). Данные совпадают с mvp/data.js.
@@ -172,7 +172,7 @@ def wallet(kind, bal=None):
         "aram": (ARAM["addr"] + " · Google", f"{0 if bal is None else bal:.2f} mock-USDC"),
         "org": ("Երևան Լայվ ՍՊԸ", "KYC հաստատված"),
         "ctrl": ("Գոռ Սարգսյան", "մուտք 2"),
-        "admin": ("Platform Admin", "ticketchain.am"),
+        "admin": ("Platform Admin", "eventra.am"),
     }[kind]
     faucet = btn("Faucet +50", "s12", "ghost sm") if kind in ("lilit", "aram") else ""
     return f'<div class="wallet">{faucet}<div class="addr"><b>{who[0]}</b><span>{who[1]}</span></div></div>'
@@ -187,7 +187,7 @@ def page(pid, code, title, body, *, role="participant", active=None, wal="lilit"
     rlabel, nav = ROLES[role]
     tabs = "".join(
         f'<a class="rtab{" on" if r == role else ""}" href="#{h}">{ROLES[r][0]}</a>' for r, h in ROLE_HOME)
-    head = (f'<header class="app-head"><div class="brand">{LOGO}<div><b>TicketChain</b>'
+    head = (f'<header class="app-head"><div class="brand">{LOGO}<div><b>Eventra</b>'
             f'<span>{rlabel} | Solana Devnet, ուսումնական դեմո</span></div></div>'
             f'<nav class="roles">{tabs}</nav>{wallet(wal, bal)}</header>')
     side = "".join(f'<a class="nav{" on" if h == active else ""}" href="#{h}">{t}</a>' for h, t in nav)
@@ -379,7 +379,7 @@ def qr():
         "QR տոմս", "Ցույց տվեք այս էկրանը մուտքի մոտ։ Էկրանի նկարը չի աշխատի. կոդը փոխվում է 15 վայրկյանը մեկ։") + f'''
       <div class="g-qr">{card(qr_block(), "qrpanel")}
         <div class="stack">{card("<h2>Տոմսի տվյալները</h2>" + qr_details())}
-          {card(f'<h2>Նույն կոդը email-ում</h2><p class="m">Հղումը՝ {a("s7", "ticketchain.am/#/t/tc-8r4f-a91f", "mono link")}։ '
+          {card(f'<h2>Նույն կոդը email-ում</h2><p class="m">Հղումը՝ {a("s7", "eventra.am/#/t/tc-8r4f-a91f", "mono link")}։ '
                 'Այն բացում է նույն կոդը առանց մուտքի, սառեցվում է, երբ տոմսը դրված է վաճառքի, և անվավեր է դառնում վերավաճառքից հետո։</p>')}
           <div class="row2">{btn("Հսկիչի կողմից. սկանավորում", "s10")}{btn("Բջջային տեսք", "s20")}</div></div></div>'''
     page("s5", "S5", "QR տոմս", body, active="s4", bal=BAL_AFTER, caption=(
@@ -415,7 +415,7 @@ def market():
 
 # ---------------------------------------------------------------- S7. страница по email-ссылке
 def mail_page():
-    body = f'''<div class="mailshell"><div class="mailbar">{LOGO}<b>TicketChain</b><span class="m">ticketchain.am/#/t/tc-8r4f-a91f</span></div>
+    body = f'''<div class="mailshell"><div class="mailbar">{LOGO}<b>Eventra</b><span class="m">eventra.am/#/t/tc-8r4f-a91f</span></div>
       <div class="g-mail">{card(qr_block(), "qrpanel")}{card("<h2>Տոմսի տվյալները</h2>" + qr_details())}</div>
       <div class="row2">{btn("Բացել հավելվածում", "s5")}{btn("Վաճառքում. սառեցված", "s22")}{btn("Վերավաճառքից հետո", "s19")}</div></div>'''
     page("s7", "S7", "Email հղման էջ", body, shell=False, caption=(
@@ -563,9 +563,9 @@ def login():
 def phantom():
     body = f'''<div class="center two">{card(checkout_card("sign"), "dialog")}
       <div class="phantom"><header><span class="phlogo"></span><b>Phantom</b><span>Devnet</span></header>
-        <div class="pbody"><div class="site"><span>ticketchain.am</span><span>Approve transaction</span></div>
+        <div class="pbody"><div class="site"><span>eventra.am</span><span>Approve transaction</span></div>
           <div class="amt">−{PAY_USDC:.2f} mock-USDC</div>
-          {kv([("Ստացող", "TicketChain escrow"), ("Ստանում եք", "1 NFT · Խաչատրյան 123"), ("Network fee", "0.000005 SOL"), ("Դրամապանակ", LILIT["addr"])], "kv ph")}</div>
+          {kv([("Ստացող", "Eventra escrow"), ("Ստանում եք", "1 NFT · Խաչատրյան 123"), ("Network fee", "0.000005 SOL"), ("Դրամապանակ", LILIT["addr"])], "kv ph")}</div>
         <div class="pacts">{a("s16", "Reject", "p-rej")}{a("s14", "Approve", "p-ok")}</div></div></div>'''
     page("s13", "S13", "Phantom ստորագրում", body, active="s1", dim=True, caption=(
         "Approve-ը տանում է Pending վիճակի (S14), Reject-ը՝ Failed (S16)։ Ստորագրությանը սպասելը դեռ գործարքի Pending "
@@ -610,7 +610,7 @@ def failed():
 
 # ---------------------------------------------------------------- S19–S21
 def invalid_link():
-    body = f'''<div class="mailshell"><div class="mailbar">{LOGO}<b>TicketChain</b><span class="m">ticketchain.am/#/t/tc-7q3m-a91f</span></div>
+    body = f'''<div class="mailshell"><div class="mailbar">{LOGO}<b>Eventra</b><span class="m">eventra.am/#/t/tc-7q3m-a91f</span></div>
       {card(f"""<h2 class="big">Այս հղումն այլևս վավեր չէ</h2>
         <p>Տոմսը վերավաճառվել է երկրորդային շուկայում 20 000 ֏-ով, և նոր սեփականատերը ստացել է իր հղումը։ Ձեր 18 600 ֏-ը (93 %) կփոխանցվի դրամապանակին միջոցառման ավարտից հետո։</p>
         <div class="statebox bad"><b>Հին հղում</b><span>TC-7Q3M · VIP, 3 շարք, 12 տեղ · Խաչատրյան 123</span></div>
@@ -630,7 +630,7 @@ def resale_listing():
       <div class="row2">{btn("Դնել վաճառքի", "s6", "primary")}{btn("Չեղարկել", "s4")}</div>''')
     frozen = card(f'''<h2>QR տոմս · Listed</h2>
       <div class="statebox warn"><b>QR կոդը սառեցված է</b><span>Տոմսը վաճառքում է 20 000 ֏-ով։ Մինչև վաճառքից հանելը կոդը չի ցուցադրվում ո՛չ կայքում, ո՛չ email հղմամբ, ուստի հղումն ունեցողը չի կարող մուտք գործել։</span></div>
-      {kv([("Տոմս", "TC-7Q3M · NFT 9wFz…hT4k"), ("Email հղում", "ticketchain.am/#/t/tc-7q3m-a91f"), ("Կարգավիճակ", pill("Listed", "warn"))])}
+      {kv([("Տոմս", "TC-7Q3M · NFT 9wFz…hT4k"), ("Email հղում", "eventra.am/#/t/tc-7q3m-a91f"), ("Կարգավիճակ", pill("Listed", "warn"))])}
       <div class="row2">{btn("Հանել վաճառքից", "s4")}{btn("Վաճառվելուց հետո", "s19")}</div>''')
     body = f'<a class="back" href="#s4">← Իմ տոմսերը</a>' + h1(
         "Վերավաճառքի գին", "Արամը տոմսը դնում է վաճառքի. գինը սահմանափակված է, իսկ QR կոդը սառեցվում է։") + f'<div class="g2">{form}{frozen}</div>'
@@ -865,10 +865,10 @@ def build():
     for h in set(re.findall(r'href="#([\w-]+)"', "".join(pages))):
         assert h in by_id, f"битая ссылка #{h}"
     css = CSS % (LIGHT if THEME == "light" else DARK)
-    doc = f'<!doctype html><html lang="hy"><head><meta charset="utf-8"><title>TicketChain · էկրանների քարտեզ</title><style>{css}</style></head><body>{"".join(pages)}</body></html>'
+    doc = f'<!doctype html><html lang="hy"><head><meta charset="utf-8"><title>Eventra · էկրանների քարտեզ</title><style>{css}</style></head><body>{"".join(pages)}</body></html>'
     suffix = "" if THEME == "light" else "_dark"
-    html_path = os.path.join(HERE, f"TicketChain_screens{suffix}.html")
-    pdf_path = os.path.join(ROOT, f"TicketChain_screens{suffix}.pdf")
+    html_path = os.path.join(HERE, f"Eventra_screens{suffix}.html")
+    pdf_path = os.path.join(ROOT, f"Eventra_screens{suffix}.pdf")
     with open(html_path, "w", encoding="utf-8") as f:
         f.write(doc)
     subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", "--no-pdf-header-footer",

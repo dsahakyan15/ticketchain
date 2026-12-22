@@ -29,6 +29,7 @@ it("binds Solana signatures to the session, wallet, operation and one-time chall
   const challenge = await identity.createChallenge({
     kind: "wallet", address: wallet.address, action: "linkWallet",
   }, session);
+  expect(challenge.message).toMatch(/^Eventra wallet verification\n/);
   expect(challenge.message).toContain(origin);
   const signed = (key: typeof wallet.privateKey) => ({
     challengeId: challenge.challengeId,

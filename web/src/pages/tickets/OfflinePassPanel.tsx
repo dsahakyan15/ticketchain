@@ -123,7 +123,7 @@ export default function OfflinePassPanel({
         ctx.font = size + "px " + getComputedStyle(document.body).fontFamily;
         ctx.fillText(text, 500, y, 920);
       };
-      line("TicketChain · Օֆլայն անցաթուղթ", 65, 36);
+      line("Eventra · Օֆլայն անցաթուղթ", 65, 36);
       line(pass.guestName, 120, 36);
       line(event.title, 175);
       line(date(event.startsAt) + " · " + event.venue, 220, 24);

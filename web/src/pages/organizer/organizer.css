@@ -99,12 +99,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.org-page .ui-tab-list {
-  max-width: 100%;
-}
-.org-page .ui-sticky-action-bar {
-  margin-top: var(--space-5);
-}
 .org-step-label [aria-current] {
   color: var(--text);
   font-weight: 600;

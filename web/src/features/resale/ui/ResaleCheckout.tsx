@@ -184,7 +184,7 @@ export default function ResaleCheckout({
               {stage === "success" ? (
                 <>
                   <Link to={`/tickets/${listing.ticketId}`}>Բացել տոմսը</Link>
-                  <Link to="/inbox">Նամակներ</Link>
+                  <Link to="/inbox">Ծանուցումներ</Link>
                 </>
               ) : (
                 <>

@@ -227,7 +227,7 @@ it("restores original inventory counts and organizers while keeping the walkthro
   await expect(
     store.signInWithGoogle({
       name: "Test",
-      email: "inventory@ticketchain.demo",
+      email: "inventory@eventra.demo",
     }),
   ).rejects.toMatchObject({ code: "SERVICE_ACCOUNT" });
   await expect(

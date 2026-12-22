@@ -32,7 +32,7 @@ Written before implementation. Every query uses the shared store subscription.
 
 ## Design intent
 
-Login asks how to enter; onboarding asks who receives tickets; profile asks which wallet and funds are available; inbox asks which ticket message needs attention. Open forms and flat lists replace nested panels. Existing TicketChain tokens, dram figures, real addresses and payout event names supply identity. No new palette, font, imagery or dependency.
+Login asks how to enter; onboarding asks who receives tickets; profile asks which wallet and funds are available; inbox asks which ticket message needs attention. Open forms and flat lists replace nested panels. Existing Eventra tokens, dram figures, real addresses and payout event names supply identity. No new palette, font, imagery or dependency.
 
 ## Verification — 2026-11-29
 

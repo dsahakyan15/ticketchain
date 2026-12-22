@@ -5,7 +5,7 @@
  "seed": 32939241,
  "input": {
   "kind": "community",
-  "brief": "TicketChain: NFT event tickets on Solana for Yerevan concerts — catalogue, checkout with Phantom, my tickets with rotating QR, resale market, organizer dashboard, gate scanner, platform admin CRM",
+  "brief": "Eventra: NFT event tickets on Solana for Yerevan concerts — catalogue, checkout with Phantom, my tickets with rotating QR, resale market, organizer dashboard, gate scanner, platform admin CRM",
   "theme": null,
   "screens": [
    "list",

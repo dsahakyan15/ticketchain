@@ -54,7 +54,7 @@ export default function PaymentDialog({
         throw new Error("Բավարար միջոցներ չկան․ համալրեք հաշիվը։");
       const walletSignature = await confirmPayment(
         current,
-        `TicketChain · Փորձնական վճարում · ${quote.holdId} · ${fresh.final} AMD · ${fresh.usdc.toFixed(6)} USDC · Իրական գումար չի գանձվում`,
+        `Eventra · Փորձնական վճարում · ${quote.holdId} · ${fresh.final} AMD · ${fresh.usdc.toFixed(6)} USDC · Իրական գումար չի գանձվում`,
       );
       const after = await store.getSession();
       if (
@@ -100,7 +100,7 @@ export default function PaymentDialog({
             </dd>
           </div>
           <div>
-            <dt>TicketChain փորձնական հաշիվ</dt>
+            <dt>Eventra փորձնական հաշիվ</dt>
             <dd>
               {user ? (
                 <Price amount={usdcToAmd(user.balance)} />

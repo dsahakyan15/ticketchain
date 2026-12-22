@@ -1,59 +1,10 @@
-import type { Event, Ticket, TicketView } from "@/store/types";
-import { date, money, place, ticketCode } from "@/entities/ticket";
+import type { Ticket, TicketView } from "@/store/types";
+import { date, money } from "@/entities/ticket";
 export { date, money, place, seatLabel, ticketCode, ticketState } from "@/entities/ticket";
-import {
-  Button,
-  Price,
-  Skeleton,
-  StatusPill,
-  ResultMark,
-} from "@/shared/ui";
+import { Button, Skeleton, ResultMark } from "@/shared/ui";
 import "./tickets.css";
 export const message = (e: unknown) =>
   e instanceof Error ? e.message : "Գործողությունը հնարավոր չէ կատարել";
-export function Status({ ticket }: { ticket: Ticket }) {
-  return (
-    <StatusPill
-      tone={
-        ticket.status === "Active"
-          ? "positive"
-          : ticket.status === "Listed"
-            ? "warning"
-            : "neutral"
-      }
-    >
-      {ticket.status === "Active"
-        ? "Հաստատված է"
-        : ticket.status === "Listed"
-          ? "Վաճառքում է"
-          : "Օգտագործված"}
-    </StatusPill>
-  );
-}
-export function TicketDetails({
-  ticket,
-  event,
-}: {
-  ticket: Ticket;
-  event: Event;
-}) {
-  return (
-    <dl className="r04-details">
-      <dt>Ամսաթիվ</dt>
-      <dd>{date(event.startsAt)}</dd>
-      <dt>Վայր</dt>
-      <dd>{event.venue}</dd>
-      <dt>Տեղ</dt>
-      <dd>{place(ticket, event)}</dd>
-      <dt>Վճարված է</dt>
-      <dd>
-        <Price amount={ticket.paid} />
-      </dd>
-      <dt>Տոմս</dt>
-      <dd>{ticketCode(ticket.id)}</dd>
-    </dl>
-  );
-}
 export function LoadingTicket() {
   return (
     <div role="status" aria-label="Տվյալները բեռնվում են" className="r04-stack">

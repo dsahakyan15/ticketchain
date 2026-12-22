@@ -409,7 +409,6 @@
 .ui-page-header p {
   margin-top: 8px;
 }
-.ui-page-enter,
 .ui-crossfade {
   animation: ui-enter var(--t-ui) var(--ease-out);
 }

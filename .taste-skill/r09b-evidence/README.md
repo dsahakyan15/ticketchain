@@ -55,7 +55,7 @@ Top three problems (most visible first), each with the screenshot it shows in an
 ROUND 2
 
 Seen in one second: free seats stand out and the relevant action is adjacent to its context.
-Idea (one sentence): preserve TicketChain's hall as the signature while removing repetitive control weight.
+Idea (one sentence): preserve Eventra's hall as the signature while removing repetitive control weight.
 Live thing: direct and exact-seat selection, pinch, filters, auth providers and permission switches.
 Layout words by section: catalog=single toolbar / hall=zone dot inventory / login=provider stack / form=open fields and bottom actions / users=role switches.
 Scores: design 7.5 · usability 8.5 · creativity 7 · content 8 → overall 7.8.

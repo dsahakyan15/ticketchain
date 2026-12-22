@@ -90,7 +90,7 @@ export default function UiShowcase() {
           <Field label="Էլ․ փոստ" error="Մուտքագրեք վավեր էլ․ փոստ։">
             <Input type="email" defaultValue="aram@" />
           </Field>
-          <Field label="Հյուրի անունը" hint="Ինչպես նշված է փաստաթղթում։">
+          <Field label="Հյուրի անունը" hint="Նշեք անունը և ազգանունը։">
             <Input />
           </Field>
         </div>

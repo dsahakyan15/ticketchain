@@ -15,7 +15,7 @@ import { store } from "@/store";
 import { useQuery } from "@/store/react";
 import type { Event, EventFilter } from "@/store/types";
 import { Price } from "@/components/ui";
-import EventArtwork from "@/components/EventArtwork";
+import { EventArtwork } from "@/entities/event";
 import { date, PageLoading, QueryError, saleLabel, useNow } from "./shared";
 import TicketTearHero from "./TicketTearHero";
 import CinemaCollection from "./CinemaCollection";

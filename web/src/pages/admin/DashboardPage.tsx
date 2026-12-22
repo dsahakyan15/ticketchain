@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { store } from "@/store";
 import { useQuery } from "@/store/react";
@@ -40,7 +40,6 @@ export default function DashboardPage() {
     [status, setStatus] = useState<Tx["status"] | "">(""),
     [kind, setKind] = useState<Tx["kind"] | "">(""),
     [selected, setSelected] = useState<string>();
-  const legendId = "r08-legend-" + useId().replace(/:/g, "");
   const query = useQuery(async () => {
     const today =
       Math.floor((Date.now() + 4 * 3600000) / 86400000) * 86400000 -
@@ -182,16 +181,13 @@ export default function DashboardPage() {
             </div>
             <div className="r08-chart">
               <h2>Եկամուտների ընթացքը</h2>
-              <div id={legendId} />
               <LineChart
                 label="Հարթակի եկամուտները՝ ըստ աղբյուրի, դրամ"
                 options={{
-                  legend: "#" + legendId,
                   labels: [...buckets.keys()].map((key) =>
                     key.length === 7 ? key : key.slice(5).replace("-", "/"),
                   ),
                   height: 190,
-                  fill: false,
                   format: (value) =>
                     new Intl.NumberFormat("hy-AM", {
                       maximumFractionDigits: 2,
@@ -222,7 +218,7 @@ export default function DashboardPage() {
             </div>
           </section>
           <div className="r08-context">
-            <Link to="/admin/kyc">
+            <Link to="/admin/applications">
               Սպասող հայտեր՝ {queue.length}{" "}
               <ArrowRight size={16} aria-hidden="true" />
             </Link>

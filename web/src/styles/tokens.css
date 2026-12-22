@@ -1,7 +1,5 @@
-/* R01b: theme-invariant type and geometry. */
+/* Shared values. The studio theme defines the remaining colours and sizes. */
 :root {
-  --chart-mark: var(--text);
-  --chart-span: 0.06;
   --font: "Inter", "Noto Sans Armenian", system-ui, sans-serif;
   --space-1: 4px;
   --space-2: 8px;
@@ -9,23 +7,10 @@
   --space-4: 16px;
   --space-5: 24px;
   --space-6: 32px;
-  --space-7: 48px;
-  --sidebar-width: 232px;
-  --gap: 24px;
-  --pad: 32px;
   --card-pad: 24px;
-  --radius-card: 16px;
-  --radius-control: 999px;
-  --radius-tile: 12px;
   --control-height: 44px;
   --row-height: 56px;
-  --nav-row: 44px;
-  --fs-title: 28px;
-  --fs-section: 18px;
   --fs-kpi: 24px;
-  --fs-body: 14px;
-  --fs-small: 12px;
-  --title-weight: 600;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --t-press: 150ms;
   --t-hover: 150ms;
@@ -44,12 +29,7 @@
   --text: #f5f5f3;
   --muted: #b9b7b1;
   --faint: #a3a19d;
-  --accent: #dfc18b;
-  --accent-soft: #332c20;
-  --accent-ink: #e8cc9b;
   --on-accent: #17130d;
-  --primary: #f5f5f3;
-  --primary-ink: #151515;
   --positive: #a8d6b4;
   --negative: #f2777b;
   --warning: #e5a93b;
@@ -61,16 +41,10 @@
   --pill-warning-ink: #e5a93b;
   --pill-neutral-bg: #222222;
   --pill-neutral-ink: #ffffff;
-  --chart-1: #dfc18b;
   --chart-2: #e6e6e6;
-  --chart-3: #6b6b6b;
-  --chart-muted: #4a4a4a;
   --grid: #222222;
   --axis-ink: #949494;
   --ink: #ffffff;
-  --seat-free: #d5d1c9;
-  --seat-taken: #161616;
-  --mark: #dfc18b;
   --granted: #a8d6b4;
   --granted-ink: #000000;
   --denied: #b81e28;
@@ -79,23 +53,7 @@
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --ground: #f5f4f0;
-  --surface: #ffffff;
-  --raised: #eeede8;
-  --active: #e8e6df;
-  --border: #deddd7;
-  --rule: #eae8e2;
   --control: #86837c;
-  --text: #21211f;
-  --muted: #65635d;
-  --faint: #6b6b6b;
-  --accent: #8b672f;
-  --accent-soft: #ede5d5;
-  --accent-track: #e9dabe;
-  --accent-ink: #715126;
-  --on-accent: #ffffff;
-  --primary: #21211f;
-  --primary-ink: #ffffff;
   --positive: #247b50;
   --negative: #c4242a;
   --warning: #92400e;
@@ -107,16 +65,10 @@
   --pill-warning-ink: #92400e;
   --pill-neutral-bg: #f3f4f6;
   --pill-neutral-ink: #374151;
-  --chart-1: #8b672f;
   --chart-2: #6b7280;
-  --chart-3: #ba9e70;
-  --chart-muted: #e0d9cd;
   --grid: #eae8e2;
   --axis-ink: #65635d;
   --ink: #21211f;
-  --seat-free: #d5d1c9;
-  --seat-taken: #ecebe7;
-  --mark: #8b672f;
   --granted: #247b50;
   --granted-ink: #ffffff;
   --denied: #c4242a;

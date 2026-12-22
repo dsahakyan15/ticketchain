@@ -1,4 +1,4 @@
-# TicketChain shared UI — R01b
+# Eventra shared UI — R01b
 
 Import named components and exported prop types from `@/components/ui`.
 No UI kit or runtime dependency was added. `/dev/ui` is an interactive development-only reference.
@@ -54,32 +54,20 @@ toast({ message: 'Տոմսը հաստատված է։', tone: 'positive' });
 
 ## Tokens and motion
 
-`styles/tokens.css` owns both palettes and all shared dimensions. Inter with Noto Sans Armenian fallback
-is identical in both themes. Sizes: 12px secondary, 14px body, 18px section, 24px metric/mobile title,
-28px desktop title. All figures are tabular. Spacing: 4/8/12/16/24/32/48px; 240px sidebar,
-32px desktop and 16px mobile gutters; 8px objects, 6px controls, 44px targets.
-Dark retains true black, #111 surfaces, white primary and lime data. Light retains #fbf7f8 ground,
-white surfaces and raspberry #b8336a. Control boundaries are strengthened for visibility.
-Themes change colors and native color-scheme only.
+`styles/tokens.css` defines shared spacing, timing, and status colours. `styles/studio.css`
+sets the brand colours, type sizes, and page dimensions. Both themes use Inter with
+Noto Sans Armenian fallback and tabular figures.
 
-CSS utilities: `ui-page-enter` for route arrival (installed by Layout), `ui-crossfade` for keyed content
-arrival. Menus/toasts/dialogs enter over 200ms, sheets 250ms, press/selection 150ms with ease-out.
+Use `ui-crossfade` for keyed content. Menus, toasts and dialogs enter over 200ms.
 Progress follows controlled values; result paths draw and the scanner flash lasts 600ms.
 Reduced motion removes all animations and transitions while retaining data updates and timed dismissal.
 
 ## Integration boundaries
 
-Shell reads an optional `activeWallet` address (or wallet object), falling back to wallets[0]; empty wallets
-are safe. Missing `needsOnboarding` is false. Protected routes redirect to `/onboarding` when true.
-R02 must replace `app/OnboardingPlaceholder.tsx` with its required profile form; it deliberately cannot
-complete onboarding. Role links continue to derive from `user.roles`; locked role editing belongs to R01a/R08.
-The shell owns search. A narrow compatibility selector hides the legacy catalog search label until R03
-removes it; remove that selector as part of the catalog rewrite. Search submits to `/?q=…`.
-Reset demo data lives at the bottom of the signed-in user disclosure and requires confirmation.
-
-The seven page tickets still own their copy, data display and use of the new components. Existing page
-forms and routes are retained; this ticket does not remove their fee breakdowns, change inventory or
-implement the actual QR/payment/scanner flows.
+`app/router.tsx` groups protected routes by role. `RequireRole` redirects users with
+`needsOnboarding` to the profile form in `pages/auth/OnboardingPage.tsx` and preserves
+the requested destination. The account menu derives its links from `user.roles` and
+asks for confirmation before resetting demo data. The catalog owns search and filters.
 
 ## Verification — 2026-11-29
 
@@ -97,7 +85,7 @@ implement the actual QR/payment/scanner flows.
 
 ROUND 1
 
-Seen in one second: a quieter TicketChain frame and a readable set of working controls.
+Seen in one second: a quieter Eventra frame and a readable set of working controls.
 Idea (one sentence): let event identities, final prices and time remaining carry hierarchy while the frame recedes.
 Live thing: controlled countdown ring, filter choices, keyboard tabs, confirmation and result feedback.
 Layout words by section: shell=labelled sidebar / actions=wrapping toolbar / form=open two-column grid / ticket=object surface / timing=ring and linear track.

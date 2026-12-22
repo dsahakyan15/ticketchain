@@ -64,7 +64,6 @@
   font-size: clamp(20px, 2.25vw, 30px);
   line-height: 1.2;
 }
-.studio-market .resale-identity .resale-meta,
 .studio-market .resale-identity > span:nth-child(2) {
   font-size: clamp(13px, 1.25vw, 17px);
 }

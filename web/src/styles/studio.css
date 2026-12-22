@@ -1,9 +1,8 @@
-/* Shared print palette and geometry from the approved TicketChain screens. */
+/* Shared print palette and geometry from the approved Eventra screens. */
 :root {
   --radius-card: 8px;
   --radius-control: 8px;
   --radius-tile: 8px;
-  --poster-radius: 8px;
   --fs-title: clamp(30px, 3.1vw, 48px);
   --fs-section: 22px;
   --fs-body: 16px;
@@ -24,16 +23,12 @@
   --accent: #245342;
   --accent-ink: #214c3c;
   --accent-soft: #e3ede6;
-  --accent-track: #cedfd4;
   --primary: #245342;
   --primary-ink: white;
   --on-accent: white;
-  --mark: #245342;
-  --reel-gold: #245342;
   --seat-selected: #245342;
   --seat-selected-ink: white;
   --chart-1: #245342;
-  --chart-3: #86a492;
 }
 :root[data-theme="dark"] {
   --accent: #b4d7c0;
@@ -41,9 +36,7 @@
   --accent-soft: #20382a;
   --primary: #b4d7c0;
   --primary-ink: #13231a;
-  --mark: #b4d7c0;
   --chart-1: #92bca1;
-  --reel-gold: #b4d7c0;
 }
 html {
   scroll-padding-top: 85px;
@@ -116,6 +109,12 @@ html {
 .studio-account {
   justify-self: end;
 }
+.user-menu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
 .studio-account .user-menu > button {
   border-radius: 50%;
   height: 44px;
@@ -127,6 +126,12 @@ html {
   font-weight: 600;
 }
 .studio-account .user-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 220px;
+  box-shadow: var(--shadow-float);
+  animation: ui-enter var(--t-ui) var(--ease-out);
   width: min(300px, 90vw);
   max-height: 75svh;
   overflow: auto;
@@ -137,11 +142,14 @@ html {
   z-index: 40;
 }
 .studio-account .user-dropdown .nav-item {
-  min-height: 40px;
   width: 100%;
   height: auto;
-  justify-content: start;
   font-size: 15px;
+}
+.user-dropdown .reset {
+  margin-top: 12px;
+  color: var(--muted);
+  white-space: normal;
 }
 .studio-account .user-dropdown > p {
   padding: 8px;
@@ -512,20 +520,6 @@ html {
 }
 .studio-cinema .cinema-collection {
   margin: 0;
-}
-.studio-system {
-  padding-block: clamp(64px, 12vw, 180px);
-  display: grid;
-  justify-items: start;
-  gap: 20px;
-}
-.studio-system b {
-  font:
-    650 clamp(64px, 9vw, 150px) / 1 Inter,
-    sans-serif;
-}
-.studio-system h1 {
-  font-size: var(--fs-title);
 }
 @media (max-width: 900px) {
   .program-grid {

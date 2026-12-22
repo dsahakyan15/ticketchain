@@ -37,14 +37,6 @@ export function findBrandWallet(brand: WalletBrand): string | undefined {
   const key = brand.toLowerCase();
   return wallets().find((w) => w.name.toLowerCase().includes(key))?.name;
 }
-export function subscribeWallets(callback: () => void) {
-  const registry = getWallets();
-  const off = [
-    registry.on("register", callback),
-    registry.on("unregister", callback),
-  ];
-  return () => off.forEach((f) => f());
-}
 export async function connect(
   name: string,
 ): Promise<{ address: string; walletName: string }> {

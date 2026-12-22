@@ -36,7 +36,7 @@ export default function EmailTicketPage() {
   return (
     <div className="r04-public studio-public-ticket">
       <header className="studio-public-nav">
-        <Link className="studio-public-brand" to="/">TicketChain</Link>
+        <Link className="studio-public-brand" to="/">Eventra</Link>
         <nav aria-label="Հիմնական նավարկում">
           <Link to="/">Միջոցառումներ</Link>
           <Link to="/market">Վերավաճառք</Link>

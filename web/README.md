@@ -1,4 +1,4 @@
-# TicketChain · показ курсовой
+# Eventra · показ курсовой
 
 ## Запуск на этом компьютере
 
@@ -40,10 +40,12 @@ npm run demo
 
 1. Кнопка в `src/pages/tickets/TicketPage.tsx` открывает форму с ID билета и местом.
 2. После подтверждения `src/features/resale/ui/ListTicketPanel.tsx` вызывает `store.listTicket(ticketId, price)`.
-3. В `src/store/local/resale.ts` хранилище проверяет владельца, статус и цену, создаёт лот и переводит билет в `Listed`. `src/store/local/index.ts` сохраняет изменения в `localStorage` под ключом `ticketchain:store:v1`.
+3. В `src/store/local/resale.ts` хранилище проверяет владельца, статус и цену, создаёт лот и переводит билет в `Listed`. `src/store/local/index.ts` сохраняет изменения в `localStorage` под ключом `eventra:store:v1`.
 4. `src/pages/market/MarketPage.tsx` получает активные лоты через `store.listMarket()`. У каждого лота собственный ID. После снятия билет снова получает статус `Active`.
 
-События организатора сохраняются в том же хранилище. В записи события лежит `coverId`. Байты собственной обложки находятся в IndexedDB, в базе `ticketchain-event-artwork`, таблице `covers`.
+События организатора сохраняются в том же хранилище. В записи события лежит `coverId`. Байты собственной обложки находятся в IndexedDB, в базе `eventra-event-artwork`, таблице `covers`.
+
+При обновлении Eventra продолжает использовать прежние хранилища, если в них уже есть данные. Новые серверные установки по умолчанию сохраняют базу SQLite в `~/.eventra/<профиль>/`. Путь можно указать через `TC_DATA_DIR`. Формат номеров билетов, QR-коды и ссылки на выданные билеты сохраняются.
 
 ## Четыре правки для репетиции
 

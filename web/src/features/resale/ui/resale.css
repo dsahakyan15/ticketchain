@@ -167,7 +167,6 @@
 .resale-ticket-details footer {
   margin-top: 0;
 }
-.resale-meta,
 .resale-price > span:last-child {
   color: var(--muted);
   font-size: var(--fs-small);

@@ -300,7 +300,7 @@ function EventContent({ id }: { id: string }) {
             )}
             <section className="studio-event-about">
               <h2>Միջոցառման մասին</h2>
-              <p>{e.description}</p>
+              <p>{e.description.replace("կազմակերպչի KYC-ն հաստատելուց", "կազմակերպչի հայտը հաստատելուց")}</p>
             </section>
             {!notice && e.kind === "seated" && (
               <>

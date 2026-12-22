@@ -1,31 +1,32 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import UiShowcase from "./UiShowcase";
-import OnboardingPlaceholder from "@/pages/auth/OnboardingPage";
-import { ToastProvider } from "@/components/ui";
+import OnboardingPage from "@/pages/auth/OnboardingPage";
+import { ToastProvider } from "@/shared/ui";
 import Layout from "./Layout";
 import RequireRole from "./RequireRole";
 import SystemPage from "./SystemPage";
-import AuthLoginPage from "@/pages/auth/LoginPage";
-import AuthProfilePage from "@/pages/auth/ProfilePage";
-import AuthInboxPage from "@/pages/auth/InboxPage";
-import CatalogCatalogPage from "@/pages/catalog/CatalogPage";
-import CatalogEventPage from "@/pages/catalog/EventPage";
-import CatalogCheckoutPage from "@/pages/catalog/CheckoutPage";
-import TicketsTicketsPage from "@/pages/tickets/TicketsPage";
-import TicketsTicketPage from "@/pages/tickets/TicketPage";
-import TicketsEmailTicketPage from "@/pages/tickets/EmailTicketPage";
-import TicketTransferPage from "@/pages/tickets/TransferPage";
-import TicketTransferInvitePage from "@/pages/tickets/TransferInvitePage";
-import TicketsSouvenirsPage from "@/pages/tickets/SouvenirsPage";
-import MarketMarketPage from "@/pages/market/MarketPage";
+import LoginPage from "@/pages/auth/LoginPage";
+import ProfilePage from "@/pages/auth/ProfilePage";
+import InboxPage from "@/pages/auth/InboxPage";
+import CatalogPage from "@/pages/catalog/CatalogPage";
+import EventPage from "@/pages/catalog/EventPage";
+import CheckoutPage from "@/pages/catalog/CheckoutPage";
+import TicketsPage from "@/pages/tickets/TicketsPage";
+import TicketPage from "@/pages/tickets/TicketPage";
+import EmailTicketPage from "@/pages/tickets/EmailTicketPage";
+import TransferPage from "@/pages/tickets/TransferPage";
+import TransferInvitePage from "@/pages/tickets/TransferInvitePage";
+import SouvenirsPage from "@/pages/tickets/SouvenirsPage";
+import MarketPage from "@/pages/market/MarketPage";
 import OrganizerDashboardPage from "@/pages/organizer/DashboardPage";
-import OrganizerNewEventPage from "@/pages/organizer/NewEventPage";
+import NewEventPage from "@/pages/organizer/NewEventPage";
 import OrganizerEventPage from "@/pages/organizer/EventPage";
 import AdminDashboardPage from "@/pages/admin/DashboardPage";
-import AdminKycPage from "@/pages/admin/KycPage";
-import AdminUsersPage from "@/pages/admin/UsersPage";
-const GateGatePage = lazy(() => import("@/pages/gate/GatePage"));
+import ApplicationsPage from "@/pages/admin/ApplicationsPage";
+import UsersPage from "@/pages/admin/UsersPage";
+
+const GatePage = lazy(() => import("@/pages/gate/GatePage"));
 
 export default function Router() {
   return (
@@ -36,141 +37,45 @@ export default function Router() {
             {import.meta.env.DEV && (
               <Route path="/dev/ui" element={<UiShowcase />} />
             )}
-            <Route
-              path="/onboarding"
-              element={
-                <RequireRole>
-                  <OnboardingPlaceholder />
-                </RequireRole>
-              }
-            />
-            <Route path="/login" element={<AuthLoginPage />} />
-            <Route
-              path="/profile"
-              element={
-                <RequireRole role="participant">
-                  <AuthProfilePage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/inbox"
-              element={
-                <RequireRole role="participant">
-                  <AuthInboxPage />
-                </RequireRole>
-              }
-            />
-            <Route path="/" element={<CatalogCatalogPage />} />
-            <Route path="/events/:id" element={<CatalogEventPage />} />
-            <Route
-              path="/checkout/:holdId"
-              element={
-                <RequireRole role="participant">
-                  <CatalogCheckoutPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/tickets"
-              element={
-                <RequireRole role="participant">
-                  <TicketsTicketsPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/tickets/:id"
-              element={
-                <RequireRole role="participant">
-                  <TicketsTicketPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/tickets/:id/transfer"
-              element={
-                <RequireRole role="participant">
-                  <TicketTransferInvitePage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/transfer/:id"
-              element={
-                <RequireRole role="participant">
-                  <TicketTransferPage />
-                </RequireRole>
-              }
-            />
-            <Route path="/t/:token" element={<TicketsEmailTicketPage />} />
-            <Route
-              path="/souvenirs"
-              element={
-                <RequireRole role="participant">
-                  <TicketsSouvenirsPage />
-                </RequireRole>
-              }
-            />
-            <Route path="/market" element={<MarketMarketPage />} />
-            <Route
-              path="/organizer"
-              element={
-                <RequireRole role="organizer">
-                  <OrganizerDashboardPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/organizer/events/new"
-              element={
-                <RequireRole role="organizer">
-                  <OrganizerNewEventPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/organizer/events/:id"
-              element={
-                <RequireRole role="organizer">
-                  <OrganizerEventPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/gate"
-              element={
-                <RequireRole role="controller">
+            <Route path="/" element={<CatalogPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/events/:id" element={<EventPage />} />
+            <Route path="/market" element={<MarketPage />} />
+            <Route path="/t/:token" element={<EmailTicketPage />} />
+
+            <Route element={<RequireRole />}>
+              <Route path="/onboarding" element={<OnboardingPage />} />
+            </Route>
+            <Route element={<RequireRole role="participant" />}>
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/inbox" element={<InboxPage />} />
+              <Route path="/checkout/:holdId" element={<CheckoutPage />} />
+              <Route path="/tickets" element={<TicketsPage />} />
+              <Route path="/tickets/:id" element={<TicketPage />} />
+              <Route path="/tickets/:id/transfer" element={<TransferInvitePage />} />
+              <Route path="/transfer/:id" element={<TransferPage />} />
+              <Route path="/souvenirs" element={<SouvenirsPage />} />
+            </Route>
+            <Route element={<RequireRole role="organizer" />}>
+              <Route path="/organizer" element={<OrganizerDashboardPage />} />
+              <Route path="/organizer/events/new" element={<NewEventPage />} />
+              <Route path="/organizer/events/:id" element={<OrganizerEventPage />} />
+            </Route>
+            <Route element={<RequireRole role="controller" />}>
+              <Route
+                path="/gate"
+                element={
                   <Suspense fallback={<div role="status">Բեռնվում է…</div>}>
-                    <GateGatePage />
+                    <GatePage />
                   </Suspense>
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/admin"
-              element={
-                <RequireRole role="admin">
-                  <AdminDashboardPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/admin/kyc"
-              element={
-                <RequireRole role="admin">
-                  <AdminKycPage />
-                </RequireRole>
-              }
-            />
-            <Route
-              path="/admin/users"
-              element={
-                <RequireRole role="admin">
-                  <AdminUsersPage />
-                </RequireRole>
-              }
-            />
+                }
+              />
+            </Route>
+            <Route element={<RequireRole role="admin" />}>
+              <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/admin/applications" element={<ApplicationsPage />} />
+              <Route path="/admin/users" element={<UsersPage />} />
+            </Route>
             <Route path="*" element={<SystemPage status={404} />} />
           </Route>
         </Routes>

@@ -426,7 +426,7 @@ export default function TicketTearHero() {
         <img
           className="ticket-fallback"
           src={artwork}
-          alt="Interstellar · Cinema Moscow · 18.12.2026 · 19:30 · Շարք B, տեղ 12"
+          alt="Eventra · Interstellar · Cinema Moscow · 18.12.2026 · 19:30 · Շարք B, տեղ 12"
           loading="eager"
         />
         <canvas ref={canvas} className="ticket-tear-canvas" aria-hidden="true" />

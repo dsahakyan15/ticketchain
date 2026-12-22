@@ -149,20 +149,6 @@
   overflow-wrap: anywhere;
   word-break: break-word;
 }
-.r08 .r08-role {
-  display: flex;
-  width: 100%;
-  justify-content: space-between;
-  text-align: left;
-  padding-inline: 0;
-}
-.r08-role[aria-checked="true"] > span:last-child {
-  color: var(--text);
-}
-.r08-role > span:last-child {
-  font-size: var(--fs-small);
-  color: var(--muted);
-}
 .r08-roles small {
   margin: 0 0 var(--space-2);
 }

@@ -1,6 +1,6 @@
 # R04 ticket interactions and acceptance
 
-Screen question: can I enter with this ticket? Entry status and the readable QR lead; secondary work opens a dialog. Existing shell, palette and type are retained. The 15-second draining ring is TicketChain's signature live element.
+Screen question: can I enter with this ticket? Entry status and the readable QR lead; secondary work opens a dialog. Existing shell, palette and type are retained. The 15-second draining ring is Eventra's signature live element.
 
 ## Interactive inventory (written before implementation)
 

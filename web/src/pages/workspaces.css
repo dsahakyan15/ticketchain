@@ -3,7 +3,6 @@
   :is(.org-page, .r08, .gate-page, .auth-access, .ui-demo) {
   --ground: #fafaf7;
   --surface: #fff;
-  --surface-raised: #f2f4ef;
   --border: #daddd6;
   --control: #c3c9bf;
   --text: #191b19;
@@ -11,11 +10,8 @@
   --accent: #245342;
   --accent-ink: #245342;
   --accent-soft: #eaf1eb;
-  --accent-track: #dbe7dc;
   --on-accent: #fff;
   --positive: #245342;
-  --positive-soft: #eaf1eb;
-  --chart-mark: #245342;
   --chart-1: #245342;
   --chart-2: #628471;
 }
@@ -47,7 +43,7 @@
 }
 
 :is(.org-page, .r08, .gate-page, .auth-access, .ui-demo)
-  :is(.ui-button--secondary, .ui-select, .ui-input) {
+  :is(.ui-button--secondary, .ui-input) {
   border-radius: var(--radius-control);
   color: var(--text);
 }

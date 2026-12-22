@@ -1,4 +1,4 @@
-// TicketChain MVP: hash-роутер, состояние в localStorage, симуляция покупки, QR и сканера.
+// Eventra MVP: hash-роутер, состояние в localStorage, симуляция покупки, QR и сканера.
 // Параметры для скриншотов: ?theme=dark|light &role=participant|organizer|controller|admin
 //   &demo=sign|pending|success|failed|granted|denied|verifying|invalid|sell  &login=out
 (() => {
@@ -255,9 +255,9 @@
       <div class="phantom" role="dialog" aria-label="Phantom ստորագրում">
         <header><span class="ph" aria-hidden="true"></span><b>Phantom</b><span style="margin-left:auto;color:#a1a1a6">Devnet</span></header>
         <div class="body">
-          <div class="site"><span>ticketchain.am</span><span>Approve transaction</span></div>
+          <div class="site"><span>eventra.am</span><span>Approve transaction</span></div>
           <div class="amt">−${usdc(total)} mock-USDC</div>
-          <div class="kv"><span>Ստացող</span><span>TicketChain escrow</span></div>
+          <div class="kv"><span>Ստացող</span><span>Eventra escrow</span></div>
           <div class="kv"><span>Ստանում եք</span><span>1 NFT · ${esc(e.title.slice(0, 22))}…</span></div>
           <div class="kv"><span>Network fee</span><span>0.000005 SOL</span></div>
           <div class="kv"><span>Դրամապանակ</span><span>${shortAddr(T.users.lilit.wallet)}</span></div>
@@ -391,7 +391,7 @@
         <div class="panel-stack">
           <section class="panel"><header><h2>Տոմսի տվյալները</h2></header>${qrDetails(t, e)}</section>
           <section class="panel"><header><h2>Նույն կոդը email-ում</h2></header>
-            <p class="muted">Հղումը՝ <span class="mono-id">ticketchain.am/#/t/${t.id.toLowerCase()}-a91f</span>։ Այն բացում է այս նույն կոդը առանց մուտքի, սառեցվում է, երբ տոմսը դրված է վաճառքի, և անվավեր է դառնում վերավաճառքից հետո։</p></section>
+            <p class="muted">Հղումը՝ <span class="mono-id">eventra.am/#/t/${t.id.toLowerCase()}-a91f</span>։ Այն բացում է այս նույն կոդը առանց մուտքի, սառեցվում է, երբ տոմսը դրված է վաճառքի, և անվավեր է դառնում վերավաճառքից հետո։</p></section>
         </div>
       </div>`;
   }
@@ -405,7 +405,7 @@
     const id = token.split('-').slice(0, 2).join('-').toUpperCase();
     const t = S.tickets.find((x) => x.id === id);
     const invalid = DEMO === 'invalid' || !t || t.status === 'Burned';
-    const brand = `<div class="brand"><svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 7h22v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6z" fill="var(--mark)"/></svg><span>TicketChain</span></div>`;
+    const brand = `<div class="brand"><svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M3 7h22v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6z" fill="var(--mark)"/></svg><span>Eventra</span></div>`;
     if (invalid) {
       return `<div class="mail-shell">${brand}<section class="panel"><header><h2>Այս հղումն այլևս վավեր չէ</h2></header>
         <p>Տոմսը վերավաճառվել է երկրորդային շուկայում 20 000 ֏-ով, և նոր սեփականատերը ստացել է իր հղումը։ Ձեր 18 600 ֏-ը (93 %) կփոխանցվի դրամապանակին միջոցառման ավարտից հետո։</p>

@@ -1,4 +1,4 @@
-# TicketChain: спецификация фронтенда
+# Eventra: спецификация фронтенда
 
 Источник решений: интервью 29.11.2026 (Q1–Q39). Термины и правила денег и билетов см. в `GLOSSARY.md`. **Если этот файл и глоссарий расходятся, прав глоссарий.** Решение об офлайн-пропуске записано в `docs/adr/0001-offline-pass-static-qr-with-pin.md`.
 
@@ -16,7 +16,7 @@
 - Тесты: Vitest. Покрываем чистый домен (`web/src/domain`) и `store` (с подменным localStorage и подменными часами). Страницы проверяются вручную по чек-листу тикета, E2E не пишем.
 - Скрипты в `web/package.json`: `dev`, `build` (`tsc -b && vite build`), `test` (`vitest run`), `typecheck`.
 - Переменные окружения (`web/.env.example`): `VITE_GOOGLE_CLIENT_ID`, `VITE_ADMIN_EMAILS` (через запятую).
-- Репозиторий: https://github.com/dsahakyan15/ticketchain (приватный), ветка `main`. Деплой: существующий Vercel-проект `ticketchain-mvp`, корень `web/`, автодеплой из `main` (подключается в последнем тикете).
+- Код хранится в [приватном репозитории Eventra на GitHub](https://github.com/dsahakyan15/ticketchain) в ветке `main`. Для деплоя используется существующий проект Vercel `ticketchain-mvp` с корнем `web/`. Автодеплой из `main` подключается в последнем тикете.
 - `mvp/` остаётся как образец до конца работы, его не трогаем.
 
 ## 3. Структура `web/src`

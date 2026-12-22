@@ -4,7 +4,7 @@ Scope: `/admin`, `/admin/kyc`, `/admin/users`. Data comes exclusively from Store
 
 ## Screen decisions
 
-Revenue asks: what did TicketChain earn in this period? Largest figure is total AMD revenue; its three sources reconcile with the chart. KYC asks: which organizer needs review next? Users asks: who has access, and can it safely change? Keep shared palette/type and shell, flat ledger composition, actual Armenian identities, and the primary/resale/service-fee split as the product signature. No invented metrics or data.
+Revenue asks: what did Eventra earn in this period? Largest figure is total AMD revenue; its three sources reconcile with the chart. KYC asks: which organizer needs review next? Users asks: who has access, and can it safely change? Keep shared palette/type and shell, flat ledger composition, actual Armenian identities, and the primary/resale/service-fee split as the product signature. No invented metrics or data.
 
 ## Interactive inventory (implementation checklist)
 
@@ -36,7 +36,7 @@ Revenue asks: what did TicketChain earn in this period? Largest figure is total 
 - Pointer/keyboard flows: grant controller updates row; revoke explains all-event unassignment; Cancel initially focused; Escape preserves role; confirming revokes. Protected self/last-admin and organizer-with-sales controls are disabled. Existing store tests cover env admins, organizer event hiding/hold release and controller unassignment.
 - KYC: blank rejection disabled; entered reason rejects, clears queue and both badges; approval clears queue and grants organizer. New rejection-mail test checks message reason and absence of organizer role. TopUp is already stored in AMD and displays 3,900 AMD for 10 USDC. Transaction detail opens; reduced-motion dialogs have 0s animation.
 - Loading/read-error/retry and failed-grant states exercised by temporary in-browser Store method overrides; search empty/clear exercised. Separate signed-in tab receives grant/revoke navigation changes through storage subscriptions.
-- Taste direction: true-black-flat, seed 428111092, keeping shared palette and type. Face: TicketChain event identity and source split on the open canvas. No new dataset, images, colors, fonts, dependencies or UI components.
+- Taste direction: true-black-flat, seed 428111092, keeping shared palette and type. Face: Eventra event identity and source split on the open canvas. No new dataset, images, colors, fonts, dependencies or UI components.
 - Source inspector: 0 FAIL, 0 WARN. Authenticated rendered probes across all route/width/theme combinations: 0 FAIL. Warnings retained: shared 28px title is intentionally an app title; brief noun titles have PageHeader descriptions; the empty queue honestly leaves space; the users directory continues below the fold. These are operational lists, not marketing hero sections.
 - Visual correction round: shortened chart dates, fractional axis labels for the zero range, compact 360px navigation, and explicitly aligned role name/state columns. Second screenshots have no overlapping chart labels or page overflow.
 - Shared edits: `app/Sidebar.tsx` adds an admin-only subscribed KYC badge and replaces two pre-existing question-mark labels. `store/local/admin.ts` now mails rejection reasons; `store/local/kyc-rejection.test.ts` covers it. No role policy, domain or UI-kit changes.

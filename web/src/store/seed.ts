@@ -221,7 +221,25 @@ function freshStudioEvents(now: number, rehearsal: boolean): Event[] {
   }));
 }
 
+// Only the built-in accounts have placeholder addresses. Keep custom profiles
+// and invitations to other users intact when reopening an existing store.
+function updateSeedEmails(state: State) {
+  for (const { id, email } of initial.users) {
+    if (!email.endsWith("@eventra.demo")) continue;
+    const previous = email.replace("@eventra.demo", "@ticketchain.demo");
+    const user = state.users.find((u) => u.id === id);
+    if (user?.email !== previous || user.emailVerified || user.googleSubject) continue;
+    if (state.users.some((u) => u.email.toLowerCase() === email)) continue;
+    user.email = email;
+    for (const transfer of state.transfers) {
+      if (transfer.email === previous && (!transfer.recipientId || transfer.recipientId === id))
+        transfer.email = email;
+    }
+  }
+}
+
 export function mergeStudioSeedEvents(state: State, now = Date.now(), { rehearsal = false } = {}): void {
+  updateSeedEmails(state);
   const demoAdmin = state.users.find(({ id, demo }) => id === "admin" && demo);
   if (demoAdmin?.name === "Platform Admin") demoAdmin.name = "Հարթակի կառավարիչ";
   for (const event of state.events) {
@@ -274,7 +292,7 @@ const initial: State = {
     {
       id: "yl",
       name: "Երևան Լայվ ՍՊԸ",
-      email: "yl@ticketchain.demo",
+      email: "yl@eventra.demo",
       roles: ["participant", "organizer"],
       wallets: [
         {
@@ -290,7 +308,7 @@ const initial: State = {
     {
       id: "gor",
       name: "Գոռ Սարգսյան",
-      email: "gor@ticketchain.demo",
+      email: "gor@eventra.demo",
       roles: ["participant", "controller"],
       wallets: [
         {
@@ -306,7 +324,7 @@ const initial: State = {
     {
       id: "admin",
       name: "Հարթակի կառավարիչ",
-      email: "admin@ticketchain.demo",
+      email: "admin@eventra.demo",
       roles: ["participant", "admin"],
       wallets: [
         {
@@ -617,7 +635,7 @@ for (const [id, name, approved] of [
     ...structuredClone(initial.users[2]),
     id,
     name,
-    email: id + "@ticketchain.demo",
+    email: id + "@eventra.demo",
     roles: approved ? ["participant", "organizer"] : ["participant"],
     demo: false,
     wallets: [
@@ -643,7 +661,7 @@ initial.events.find((e) => e.id === "gyumri")!.organizerId = "gp";
 initial.users.push({
   id: "seed-audience",
   name: "Հանդիսատես",
-  email: "inventory@ticketchain.demo",
+  email: "inventory@eventra.demo",
   roles: ["participant"],
   wallets: [
     {

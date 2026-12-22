@@ -12,7 +12,7 @@ type Runtime = {
 function studioApi(mode: string): Plugin {
   const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env };
   return {
-    name: "ticketchain-studio-api",
+    name: "eventra-studio-api",
     configureServer(server) {
       let runtime: Promise<Runtime> | undefined;
       server.middlewares.use((req, res, next) => {

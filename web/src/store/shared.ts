@@ -3,7 +3,8 @@ import { StoreError } from "./types";
 import { takeIdentityProof } from "@/auth/sharedIdentity";
 
 const prefix = "/api/studio";
-const tokenKey = "ticketchain:studio-session";
+const tokenKey = "eventra:studio-session";
+const previousTokenKey = "ticketchain:studio-session";
 type Status = { shared: true; hosted: boolean; revision: number };
 let detection: Promise<Status | null> | undefined;
 let opening: Promise<string> | undefined;
@@ -44,7 +45,7 @@ export async function isHosted() {
 }
 
 async function token() {
-  const cached = sessionStorage.getItem(tokenKey);
+  const cached = sessionStorage.getItem(tokenKey) ?? sessionStorage.getItem(previousTokenKey);
   if (cached) return cached;
   opening ??= (async () => {
     const response = await network("/session", {
@@ -81,6 +82,7 @@ async function post(path: string, input: unknown) {
     ) {
       if (sessionStorage.getItem(tokenKey) === key)
         sessionStorage.removeItem(tokenKey);
+      sessionStorage.removeItem(previousTokenKey);
       continue;
     }
     if (!response.ok)

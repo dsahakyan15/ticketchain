@@ -8,7 +8,6 @@ import {
   Button,
   Input,
   PageHeader,
-  Price,
   ProgressBar,
   ResultMark,
   Skeleton,
@@ -335,7 +334,7 @@ function CheckoutContent({ holdId }: { holdId: string }) {
               <Link className="btn primary" to={tx.ticketIds.length === 1 ? `/tickets/${tx.ticketIds[0]}` : "/tickets"}>
                 Իմ տոմսերը
               </Link>
-              <Link className="btn" to="/inbox">Նամակներ</Link>
+              <Link className="btn" to="/inbox">Ծանուցումներ</Link>
             </div>
           ) : tx?.status === "Fail" || closed ? (
             <Link className="btn primary" to={retryEvent} state={expired ? { holdExpired: true } : undefined}>

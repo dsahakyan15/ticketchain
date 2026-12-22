@@ -19,7 +19,7 @@ export default function Footer() {
         </nav>
       </div>
       <div className="footer-meta">
-        <span>© {new Date().getFullYear()} TicketChain</span>
+        <span>© {new Date().getFullYear()} Eventra</span>
         <div className="footer-utility">
           {!user && <ThemeToggle />}
           <PhotoCredits />
@@ -34,7 +34,7 @@ export function PhotoCredits() {
     <details className="photo-credits">
       <summary>Լուսանկարներ</summary>
       <div>
-        <p>Աֆիշայում օգտագործված են TicketChain-ի նկարազարդումներ (այդ թվում՝ Dune: Part Three, Swan Lake և Hans Zimmer Live) և այստեղ նշված լուսանկարները։ Միջոցառումների օրինակային ամսաթվերը ցուցադրվում են դեմոյի համար։</p>
+        <p>Աֆիշայում օգտագործված են Eventra-ի նկարազարդումներ (այդ թվում՝ Dune: Part Three, Swan Lake և Hans Zimmer Live) և այստեղ նշված լուսանկարները։ Միջոցառումների օրինակային ամսաթվերը ցուցադրվում են դեմոյի համար։</p>
         {cinemaFilms.map((film) => (
           <a href={film.source} key={film.id} target="_blank" rel="noreferrer">
             {film.title} · Ֆիլմի պաշտոնական էջը

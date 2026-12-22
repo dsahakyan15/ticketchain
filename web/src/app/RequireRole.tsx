@@ -1,16 +1,9 @@
 import { Button, Skeleton } from "@/shared/ui";
 import SystemPage from "./SystemPage";
-import type { ReactNode } from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import type { Role } from "@/store/types";
 import { useSession } from "@/store/react";
-export default function RequireRole({
-  role,
-  children,
-}: {
-  role?: Role;
-  children: ReactNode;
-}) {
+export default function RequireRole({ role }: { role?: Role }) {
   const { data: user, loading, error, refresh } = useSession(),
     location = useLocation();
   const from = location.pathname + location.search + location.hash;
@@ -29,13 +22,8 @@ export default function RequireRole({
   );
   if (!user)
     return <Navigate to="/login" state={{ from }} replace />;
-  if (
-    (user as typeof user & { needsOnboarding?: boolean }).needsOnboarding &&
-    location.pathname !== "/onboarding"
-  )
-    return (
-      <Navigate to="/onboarding" state={{ from }} replace />
-    );
+  if (user.needsOnboarding && location.pathname !== "/onboarding")
+    return <Navigate to="/onboarding" state={{ from }} replace />;
   if (role && !user.roles.includes(role))
     return (
       <SystemPage
@@ -43,5 +31,5 @@ export default function RequireRole({
         applicantId={role === "organizer" ? user.id : undefined}
       />
     );
-  return children;
+  return <Outlet />;
 }

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -43,6 +43,15 @@ const localPeer = (ip?: string) =>
   ["::1", "127.0.0.1", "::ffff:127.0.0.1"].includes(ip || "");
 type Env = Record<string, string | undefined>;
 
+function defaultDataDirectory(profile: string) {
+  const current = join(homedir(), ".eventra", profile);
+  const previous = join(homedir(), ".ticketchain", profile);
+  // Existing databases include the signing key for tickets already issued.
+  if (!existsSync(join(current, "studio.sqlite")) && existsSync(join(previous, "studio.sqlite")))
+    return previous;
+  return current;
+}
+
 export function createStudioRuntime(env: Env = process.env) {
   const configuredOrigin = env.TC_PUBLIC_ORIGIN
     ? new URL(env.TC_PUBLIC_ORIGIN).origin
@@ -54,7 +63,7 @@ export function createStudioRuntime(env: Env = process.env) {
   const profile = hash(
     process.cwd() + "|" + (configuredOrigin || "localhost"),
   ).slice(0, 16);
-  const directory = env.TC_DATA_DIR || join(homedir(), ".ticketchain", profile);
+  const directory = env.TC_DATA_DIR || defaultDataDirectory(profile);
   mkdirSync(directory, { recursive: true, mode: 0o700 });
   const db = new DatabaseSync(join(directory, "studio.sqlite"));
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=4000;
@@ -114,7 +123,7 @@ export function createStudioRuntime(env: Env = process.env) {
     sendEmailCode: (email, code) =>
       sendEmail(
         email,
-        "TicketChain · Հաստատեք էլ․ հասցեն",
+        "Eventra · Հաստատեք էլ․ հասցեն",
         "Ձեր հաստատման կոդը՝ " + code,
       ),
   });
@@ -195,7 +204,7 @@ export function createStudioRuntime(env: Env = process.env) {
       ).href;
       await sendEmail(
         transfer.email,
-        "TicketChain · Տոմսի փոխանցման հրավեր",
+        "Eventra · Տոմսի փոխանցման հրավեր",
         transfer.senderName +
           " ցանկանում է ձեզ փոխանցել «" +
           transfer.eventTitle +

@@ -1,0 +1,170 @@
+[
+  {
+    "width": 1440,
+    "transforms": [
+      "matrix(1, 0, 0, 1, 0, 0)",
+      "matrix(0.997823, 0.0659526, -0.0659526, 0.997823, 14.1808, 9.92657)",
+      "matrix(0.986751, 0.162243, -0.162243, 0.986751, 35.0142, 24.5099)",
+      "matrix(0.966409, 0.257009, -0.257009, 0.966409, 55.8475, 39.0932)",
+      "matrix(0.961262, 0.275637, -0.275637, 0.961262, 60, 42)"
+    ],
+    "images": [
+      {
+        "src": "/images/cinema/dune-hero.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/dune-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/interstellar-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/oppenheimer-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/batman-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/live-rock-concert-featuring-musicians-playing-electric.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/live-rock-concert-featuring-musicians-playing-electric.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/20240107-night-view-of-hongkou-football-stadium.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/great-amber-concert-hall-liepaja-symphony-orchestra.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/american-jazz-music-concert-featuring-the-ari.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/orchestra-hall-interior.jpg",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "transforms": [
+      "matrix(1, 0, 0, 1, 0, 0)",
+      "matrix(0.997835, 0.0657742, -0.0657742, 0.997835, 14.1424, 9.89968)",
+      "matrix(0.98678, 0.162066, -0.162066, 0.98678, 34.9757, 24.483)",
+      "matrix(0.966455, 0.256836, -0.256836, 0.966455, 55.8091, 39.0663)",
+      "matrix(0.961262, 0.275637, -0.275637, 0.961262, 60, 42)"
+    ],
+    "images": [
+      {
+        "src": "/images/cinema/dune-hero.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/dune-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/interstellar-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/oppenheimer-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/batman-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/live-rock-concert-featuring-musicians-playing-electric.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/live-rock-concert-featuring-musicians-playing-electric.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/20240107-night-view-of-hongkou-football-stadium.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/great-amber-concert-hall-liepaja-symphony-orchestra.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/american-jazz-music-concert-featuring-the-ari.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/orchestra-hall-interior.jpg",
+        "ok": true
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "transforms": [
+      "matrix(1, 0, 0, 1, 0, 0)",
+      "matrix(0.999924, 0.0123081, -0.0123081, 0.999924, 0, 9.8731)",
+      "matrix(0.999535, 0.0304992, -0.0304992, 0.999535, 0, 24.4685)",
+      "matrix(0.998814, 0.0486803, -0.0486803, 0.998814, 0, 39.0639)",
+      "matrix(0.99863, 0.052336, -0.052336, 0.99863, 0, 42)"
+    ],
+    "images": [
+      {
+        "src": "/images/cinema/dune-hero.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/dune-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/interstellar-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/oppenheimer-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/cinema/batman-poster.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/live-rock-concert-featuring-musicians-playing-electric.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/live-rock-concert-featuring-musicians-playing-electric.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/20240107-night-view-of-hongkou-football-stadium.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/great-amber-concert-hall-liepaja-symphony-orchestra.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/american-jazz-music-concert-featuring-the-ari.jpg",
+        "ok": true
+      },
+      {
+        "src": "/images/orchestra-hall-interior.jpg",
+        "ok": true
+      }
+    ]
+  }
+]

@@ -1,14 +1,19 @@
-const databaseName = "ticketchain-event-artwork";
+const databaseName = "eventra-event-artwork";
+const previousName = "ticketchain-event-artwork";
 const coverTable = "covers";
 
-function openCovers() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    if (!globalThis.indexedDB) {
-      reject(new Error("Այս դիտարկիչը չի պահպանում տեղային նկարները։"));
-      return;
-    }
+async function openCovers() {
+  if (!globalThis.indexedDB)
+    throw new Error("Այս դիտարկիչը չի պահպանում տեղային նկարները։");
 
-    const request = indexedDB.open(databaseName, 1);
+  // Keep uploaded covers in place. Older browsers cannot list databases.
+  const databases = await indexedDB.databases?.().catch(() => undefined);
+  const usePrevious = !databases || (
+    databases.some((db) => db.name === previousName) &&
+    !databases.some((db) => db.name === databaseName)
+  );
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(usePrevious ? previousName : databaseName, 1);
     request.onupgradeneeded = () =>
       request.result.createObjectStore(coverTable);
     request.onsuccess = () => resolve(request.result);

@@ -11,8 +11,8 @@ import { resale } from "./resale";
 import { expireTransfers, transfers } from "./transfers";
 import { gate } from "./gate";
 import { admin } from "./admin";
-export const STORAGE_KEY = "ticketchain:store:v1";
-export const SESSION_KEY = "ticketchain:session:v1";
+export const STORAGE_KEY = "eventra:store:v1";
+export const SESSION_KEY = "eventra:session:v1";
 // Keep the restored audience below browser localStorage quotas. Only changes to
 // these deterministic tickets (for example refunds) need persistence.
 const seedTickets = seed().tickets.filter((t) => t.ownerId === "seed-audience");
@@ -40,6 +40,12 @@ export interface LocalStoreOptions {
 export function createLocalStore(
   options: LocalStoreOptions,
 ): Store & { dispose(): void } {
+  // Reuse the original keys and cross-tab lock when this browser already has a store.
+  const previousKey = "ticketchain:store:v1";
+  const usePrevious = options.storage.getItem(STORAGE_KEY) === null &&
+    options.storage.getItem(previousKey) !== null;
+  const storageKey = usePrevious ? previousKey : STORAGE_KEY;
+  const sessionKey = usePrevious ? "ticketchain:session:v1" : SESSION_KEY;
   const listeners = new Set<() => void>();
   const privateKey = options.qrPrivateKey && new Uint8Array(options.qrPrivateKey);
   const now = options.now ?? Date.now;
@@ -52,11 +58,11 @@ export function createLocalStore(
     requireEmailVerification: options.requireEmailVerification,
   };
   let sessionId: string | null | undefined;
-  const RESET_KEY = SESSION_KEY + ":reset";
-  let resetId = options.sessionStorage?.getItem(RESET_KEY) ?? "";
+  const resetKey = sessionKey + ":reset";
+  let resetId = options.sessionStorage?.getItem(resetKey) ?? "";
   const reload = () => {
     try {
-      const raw = options.storage.getItem(STORAGE_KEY);
+      const raw = options.storage.getItem(storageKey);
       c.s = raw ? (JSON.parse(raw) as State) : initialState(c.now());
       if (c.s.version !== 1) c.s = initialState(c.now());
       c.s.transfers ??= [];
@@ -77,19 +83,19 @@ export function createLocalStore(
     if ((c.s.resetId || "") !== resetId) {
       resetId = c.s.resetId || "";
       sessionId = null;
-      options.sessionStorage?.setItem(SESSION_KEY, "null");
-      options.sessionStorage?.setItem(RESET_KEY, resetId);
+      options.sessionStorage?.setItem(sessionKey, "null");
+      options.sessionStorage?.setItem(resetKey, resetId);
     }
     if (sessionId !== undefined) return;
-    const saved = options.sessionStorage?.getItem(SESSION_KEY);
-    const fallback = options.storage.getItem(SESSION_KEY);
+    const saved = options.sessionStorage?.getItem(sessionKey);
+    const fallback = options.storage.getItem(sessionKey);
     sessionId =
       saved != null
         ? (JSON.parse(saved) as string | null)
         : fallback !== null
           ? (JSON.parse(fallback) as string | null)
           : c.s.sessionId;
-    options.sessionStorage?.setItem(SESSION_KEY, JSON.stringify(sessionId));
+    options.sessionStorage?.setItem(sessionKey, JSON.stringify(sessionId));
   };
   const sharedState = () =>
     JSON.stringify({
@@ -167,7 +173,7 @@ export function createLocalStore(
       c.s = initialState(c.now());
       c.s.resetId = crypto.randomUUID();
       resetId = c.s.resetId;
-      options.sessionStorage?.setItem(RESET_KEY, resetId);
+      options.sessionStorage?.setItem(resetKey, resetId);
     },
   };
   const result: Record<string, unknown> = {};
@@ -186,7 +192,7 @@ export function createLocalStore(
   const enqueue = <T>(run: () => T) => {
     const task = () =>
       typeof window !== "undefined" && navigator.locks
-        ? navigator.locks.request(STORAGE_KEY, run)
+        ? navigator.locks.request(storageKey, run)
         : Promise.resolve().then(run);
     const pending = queue.then(task);
     queue = pending.then(
@@ -227,7 +233,7 @@ export function createLocalStore(
           const before = sharedState();
           tick();
           const after = sharedState();
-          if (after !== before) options.storage.setItem(STORAGE_KEY, after);
+          if (after !== before) options.storage.setItem(storageKey, after);
           arm();
           // Event boundaries also change views with no persisted mutation.
           listeners.forEach((cb) => cb());
@@ -253,15 +259,15 @@ export function createLocalStore(
           sessionId = c.s.sessionId;
           const sessionChanged = sessionId !== previousSession;
           options.sessionStorage?.setItem(
-            SESSION_KEY,
+            sessionKey,
             JSON.stringify(sessionId),
           );
           if (sessionChanged)
-            options.storage.setItem(SESSION_KEY, JSON.stringify(sessionId));
+            options.storage.setItem(sessionKey, JSON.stringify(sessionId));
           const after = sharedState();
           arm();
-          if (after !== before || !options.storage.getItem(STORAGE_KEY)) {
-            options.storage.setItem(STORAGE_KEY, after);
+          if (after !== before || !options.storage.getItem(storageKey)) {
+            options.storage.setItem(storageKey, after);
             listeners.forEach((cb) => cb());
           } else if (sessionChanged) {
             listeners.forEach((cb) => cb());
@@ -273,7 +279,7 @@ export function createLocalStore(
   }
   const onStorage = (event: globalThis.Event) => {
     if (
-      (event as StorageEvent).key === STORAGE_KEY ||
+      (event as StorageEvent).key === storageKey ||
       (event as StorageEvent).key === null
     ) {
       reload();
