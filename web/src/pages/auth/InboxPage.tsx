@@ -57,7 +57,7 @@ export default function InboxPage() {
   };
   return (
     <div className="auth-page auth-inbox">
-      <PageHeader title="Նամակներ" description={unread + " չկարդացված նամակ"} />
+      <PageHeader title="Ծանուցումներ" description={unread + " չկարդացված նամակ"} />
       <TransferHistory incomingOnly />
       <div className="inbox-toolbar">
         <SegmentedControl

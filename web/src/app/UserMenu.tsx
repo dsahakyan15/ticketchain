@@ -55,7 +55,7 @@ export default function UserMenu() {
   const accountLinks = [
     ["/profile", "Հաշիվ"],
     ["/tickets", "Իմ տոմսերը"],
-    ["/inbox", "Նամակներ"],
+    ["/inbox", "Ծանուցումներ"],
     ["/souvenirs", "Իմ հուշանվերները"],
   ];
   return (
